@@ -58,13 +58,13 @@ export async function getDirectiveStatusMap(
 export interface DirectiveMeta {
   /** header.engine_version — 없으면 null(=기록 없음, 옛 엔진) */
   engine: string | null;
-  /** 이 지시서가 만들어진 시각 — 검수에서 멈춘 기간(보류) 판정 */
+  /** 이 지시서가 만들어진 시각 */
   createdAt: string | null;
 }
 
 /**
- * 편 → 버전별 최신 지시서의 엔진 버전·생성 시각. 작업함이 "옛 엔진"과 "검수 14일 멈춤 → 보류"를 판정하는 데
- * 쓴다(2026-09-30 결정 2-1·3-1). 두 공장이 같이 쓰도록 표·키 이름을 받는다.
+ * 편 → 버전별 최신 지시서의 엔진 버전·생성 시각. 작업함이 "옛 엔진"을 판정하는 데 쓴다(2026-09-30 결정 2-1).
+ * 두 공장이 같이 쓰도록 표·키 이름을 받는다. (검수 14일 멈춤 → 보류 판정은 2026-11-29 운영자 지시로 없앴다.)
  */
 export async function getDirectiveMetaMap(
   supabase: SupabaseClient,

@@ -4,7 +4,6 @@ import type { VersionType } from "@/lib/types";
 import type { DirectiveMeta, DirectiveStatusMap } from "@/lib/queries";
 import type { InboxRow } from "@/components/InboxList";
 import { inboxStage, renderStateOf } from "@/lib/work/inbox";
-import { isOnHold, isStalled } from "@/lib/work/backlog";
 import { isOutdatedEngine } from "@/lib/work/decision";
 
 export interface InboxSource {
@@ -37,9 +36,6 @@ export function buildInboxRows(
     const stage = inboxStage({
       hasDraft: it.hasDraft,
       requestStatus: it.requestStatus,
-      onHold: isOnHold({ hasDraft: it.hasDraft, decidedAt: it.decidedAt }, now),
-      // 마지막 산출물(최신 지시서, 없으면 초안) 뒤로 14일 멈췄나 — 결정 3-1 을 지시서까지.
-      stalled: it.hasDraft && isStalled(meta?.createdAt ?? it.draftCreatedAt ?? null, now),
       directive,
       render: renderStateOf(jobsById.get(it.id) ?? []),
     });
@@ -61,16 +57,4 @@ export function groupJobs<T extends RenderLike>(jobs: T[], idOf: (j: T) => strin
     m.set(id, arr);
   }
   return m;
-}
-
-/** 편마다 "마지막 산출물" 시각 — 지금 발주하는 버전의 최신 지시서, 없으면 초안. 홈 카운트의 보류 판정에 쓴다. */
-export function lastMadeAt(
-  id: string,
-  draftCreatedAt: string | null | undefined,
-  offered: VersionType[],
-  metaMap: Map<string, Partial<Record<VersionType, DirectiveMeta>>>,
-): string | null {
-  const m = metaMap.get(id) ?? {};
-  const times = offered.map((v) => m[v]?.createdAt).filter((t): t is string => !!t).sort();
-  return times.at(-1) ?? draftCreatedAt ?? null;
 }
