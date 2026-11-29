@@ -1,0 +1,13 @@
+# 제3자 사진(사용권 미확인) — 공개 저장소에 올리지 않는다. 받기: python tools/fetch_refs.py
+assets/img/src/
+assets/img/cut/*
+!assets/img/cut/cuts.json
+# 렌더 결과·검사 산출물(사진이 들어 있어 같은 이유로 제외) — 확장자와 상관없이
+renders/
+deliver/*
+!deliver/caption.txt
+!deliver/juyondai_ep01.srt
+*.mp4
+.hyperframes/
+check.json
+assets/vo/_raw*.mp3

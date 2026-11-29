@@ -1,0 +1,348 @@
+{
+ "_doc": "사케 명가 EP.01 에셋 목록 — 출처·권리 상태·실제 제품·촬영 시점·파일 경로. 사진 원본·잘라낸 파일은 저장소에 넣지 않는다(.gitignore). 장면 번호는 운영자 수정(2026-11-29, 혼마루·옛 후배 양조가 장면 삭제) 뒤 기준.",
+ "photos": [
+  {
+   "id": "A01",
+   "file": "01_honmaru.jpg",
+   "product": "十四代 本丸 秘伝玉返し(특별본죠조) 1.8L",
+   "shot": "현대 판매 사진(촬영 시점 미상)",
+   "scenes": "s01·s08·s09·커버",
+   "image_url": "https://shoplineimg.com/5f3106ed80b5800022a2448f/644d03292991f30011ef48a2/800x.jpg",
+   "source_url": "https://www.sakewa.hk/products/juyondai-0003",
+   "rights": "미확인 — 검토용 렌더에만 사용. 공개 전 권리자 허가 또는 자체 촬영본으로 교체 필요",
+   "sha256": "492f184f3d3b6aa53e20716811fd88315730fb6bbab3544da1847e14af9ded35",
+   "cuts": [
+    "honmaru_bottle",
+    "honmaru_closeup"
+   ]
+  },
+  {
+   "id": "A02",
+   "file": "02_nakadori_muroka.jpg",
+   "product": "十四代 中取り純米 無濾過 生詰",
+   "shot": "현대 판매 사진 — 1994년 당시 아님(화면에 표기)",
+   "scenes": "s04",
+   "image_url": "https://storage.googleapis.com/winentaste-alcohol-quick-howl-assets/images/product/3309_02_a.jpg",
+   "source_url": "https://www.winentaste.com/products/3309",
+   "rights": "미확인 — 검토용 렌더에만 사용. 공개 전 권리자 허가 또는 자체 촬영본으로 교체 필요",
+   "sha256": "edf47efda3f0922f418524d030bd4765f56ffacf3f04ddb4208a7b6eb3e7a78a",
+   "cuts": [
+    "nakadori_bottle",
+    "nakadori_label"
+   ]
+  },
+  {
+   "id": "A03",
+   "file": "03_yamada_nishiki.png",
+   "product": "十四代 中取り純米吟醸 播州山田錦(라벨)",
+   "shot": "현대 라벨 사진(참고, 화면에 표기)",
+   "scenes": "s06",
+   "image_url": "https://img.sakenomy.jp/thumbnail_medium/labelImage/K01N006015_20210907020713.png",
+   "source_url": "https://www.sakenomy.jp/sake/TST0000006941/",
+   "rights": "미확인 — 검토용 렌더에만 사용. 공개 전 권리자 허가 또는 자체 촬영본으로 교체 필요",
+   "sha256": "6a9be6d6901bb20b7ae892b2979272084dbf4f74d2b4aa10d88e48d581e839b3",
+   "cuts": [
+    "yamada"
+   ]
+  },
+  {
+   "id": "A03",
+   "file": "04_omachi.jpg",
+   "product": "十四代 中取り純米吟醸 赤磐雄町",
+   "shot": "현대 판매 사진(참고, 화면에 표기)",
+   "scenes": "s06",
+   "image_url": "https://storage.googleapis.com/winentaste-assets/images/product/3286_02.jpg",
+   "source_url": "https://www.winentaste.com/products/3286",
+   "rights": "미확인 — 검토용 렌더에만 사용. 공개 전 권리자 허가 또는 자체 촬영본으로 교체 필요",
+   "sha256": "cbc5faa5bc356af1fbd0f409e34371e62d9b36fe8c0d6655bfc0079ec67c0b57",
+   "cuts": [
+    "omachi"
+   ]
+  },
+  {
+   "id": "A03",
+   "file": "05_aiyama.jpg",
+   "product": "十四代 中取り純米吟醸 播州愛山(라벨)",
+   "shot": "개인 블로그 사진 2023(참고, 화면에 표기)",
+   "scenes": "s06",
+   "image_url": "https://stat.ameba.jp/user_images/20230911/21/hituzou/6e/2e/j/o1189118915336891462.jpg",
+   "source_url": "https://ameblo.jp/hituzou/entry-12820057063.html",
+   "rights": "미확인 — 검토용 렌더에만 사용. 공개 전 권리자 허가 또는 자체 촬영본으로 교체 필요",
+   "sha256": "e26db2849e2bd92d31cfc96d68a0a6002f9840230e5a132886bbb45b3e6cd071",
+   "cuts": [
+    "aiyama"
+   ]
+  },
+  {
+   "id": "A03",
+   "file": "06_lineup_2003.jpg",
+   "product": "十四代 라인업(本丸·山田錦·愛山 등)",
+   "shot": "2003년 촬영(dancyu 제1회, 화면에 표기)",
+   "scenes": "s06",
+   "image_url": "https://dancyu.jp/images/9620a.jpg",
+   "source_url": "https://dancyu.jp/read/2025_00009620.html",
+   "rights": "미확인 — 검토용 렌더에만 사용. 공개 전 권리자 허가 또는 자체 촬영본으로 교체 필요",
+   "sha256": "aa22eff9135e0347b8284e884105a3a653159642d13b17ead4fa8a37d9f6fb88",
+   "cuts": [
+    "lineup2003"
+   ]
+  },
+  {
+   "id": "A01/A02",
+   "file": "07_lineup_2013.jpg",
+   "product": "十四代 本丸 · 中取り純米 無濾過 生詰 · 七垂二十貫",
+   "shot": "2013년 촬영(dancyu 제2회, 화면에 표기)",
+   "scenes": "s04",
+   "image_url": "https://dancyu.jp/images/9621c.jpg",
+   "source_url": "https://dancyu.jp/read/2025_00009621.html",
+   "rights": "미확인 — 검토용 렌더에만 사용. 공개 전 권리자 허가 또는 자체 촬영본으로 교체 필요",
+   "sha256": "c5b7a6498710d30ba7c3d96881a75fe723ec63524b60291ccfff966f34da8c18",
+   "cuts": [
+    "lineup2013"
+   ]
+  },
+  {
+   "id": "A04",
+   "file": "08_jikon.jpg",
+   "product": "而今 特別純米(왼쪽 병)",
+   "shot": "현대 판매점 사진",
+   "scenes": "s08",
+   "image_url": "https://www.e-connection.info/fcblog/uploads/ee21f03e9ff9e76cdceef57f7f9515d8.jpg",
+   "source_url": "https://www.hakata-tenkiya.com/fcblog/102015.html",
+   "rights": "미확인 — 검토용 렌더에만 사용. 공개 전 권리자 허가 또는 자체 촬영본으로 교체 필요",
+   "sha256": "d5d1e4e1a3babd206e0d56df64caf247171faf4c1ee6b29d1f29d6d69bf2ad16",
+   "cuts": [
+    "jikon"
+   ]
+  },
+  {
+   "id": "A05",
+   "file": "09_hiroki.jpg",
+   "product": "飛露喜 特別純米",
+   "shot": "현대 판매 사진",
+   "scenes": "s08",
+   "image_url": "https://tshop.r10s.jp/sakemuseum/cabinet/sam600/35110-1.jpg?fitin=720%3A720",
+   "source_url": "https://item.rakuten.co.jp/sakemuseum/35110-1/",
+   "rights": "미확인 — 검토용 렌더에만 사용. 공개 전 권리자 허가 또는 자체 촬영본으로 교체 필요",
+   "sha256": "b0c38aca94654155669be1dbfb1a80298071825751db404055d40bf1a85d11ae",
+   "cuts": [
+    "hiroki_bottle",
+    "hiroki_label"
+   ]
+  }
+ ],
+ "cuts": {
+  "honmaru_bottle": {
+   "from": "01_honmaru.jpg",
+   "box": [
+    535,
+    70,
+    745,
+    765
+   ],
+   "size": [
+    210,
+    695
+   ],
+   "path": "assets/img/cut/honmaru_bottle.jpg"
+  },
+  "honmaru_closeup": {
+   "from": "01_honmaru.jpg",
+   "box": [
+    0,
+    0,
+    545,
+    800
+   ],
+   "size": [
+    545,
+    800
+   ],
+   "path": "assets/img/cut/honmaru_closeup.jpg"
+  },
+  "nakadori_bottle": {
+   "from": "02_nakadori_muroka.jpg",
+   "box": [
+    30,
+    140,
+    300,
+    1160
+   ],
+   "size": [
+    270,
+    1020
+   ],
+   "path": "assets/img/cut/nakadori_bottle.jpg"
+  },
+  "nakadori_label": {
+   "from": "02_nakadori_muroka.jpg",
+   "box": [
+    280,
+    400,
+    780,
+    1200
+   ],
+   "size": [
+    500,
+    800
+   ],
+   "path": "assets/img/cut/nakadori_label.jpg"
+  },
+  "lineup2013": {
+   "from": "07_lineup_2013.jpg",
+   "box": [
+    500,
+    200,
+    1300,
+    1150
+   ],
+   "size": [
+    800,
+    950
+   ],
+   "path": "assets/img/cut/lineup2013.jpg"
+  },
+  "lineup2003": {
+   "from": "06_lineup_2003.jpg",
+   "box": null,
+   "size": [
+    1800,
+    1200
+   ],
+   "path": "assets/img/cut/lineup2003.jpg"
+  },
+  "yamada": {
+   "from": "03_yamada_nishiki.png",
+   "box": [
+    140,
+    0,
+    940,
+    1080
+   ],
+   "size": [
+    800,
+    1080
+   ],
+   "path": "assets/img/cut/yamada.jpg"
+  },
+  "omachi": {
+   "from": "04_omachi.jpg",
+   "box": [
+    280,
+    380,
+    780,
+    1200
+   ],
+   "size": [
+    500,
+    820
+   ],
+   "path": "assets/img/cut/omachi.jpg"
+  },
+  "aiyama": {
+   "from": "05_aiyama.jpg",
+   "box": [
+    140,
+    60,
+    1050,
+    1189
+   ],
+   "size": [
+    910,
+    1129
+   ],
+   "path": "assets/img/cut/aiyama.jpg"
+  },
+  "jikon": {
+   "from": "08_jikon.jpg",
+   "box": [
+    75,
+    0,
+    315,
+    450
+   ],
+   "size": [
+    240,
+    450
+   ],
+   "path": "assets/img/cut/jikon.jpg"
+  },
+  "hiroki_bottle": {
+   "from": "09_hiroki.jpg",
+   "box": [
+    40,
+    30,
+    245,
+    710
+   ],
+   "size": [
+    205,
+    680
+   ],
+   "path": "assets/img/cut/hiroki_bottle.jpg"
+  },
+  "hiroki_label": {
+   "from": "09_hiroki.jpg",
+   "box": [
+    190,
+    40,
+    720,
+    720
+   ],
+   "size": [
+    530,
+    680
+   ],
+   "path": "assets/img/cut/hiroki_label.jpg"
+  }
+ },
+ "not_secured": [
+  {
+   "id": "A06",
+   "what": "다카기 아키쓰나 인물·양조장 실사(P1)",
+   "handling": "s02 에서 도식(양조장 아이콘·인물 실루엣)으로 대체 — 실사 아님"
+  },
+  {
+   "id": "A07",
+   "what": "ふなくち 1996년 당시 사진(P1)",
+   "handling": "s06 에서 텍스트 카드로 대체"
+  },
+  {
+   "id": "-",
+   "what": "はせがわ酒店 로고",
+   "handling": "운영자 수정으로 1995 혼마루 장면이 빠져 쓰이지 않음"
+  }
+ ],
+ "owned": [
+  {
+   "what": "술째리고 로고",
+   "path": "assets/brand/sooljjerigo-logo-dark.png",
+   "rights": "자체 자산(저장소 assets/brand)"
+  },
+  {
+   "what": "째리 캐릭터",
+   "path": "assets/img/jjeri.svg",
+   "rights": "자체 자산(째리의 술 수업 템플릿)"
+  },
+  {
+   "what": "배경음",
+   "path": "assets/bgm/bgm.m4a",
+   "rights": "영상공장 assets/motion/bgm.m4a — Gemini Lyria RealTime 으로 생성한 공장 자체 생성 음원(assets/motion/README.md), 리포트 모션 렌더에서 쓰던 기존 자산. 생성 서비스 약관상 표기 의무는 확인하지 않음(미검증)"
+  },
+  {
+   "what": "효과음",
+   "path": "assets/sfx/*.mp3",
+   "rights": "HyperFrames 번들(Pixabay Content License, 표기 불필요)"
+  },
+  {
+   "what": "내레이션",
+   "path": "assets/vo/b*.mp3",
+   "rights": "Edge TTS ko-KR-HyunsuMultilingualNeural(+10%, atempo 1.055) — 공장 기본 보이스"
+  },
+  {
+   "what": "글꼴",
+   "path": "assets/fonts",
+   "rights": "Pretendard(OFL)·Wanted Sans(OFL)·Noto Serif JP(OFL, @fontsource 5.3.1 조각)"
+  }
+ ]
+}

@@ -1,0 +1,84 @@
+<template>
+  <style>
+    @font-face { font-family: 'Wanted Sans'; src: url('assets/fonts/WantedSans-ExtraBold.otf'); font-weight: 800; }
+    @font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-Bold.woff2'); font-weight: 700; }
+    @font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-SemiBold.woff2'); font-weight: 600; }
+    @font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-ExtraBold.woff2'); font-weight: 800; }
+    @font-face { font-family: 'Noto Serif JP'; font-weight: 700; src: url('assets/fonts/jp/noto-serif-jp-105-700-normal.woff2') format('woff2'); unicode-range: U+25,U+25a0,U+4e26,U+4f4e,U+5341,U+56f2,U+5bbf,U+5c45,U+5c55,U+5c5e,U+5dee,U+5e9c,U+5f7c,U+6255,U+627f,U+62bc,U+65cf,U+661f,U+666e,U+66dc,U+67fb,U+6975,U+6a4b,U+6b32,U+6df1,U+6e29,U+6fc0,U+738b,U+7686,U+7a76,U+7a81,U+7c73,U+7d75,U+7dd2,U+82e5,U+82f1,U+85ac,U+888b,U+899a,U+8a31,U+8a8c,U+8ab0,U+8b58,U+904a,U+9060,U+9280,U+95b2,U+984d,U+9ce5,U+ff18; }
+    @font-face { font-family: 'Noto Serif JP'; font-weight: 700; src: url('assets/fonts/jp/noto-serif-jp-107-700-normal.woff2') format('woff2'); unicode-range: U+23,U+3c,U+2192,U+4e45,U+4efb,U+4f50,U+4f8b,U+4fc2,U+5024,U+5150,U+5272,U+5370,U+53bb,U+542b,U+56db,U+56e3,U+57ce,U+5bc4,U+5bcc,U+5f71,U+60aa,U+6238,U+6280,U+629c,U+6539,U+66ff,U+670d,U+677e-677f,U+6839,U+69cb,U+6b4c,U+6bb5,U+6e96,U+6f14,U+72ec,U+7389,U+7814,U+79cb,U+79d1,U+79fb,U+7a0e,U+7d0d,U+85e4,U+8d64,U+9632,U+96e2,U+9805,U+99ac,U+ff1e; }
+    @font-face { font-family: 'Noto Serif JP'; font-weight: 700; src: url('assets/fonts/jp/noto-serif-jp-114-700-normal.woff2') format('woff2'); unicode-range: U+3e,U+3005,U+4e0d,U+4e88,U+4ecb,U+4ee3,U+4ef6,U+4fdd,U+4fe1,U+500b,U+50cf,U+5186,U+5316,U+53d7,U+540c,U+544a,U+54e1,U+5728,U+58f2,U+5973,U+5b89,U+5c71,U+5e02,U+5e97,U+5f15,U+5fc3,U+5fdc,U+601d,U+611b,U+611f,U+671f,U+6728,U+6765,U+683c,U+6b21,U+6ce8,U+6d3b,U+6d77,U+7530,U+7740,U+7acb,U+7d50,U+826f,U+8f09,U+8fbc,U+9001,U+9053,U+91ce,U+9762,U+98df; }
+    #root { position: absolute; inset: 0; overflow: hidden; font-family: 'Pretendard'; color: #1F2A44; }
+    .jp { font-family: 'Noto Serif JP', 'Pretendard'; font-weight: 700; }
+    .stage { position: absolute; inset: 0; }
+    .capbox { position: absolute; left: 296px; width: 720px; top: 1052px; height: 176px; }
+    .captext { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 800; font-size: 42px; line-height: 1.42; letter-spacing: -0.02em; color: #1F2A44; opacity: 0; }
+    .captext b { font-weight: 800; }
+    .src { position: absolute; left: 84px; width: 912px; top: 1000px; text-align: right; }
+    .src span { display: inline-block; background: #FDE68A; color: #1F2A44; font-weight: 600; font-size: 28px; padding: 2px 14px; border-radius: 8px; }
+    .photo { position: absolute; overflow: hidden; background: #fff; border: 8px solid #fff; border-radius: 10px; box-shadow: 0 16px 34px rgba(0,0,0,0.45); }
+    .photo .cam { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+    .photo .cam img { display: block; }
+    .hl { position: absolute; border-style: solid; border-color: #FDE68A; border-radius: 6px; box-shadow: 0 0 0 3px rgba(14,21,37,0.7), 0 0 24px rgba(253,230,138,0.65); opacity: 0; }
+    .ptag { position: absolute; font-weight: 600; font-size: 28px; color: #FFF8EE; background: rgba(14,21,37,0.86); padding: 3px 12px; border-radius: 8px; white-space: nowrap; }
+    .chip { position: absolute; display: inline-block; font-weight: 800; font-size: 36px; padding: 8px 22px; border-radius: 16px; border: 3px solid #0E1525; white-space: nowrap; letter-spacing: -0.02em; opacity: 0; }
+    .c-yel { background: #FDE68A; color: #1F2A44; }
+    .c-cream { background: #FFF8EE; color: #1F2A44; }
+    .c-tom { background: #C2410C; color: #fff; }
+    .c-navy { background: #1F2A44; color: #FFF8EE; border-color: #FFF8EE; }
+    .c-dim { background: #D6DCE6; color: #4B5568; }
+    .year { position: absolute; font-family: 'Wanted Sans'; font-weight: 800; font-size: 150px; line-height: 1; color: #FDE68A; letter-spacing: -0.04em; text-shadow: 0 6px 0 rgba(0,0,0,0.35); }
+    .card { position: absolute; background: #FFF8EE; border: 4px solid #0E1525; border-radius: 24px; box-shadow: 0 10px 0 rgba(0,0,0,0.25); }
+    .note { position: absolute; font-weight: 600; font-size: 28px; color: #C3CCDD; }
+    .lbl { position: absolute; font-weight: 800; font-size: 30px; color: #FFF8EE; text-align: center; white-space: nowrap; }
+
+  </style>
+  <div id="root" data-composition-id="s08" data-width="1080" data-height="1920">
+    <div id="s08-stage" class="stage"><div id="h8" class="photo" style="left:410px;top:600px;width:260px;height:380px"><div id="h8-cam" class="cam" data-layout-allow-overflow style="width:210px;height:695px"><img src="assets/img/cut/honmaru_bottle.jpg" width="210" height="695" alt=""></div><div class="ptag" style="left:10px;bottom:10px">주욘다이</div></div><div id="jk" class="photo" style="left:80px;top:630px;width:260px;height:340px"><div id="jk-cam" class="cam" data-layout-allow-overflow style="width:240px;height:450px"><img src="assets/img/cut/jikon.jpg" width="240" height="450" alt=""></div><div class="ptag" style="left:10px;bottom:10px">지콘 · 현대 사진</div></div><div id="hk" class="photo" style="left:740px;top:630px;width:260px;height:340px"><div id="hk-cam" class="cam" data-layout-allow-overflow style="width:205px;height:680px"><img src="assets/img/cut/hiroki_bottle.jpg" width="205" height="680" alt=""></div><div class="ptag" style="right:10px;bottom:10px">히로키 · 현대 사진</div></div><div id="s08-old" class="card" style="left:70px;top:462px;width:300px;height:140px;opacity:0">
+    <div style="position:absolute;left:0;right:0;top:12px;text-align:center;font-weight:700;font-size:28px;color:#4B5568">당시 고급 =</div>
+    <div style="position:absolute;left:0;right:0;top:46px;text-align:center;font-family:'Wanted Sans';font-weight:800;font-size:64px;color:#1F2A44">드라이</div>
+  </div>
+  <svg id="s08-crk" style="position:absolute;left:70px;top:462px;width:300px;height:140px;opacity:0" viewBox="0 0 300 140"><path d="M150 0 L134 36 L162 66 L140 102 L156 140" fill="none" stroke="#C2410C" stroke-width="9" stroke-linejoin="round" stroke-linecap="round"/></svg>
+  <div id="s08-c1" class="chip c-tom" style="left:410px;top:478px;font-size:36px">맛의 통념을 깨다</div>
+  <svg style="position:absolute;left:0;top:0;width:1080px;height:1920px;pointer-events:none" viewBox="0 0 1080 1920">
+    <path id="s08-l1" d="M410 800 L340 800" fill="none" stroke="#FDE68A" stroke-width="8" stroke-dasharray="0.25 0.18" pathLength="1" stroke-linecap="round" opacity="0"/>
+    <path id="s08-l2" d="M670 800 L740 800" fill="none" stroke="#FDE68A" stroke-width="8" stroke-dasharray="0.25 0.18" pathLength="1" stroke-linecap="round" opacity="0"/>
+  </svg>
+  <div id="s08-c2" class="chip c-yel" style="left:540px;top:552px;font-size:34px">새로운 세대 양조가</div>
+  <div id="s08-c3" class="chip c-yel" style="left:540px;top:552px;font-size:34px">자기만의 술</div>
+  <div id="s08-nt" class="note" style="left:0;width:1080px;text-align:center;top:984px;opacity:0">※ 영향을 준 관계 · 같은 회사·레시피 공유 아님</div>
+    </div>
+    <div class="capbox"><div id="s08-cap0" class="captext"><span>고급 사케의 맛에 대한<br>통념을 깨고,</span></div><div id="s08-cap1" class="captext"><span>지콘, 히로키 같은<br>새로운 세대 양조가들이</span></div><div id="s08-cap2" class="captext"><span>자기만의 술을 만들도록<br>자극한 <b style="color:#C2410C">주욘다이</b>.</span></div></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.set("#h8-cam", { x: 67.4, y: 1.3, scale: 0.5200 }, 0);
+    tl.set("#jk-cam", { x: 35.6, y: 0, scale: 0.7200 }, 0);
+    tl.set("#hk-cam", { x: 72.8, y: -1.2, scale: 0.4800 }, 0);
+    tl.set("#s08-c2", { xPercent: -50 }, 0);
+    tl.set("#s08-c3", { xPercent: -50 }, 0);
+    tl.fromTo("#s08-stage", { opacity: 0, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.22, ease: "power4.out" }, 0);
+    tl.fromTo("#h8", { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: "expo.out" }, 0.050);
+    tl.fromTo("#s08-old", { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: "expo.out" }, 0.100);
+    tl.fromTo("#s08-crk", { opacity: 0, scale: 0.6 }, { opacity: 1, scale: 1, duration: 0.2, ease: "power4.in" }, 1.687);
+    tl.to("#s08-old", { rotation: -4, y: 10, duration: 0.25, ease: "power2.out" }, 1.837);
+    tl.fromTo("#s08-c1", { scale: 0.6, opacity: 0, rotation: -3 }, { scale: 1, opacity: 1, rotation: 2, duration: 0.34, ease: "back.out(1.8)" }, 1.787);
+    tl.fromTo("#jk", { x: -80, opacity: 0 }, { x: 0, opacity: 1, duration: 0.45, ease: "expo.out" }, 2.419);
+    tl.fromTo("#s08-l1", { opacity: 0, strokeDashoffset: 0 }, { opacity: 1, strokeDashoffset: -0.86, duration: 1.4, ease: "none" }, 2.519);
+    tl.fromTo("#hk", { x: 80, opacity: 0 }, { x: 0, opacity: 1, duration: 0.45, ease: "expo.out" }, 3.162);
+    tl.fromTo("#s08-l2", { opacity: 0, strokeDashoffset: 0 }, { opacity: 1, strokeDashoffset: -0.86, duration: 1.4, ease: "none" }, 3.262);
+    tl.set("#s08-nt", { opacity: 1 }, 2.619);
+    tl.fromTo("#s08-c2", { scale: 0.6, opacity: 0, rotation: -5 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.34, ease: "back.out(1.8)" }, 3.916);
+    tl.to("#s08-c2", { opacity: 0, duration: 0.12, ease: "power2.in" }, 5.067);
+    tl.fromTo("#s08-c3", { scale: 0.6, opacity: 0, rotation: -5 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.34, ease: "back.out(1.8)" }, 5.187);
+    tl.to("#h8", { scale: 1.05, duration: 0.3, yoyo: true, repeat: 1, ease: "power2.out", transformOrigin: "50% 50%" }, 6.749);
+    tl.fromTo("#s08-cap0", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.18, ease: "power4.out" }, 0.120);
+    tl.to("#s08-cap0", { opacity: 0, filter: "blur(6px)", duration: 0.12, ease: "power2.in" }, 2.219);
+    tl.fromTo("#s08-cap1", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.18, ease: "power4.out" }, 2.339);
+    tl.to("#s08-cap1", { opacity: 0, filter: "blur(6px)", duration: 0.12, ease: "power2.in" }, 4.987);
+    tl.fromTo("#s08-cap2", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.18, ease: "power4.out" }, 5.107);
+    tl.to("#s08-cap2", { opacity: 0, filter: "blur(6px)", duration: 0.12, ease: "power2.in" }, 7.760);
+    tl.to("#s08-stage", { opacity: 0, filter: "blur(10px)", duration: 0.16, ease: "power2.in" }, 7.740);
+    tl.set({}, {}, 7.9);
+    window.__timelines["s08"] = tl;
+  </script>
+</template>
