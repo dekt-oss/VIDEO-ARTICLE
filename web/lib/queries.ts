@@ -58,8 +58,6 @@ export async function getDirectiveStatusMap(
 export interface DirectiveMeta {
   /** header.engine_version — 없으면 null(=기록 없음, 옛 엔진) */
   engine: string | null;
-  /** 이 지시서가 만들어진 시각 */
-  createdAt: string | null;
 }
 
 /**
@@ -78,7 +76,7 @@ export async function getDirectiveMetaMap(
     ids,
     (c) => supabase
       .from(table)
-      .select(`${idCol}, version_type, engine:header->>engine_version, created_at`)
+      .select(`${idCol}, version_type, engine:header->>engine_version`)
       .in(idCol, c)
       .order("created_at", { ascending: false }),
     `${table}.${idCol}.engine`,
@@ -91,7 +89,7 @@ export async function getDirectiveMetaMap(
       out.set(id, m);
     }
     const v = d.version_type as VersionType;
-    if (!(v in m)) m[v] = { engine: d.engine ?? null, createdAt: d.created_at ?? null }; // 최신만
+    if (!(v in m)) m[v] = { engine: d.engine ?? null }; // 최신만(order created_at desc 의 첫 행)
   }
   return out;
 }

@@ -6,7 +6,8 @@
 // 단계 판정 사슬(기존 화면 흐름과 같다):
 //   미결정 후보 → 낙점(초안 없음) → 초안 있음·대본 미승인 → 대본 승인·지시서 미승인 → 렌더
 import type { DirectiveStatusMap } from "@/lib/queries";
-import { classifyRenderJob, type QueueJob } from "@/lib/work/renderQueue";
+// 상대 경로 + .ts: node --test 가 별칭(@/)을 못 풀어서 이 모듈은 직접 테스트할 수 없었다(viewModel.test.ts, 2026-11-29)
+import { classifyRenderJob, type QueueJob } from "./renderQueue.ts";
 import type { WorkCounts } from "@/lib/work/nextAction";
 
 /** 공장 무관 최소 입력. 논문·리포트 어댑터가 각자 자기 타입에서 이 모양으로 줄인다. */

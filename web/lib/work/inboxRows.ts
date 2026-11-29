@@ -25,7 +25,6 @@ export function buildInboxRows(
   statusMap: Map<string, DirectiveStatusMap>,
   metaMap: Map<string, Partial<Record<VersionType, DirectiveMeta>>>,
   jobsById: Map<string, RenderLike[]>,
-  now: Date = new Date(),
 ): InboxRow[] {
   return items.map((it) => {
     const st = statusMap.get(it.id) ?? {};
