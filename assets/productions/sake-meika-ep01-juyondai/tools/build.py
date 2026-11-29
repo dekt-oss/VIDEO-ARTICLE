@@ -653,7 +653,7 @@ index = f"""<!doctype html>
       <div id="frame" data-composition-id="frame" data-composition-src="compositions/frame.html" data-start="0" data-duration="{TOTAL}" data-track-index="0" data-track-kind="graphics" data-width="1080" data-height="1920" style="z-index:1"></div>
       {hosts}
       {vo_tags}
-      <audio id="bgm" class="clip" src="assets/bgm/bgm.m4a" data-start="0" data-duration="{TOTAL}" data-media-start="0" data-track-index="9" data-volume="0.13" data-fade-in="0.5" data-fade-out="2.0"></audio>
+      <audio id="bgm" class="clip" src="assets/bgm/bed.mp3" data-start="0" data-duration="{TOTAL}" data-media-start="0" data-track-index="9" data-volume="0.16" data-fade-in="0.3" data-fade-out="2.0"></audio>
       {sfx_tags}
     </div>
     <script>
