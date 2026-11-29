@@ -1,0 +1,99 @@
+<template>
+  <style>
+    @font-face { font-family: 'Wanted Sans'; src: url('assets/fonts/WantedSans-ExtraBold.otf'); font-weight: 800; }
+    @font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-Bold.woff2'); font-weight: 700; }
+    @font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-SemiBold.woff2'); font-weight: 600; }
+    @font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-ExtraBold.woff2'); font-weight: 800; }
+    @font-face { font-family: 'Noto Serif JP'; font-weight: 700; src: url('assets/fonts/jp/noto-serif-jp-105-700-normal.woff2') format('woff2'); unicode-range: U+25,U+25a0,U+4e26,U+4f4e,U+5341,U+56f2,U+5bbf,U+5c45,U+5c55,U+5c5e,U+5dee,U+5e9c,U+5f7c,U+6255,U+627f,U+62bc,U+65cf,U+661f,U+666e,U+66dc,U+67fb,U+6975,U+6a4b,U+6b32,U+6df1,U+6e29,U+6fc0,U+738b,U+7686,U+7a76,U+7a81,U+7c73,U+7d75,U+7dd2,U+82e5,U+82f1,U+85ac,U+888b,U+899a,U+8a31,U+8a8c,U+8ab0,U+8b58,U+904a,U+9060,U+9280,U+95b2,U+984d,U+9ce5,U+ff18; }
+    @font-face { font-family: 'Noto Serif JP'; font-weight: 700; src: url('assets/fonts/jp/noto-serif-jp-107-700-normal.woff2') format('woff2'); unicode-range: U+23,U+3c,U+2192,U+4e45,U+4efb,U+4f50,U+4f8b,U+4fc2,U+5024,U+5150,U+5272,U+5370,U+53bb,U+542b,U+56db,U+56e3,U+57ce,U+5bc4,U+5bcc,U+5f71,U+60aa,U+6238,U+6280,U+629c,U+6539,U+66ff,U+670d,U+677e-677f,U+6839,U+69cb,U+6b4c,U+6bb5,U+6e96,U+6f14,U+72ec,U+7389,U+7814,U+79cb,U+79d1,U+79fb,U+7a0e,U+7d0d,U+85e4,U+8d64,U+9632,U+96e2,U+9805,U+99ac,U+ff1e; }
+    @font-face { font-family: 'Noto Serif JP'; font-weight: 700; src: url('assets/fonts/jp/noto-serif-jp-114-700-normal.woff2') format('woff2'); unicode-range: U+3e,U+3005,U+4e0d,U+4e88,U+4ecb,U+4ee3,U+4ef6,U+4fdd,U+4fe1,U+500b,U+50cf,U+5186,U+5316,U+53d7,U+540c,U+544a,U+54e1,U+5728,U+58f2,U+5973,U+5b89,U+5c71,U+5e02,U+5e97,U+5f15,U+5fc3,U+5fdc,U+601d,U+611b,U+611f,U+671f,U+6728,U+6765,U+683c,U+6b21,U+6ce8,U+6d3b,U+6d77,U+7530,U+7740,U+7acb,U+7d50,U+826f,U+8f09,U+8fbc,U+9001,U+9053,U+91ce,U+9762,U+98df; }
+    #root { position: absolute; inset: 0; overflow: hidden; font-family: 'Pretendard'; color: #1F2A44; }
+    .jp { font-family: 'Noto Serif JP', 'Pretendard'; font-weight: 700; }
+    .stage { position: absolute; inset: 0; }
+    .capbox { position: absolute; left: 296px; width: 720px; top: 1052px; height: 176px; }
+    .captext { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 800; font-size: 42px; line-height: 1.42; letter-spacing: -0.02em; color: #1F2A44; opacity: 0; }
+    .captext b { font-weight: 800; }
+    .src { position: absolute; left: 84px; width: 912px; top: 1000px; text-align: right; }
+    .src span { display: inline-block; background: #FDE68A; color: #1F2A44; font-weight: 600; font-size: 28px; padding: 2px 14px; border-radius: 8px; }
+    .photo { position: absolute; overflow: hidden; background: #fff; border: 8px solid #fff; border-radius: 10px; box-shadow: 0 16px 34px rgba(0,0,0,0.45); }
+    .photo .cam { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+    .photo .cam img { display: block; }
+    .hl { position: absolute; border-style: solid; border-color: #FDE68A; border-radius: 6px; box-shadow: 0 0 0 3px rgba(14,21,37,0.7), 0 0 24px rgba(253,230,138,0.65); opacity: 0; }
+    .ptag { position: absolute; font-weight: 600; font-size: 28px; color: #FFF8EE; background: rgba(14,21,37,0.86); padding: 3px 12px; border-radius: 8px; white-space: nowrap; }
+    .chip { position: absolute; display: inline-block; font-weight: 800; font-size: 36px; padding: 8px 22px; border-radius: 16px; border: 3px solid #0E1525; white-space: nowrap; letter-spacing: -0.02em; opacity: 0; }
+    .c-yel { background: #FDE68A; color: #1F2A44; }
+    .c-cream { background: #FFF8EE; color: #1F2A44; }
+    .c-tom { background: #C2410C; color: #fff; }
+    .c-navy { background: #1F2A44; color: #FFF8EE; border-color: #FFF8EE; }
+    .c-dim { background: #D6DCE6; color: #4B5568; }
+    .year { position: absolute; font-family: 'Wanted Sans'; font-weight: 800; font-size: 150px; line-height: 1; color: #FDE68A; letter-spacing: -0.04em; text-shadow: 0 6px 0 rgba(0,0,0,0.35); }
+    .card { position: absolute; background: #FFF8EE; border: 4px solid #0E1525; border-radius: 24px; box-shadow: 0 10px 0 rgba(0,0,0,0.25); }
+    .note { position: absolute; font-weight: 600; font-size: 28px; color: #C3CCDD; }
+    .lbl { position: absolute; font-weight: 800; font-size: 30px; color: #FFF8EE; text-align: center; white-space: nowrap; }
+
+  </style>
+  <div id="root" data-composition-id="s04" data-width="1080" data-height="1920">
+    <div id="s04-stage" class="stage"><div id="s04-y" class="year" style="left:80px;top:436px;font-size:120px;opacity:0"><span id="s04-y-n">1993</span></div><div id="p13" class="photo" style="left:570px;top:448px;width:430px;height:548px"><div id="p13-cam" class="cam" data-layout-allow-overflow style="width:800px;height:950px"><img src="assets/img/cut/lineup2013.jpg" width="800" height="950" alt=""><div id="p13-b1" class="hl" style="left:300px;top:515px;width:200px;height:345px;border-width:7px"></div></div><div class="ptag" style="left:10px;bottom:10px">2013년 촬영</div></div><div id="s04-c1" class="chip c-cream" style="left:90px;top:600px;font-size:40px">첫 작품</div>
+  <div id="s04-nk" class="lbl" style="left:90px;top:680px;text-align:left;font-size:40px;line-height:1.3;opacity:0">나카도리 준마이<br>무로카</div>
+  <div id="s04-c2" class="chip c-tom" style="left:80px;top:830px;font-size:36px">네 가지 사케 · 큰 인기</div><div id="pl" class="photo" style="left:70px;top:448px;width:420px;height:548px"><div id="pl-cam" class="cam" data-layout-allow-overflow style="width:500px;height:800px"><img src="assets/img/cut/nakadori_label.jpg" width="500" height="800" alt=""><div id="pl-b1" class="hl" style="left:392px;top:88px;width:72px;height:178px;border-width:7px"></div><div id="pl-b2" class="hl" style="left:22px;top:228px;width:92px;height:344px;border-width:7px"></div></div><div class="ptag" style="left:10px;bottom:10px">현대 사진 · 1994년 당시 아님</div></div><div id="s04-dg" class="card" style="left:520px;top:448px;width:490px;height:400px;opacity:0">
+    <div style="position:absolute;left:24px;top:18px;font-weight:800;font-size:30px;color:#1F2A44">술을 짤 때</div>
+    <div id="s04-seg0" style="position:absolute;left:28px;top:78px;width:300px;height:62px;border-radius:12px;border:3px solid #0E1525;background:#E5E7EB;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:30px;color:#6B7583">초반</div><div id="s04-seg1" style="position:absolute;left:28px;top:152px;width:300px;height:62px;border-radius:12px;border:3px solid #0E1525;background:#FDE68A;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:30px;color:#1F2A44">중간</div><div id="s04-seg2" style="position:absolute;left:28px;top:226px;width:300px;height:62px;border-radius:12px;border:3px solid #0E1525;background:#E5E7EB;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:30px;color:#6B7583">후반</div>
+    <div id="s04-pick" style="position:absolute;left:338px;top:158px;font-weight:800;font-size:30px;white-space:nowrap;color:#C2410C;opacity:0">← 나카도리</div>
+    <div id="s04-flt" style="position:absolute;left:28px;top:312px;width:440px;height:66px;border-radius:12px;border:3px dashed #9AA6BF;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:30px;color:#6B7583;opacity:0">추가 여과 <span style="color:#C2410C;margin-left:12px">생략</span>&nbsp;=&nbsp;<span style="color:#1F2A44">무로카</span></div>
+  </div>
+  <div id="s04-t1" class="chip c-yel" style="left:540px;top:868px;font-size:34px">과일 같은 향</div><div id="s04-t2" class="chip c-yel" style="left:790px;top:868px;font-size:34px">단맛·감칠맛</div>
+  <div id="s04-t3" class="chip c-cream" style="left:650px;top:940px;font-size:34px">깔끔한 뒷맛</div>
+  <div id="s04-nt" class="note" style="left:520px;top:418px;opacity:0">※ 나카도리 준마이 무로카 제품의 공정 설명</div>
+    </div>
+    <div class="capbox"><div id="s04-cap0" class="captext"><span>1994년, 첫 작품인<br>나카도리 준마이 등</span></div><div id="s04-cap1" class="captext"><span>네 가지 사케가<br>큰 인기를 얻습니다.</span></div><div id="s04-cap2" class="captext"><span>술을 짤 때<br>중간 부분을 선별하고</span></div><div id="s04-cap3" class="captext"><span>추가 여과를<br>생략한 제품을 통해</span></div><div id="s04-cap4" class="captext"><span>과일처럼 향긋하고<br>단맛과 감칠맛이 풍부하면서도</span></div><div id="s04-cap5" class="captext"><span>뒷맛은 깔끔한<br>스타일을 선보였죠.</span></div></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.set("#p13-cam", { x: -17.0, y: 0, scale: 0.5600 }, 0);
+    tl.set("#pl-cam", { x: 32.0, y: -12.0, scale: 0.6800 }, 0);
+    tl.fromTo("#s04-stage", { opacity: 0, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.22, ease: "power4.out" }, 0);
+    tl.set("#s04-y", { opacity: 1 }, 0.050);
+    tl.set("#s04-y-n", { textContent: "1993" }, 0.050);
+    tl.set("#s04-y-n", { textContent: "1994" }, 0.300);
+    tl.fromTo("#s04-y", { scale: 1.12 }, { scale: 1, duration: 0.35, ease: "back.out(2)" }, 0.300);
+    tl.fromTo("#p13", { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: "expo.out" }, 0.100);
+    tl.fromTo("#s04-c1", { scale: 0.6, opacity: 0, rotation: -5 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.34, ease: "back.out(1.8)" }, 1.611);
+    tl.fromTo("#s04-nk", { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: "expo.out" }, 2.268);
+    tl.fromTo("#p13-b1", { opacity: 0, scale: 1.25 }, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2)", transformOrigin: "50% 50%" }, 2.268);
+    tl.to("#p13-cam", { x: -137.0, y: -285.0, scale: 0.86, duration: 1.0, ease: "power2.inOut" }, 2.368);
+    tl.fromTo("#s04-c2", { scale: 0.6, opacity: 0, rotation: -5 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.34, ease: "back.out(1.8)" }, 3.443);
+    tl.to(["#s04-y", "#s04-c1", "#s04-nk", "#s04-c2", "#p13"], { opacity: 0, duration: 0.22, ease: "power2.in" }, 5.469);
+    tl.set("#pl", { opacity: 0 }, 0);
+    tl.fromTo("#pl", { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: "expo.out" }, 5.669);
+    tl.to("#pl-cam", { x: -96.0, y: 0, scale: 1.0, duration: 0.9, ease: "power2.inOut" }, 5.869);
+    tl.fromTo("#s04-dg", { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: "expo.out" }, 5.769);
+    tl.set("#s04-nt", { opacity: 1 }, 6.019);
+    tl.fromTo(["#s04-seg0", "#s04-seg1", "#s04-seg2"], { x: -30, opacity: 0 }, { x: 0, opacity: 1, duration: 0.3, stagger: 0.1, ease: "power2.out" }, 5.769);
+    tl.to(["#s04-seg0", "#s04-seg2"], { opacity: 0.55, duration: 0.25 }, 6.813);
+    tl.fromTo("#s04-seg1", { scale: 1 }, { scale: 1.08, duration: 0.3, ease: "back.out(2)", transformOrigin: "50% 50%" }, 6.613);
+    tl.fromTo("#s04-pick", { y: 0, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: "expo.out" }, 7.227);
+    tl.fromTo("#pl-b1", { opacity: 0, scale: 1.25 }, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2)", transformOrigin: "50% 50%" }, 7.227);
+    tl.to("#pl-cam", { x: 0, y: -134.0, scale: 1.0, duration: 0.8, ease: "power2.inOut" }, 7.720);
+    tl.fromTo("#s04-flt", { y: 16, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: "expo.out" }, 7.820);
+    tl.fromTo("#pl-b2", { opacity: 0, scale: 1.25 }, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2)", transformOrigin: "50% 50%" }, 8.714);
+    tl.to("#pl-cam", { x: 32.0, y: -12.0, scale: 0.68, duration: 0.9, ease: "power2.inOut" }, 9.616);
+    tl.fromTo("#s04-t1", { scale: 0.6, opacity: 0, rotation: -5 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.34, ease: "back.out(1.8)" }, 9.716);
+    tl.fromTo("#s04-t2", { scale: 0.6, opacity: 0, rotation: -5 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.34, ease: "back.out(1.8)" }, 11.234);
+    tl.fromTo("#s04-t3", { scale: 0.6, opacity: 0, rotation: -5 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.34, ease: "back.out(1.8)" }, 13.475);
+    tl.fromTo("#s04-cap0", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.18, ease: "power4.out" }, 0.120);
+    tl.to("#s04-cap0", { opacity: 0, filter: "blur(6px)", duration: 0.12, ease: "power2.in" }, 3.243);
+    tl.fromTo("#s04-cap1", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.18, ease: "power4.out" }, 3.363);
+    tl.to("#s04-cap1", { opacity: 0, filter: "blur(6px)", duration: 0.12, ease: "power2.in" }, 5.519);
+    tl.fromTo("#s04-cap2", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.18, ease: "power4.out" }, 5.639);
+    tl.to("#s04-cap2", { opacity: 0, filter: "blur(6px)", duration: 0.12, ease: "power2.in" }, 7.620);
+    tl.fromTo("#s04-cap3", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.18, ease: "power4.out" }, 7.740);
+    tl.to("#s04-cap3", { opacity: 0, filter: "blur(6px)", duration: 0.12, ease: "power2.in" }, 9.516);
+    tl.fromTo("#s04-cap4", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.18, ease: "power4.out" }, 9.636);
+    tl.to("#s04-cap4", { opacity: 0, filter: "blur(6px)", duration: 0.12, ease: "power2.in" }, 13.275);
+    tl.fromTo("#s04-cap5", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.18, ease: "power4.out" }, 13.395);
+    tl.to("#s04-cap5", { opacity: 0, filter: "blur(6px)", duration: 0.12, ease: "power2.in" }, 15.627);
+    tl.to("#s04-stage", { opacity: 0, filter: "blur(10px)", duration: 0.16, ease: "power2.in" }, 15.607);
+    tl.set({}, {}, 15.7667);
+    window.__timelines["s04"] = tl;
+  </script>
+</template>

@@ -1,0 +1,129 @@
+{
+ "honmaru_bottle": {
+  "src": "01_honmaru.jpg",
+  "box": [
+   535,
+   70,
+   745,
+   765
+  ],
+  "w": 210,
+  "h": 695
+ },
+ "honmaru_closeup": {
+  "src": "01_honmaru.jpg",
+  "box": [
+   0,
+   0,
+   545,
+   800
+  ],
+  "w": 545,
+  "h": 800
+ },
+ "nakadori_bottle": {
+  "src": "02_nakadori_muroka.jpg",
+  "box": [
+   30,
+   140,
+   300,
+   1160
+  ],
+  "w": 270,
+  "h": 1020
+ },
+ "nakadori_label": {
+  "src": "02_nakadori_muroka.jpg",
+  "box": [
+   280,
+   400,
+   780,
+   1200
+  ],
+  "w": 500,
+  "h": 800
+ },
+ "lineup2013": {
+  "src": "07_lineup_2013.jpg",
+  "box": [
+   500,
+   200,
+   1300,
+   1150
+  ],
+  "w": 800,
+  "h": 950
+ },
+ "lineup2003": {
+  "src": "06_lineup_2003.jpg",
+  "box": null,
+  "w": 1800,
+  "h": 1200
+ },
+ "yamada": {
+  "src": "03_yamada_nishiki.png",
+  "box": [
+   140,
+   0,
+   940,
+   1080
+  ],
+  "w": 800,
+  "h": 1080
+ },
+ "omachi": {
+  "src": "04_omachi.jpg",
+  "box": [
+   280,
+   380,
+   780,
+   1200
+  ],
+  "w": 500,
+  "h": 820
+ },
+ "aiyama": {
+  "src": "05_aiyama.jpg",
+  "box": [
+   140,
+   60,
+   1050,
+   1189
+  ],
+  "w": 910,
+  "h": 1129
+ },
+ "jikon": {
+  "src": "08_jikon.jpg",
+  "box": [
+   75,
+   0,
+   315,
+   450
+  ],
+  "w": 240,
+  "h": 450
+ },
+ "hiroki_bottle": {
+  "src": "09_hiroki.jpg",
+  "box": [
+   40,
+   30,
+   245,
+   710
+  ],
+  "w": 205,
+  "h": 680
+ },
+ "hiroki_label": {
+  "src": "09_hiroki.jpg",
+  "box": [
+   190,
+   40,
+   720,
+   720
+  ],
+  "w": 530,
+  "h": 680
+ }
+}

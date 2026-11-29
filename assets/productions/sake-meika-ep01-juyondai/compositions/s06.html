@@ -1,0 +1,104 @@
+<template>
+  <style>
+    @font-face { font-family: 'Wanted Sans'; src: url('assets/fonts/WantedSans-ExtraBold.otf'); font-weight: 800; }
+    @font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-Bold.woff2'); font-weight: 700; }
+    @font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-SemiBold.woff2'); font-weight: 600; }
+    @font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-ExtraBold.woff2'); font-weight: 800; }
+    @font-face { font-family: 'Noto Serif JP'; font-weight: 700; src: url('assets/fonts/jp/noto-serif-jp-105-700-normal.woff2') format('woff2'); unicode-range: U+25,U+25a0,U+4e26,U+4f4e,U+5341,U+56f2,U+5bbf,U+5c45,U+5c55,U+5c5e,U+5dee,U+5e9c,U+5f7c,U+6255,U+627f,U+62bc,U+65cf,U+661f,U+666e,U+66dc,U+67fb,U+6975,U+6a4b,U+6b32,U+6df1,U+6e29,U+6fc0,U+738b,U+7686,U+7a76,U+7a81,U+7c73,U+7d75,U+7dd2,U+82e5,U+82f1,U+85ac,U+888b,U+899a,U+8a31,U+8a8c,U+8ab0,U+8b58,U+904a,U+9060,U+9280,U+95b2,U+984d,U+9ce5,U+ff18; }
+    @font-face { font-family: 'Noto Serif JP'; font-weight: 700; src: url('assets/fonts/jp/noto-serif-jp-107-700-normal.woff2') format('woff2'); unicode-range: U+23,U+3c,U+2192,U+4e45,U+4efb,U+4f50,U+4f8b,U+4fc2,U+5024,U+5150,U+5272,U+5370,U+53bb,U+542b,U+56db,U+56e3,U+57ce,U+5bc4,U+5bcc,U+5f71,U+60aa,U+6238,U+6280,U+629c,U+6539,U+66ff,U+670d,U+677e-677f,U+6839,U+69cb,U+6b4c,U+6bb5,U+6e96,U+6f14,U+72ec,U+7389,U+7814,U+79cb,U+79d1,U+79fb,U+7a0e,U+7d0d,U+85e4,U+8d64,U+9632,U+96e2,U+9805,U+99ac,U+ff1e; }
+    @font-face { font-family: 'Noto Serif JP'; font-weight: 700; src: url('assets/fonts/jp/noto-serif-jp-114-700-normal.woff2') format('woff2'); unicode-range: U+3e,U+3005,U+4e0d,U+4e88,U+4ecb,U+4ee3,U+4ef6,U+4fdd,U+4fe1,U+500b,U+50cf,U+5186,U+5316,U+53d7,U+540c,U+544a,U+54e1,U+5728,U+58f2,U+5973,U+5b89,U+5c71,U+5e02,U+5e97,U+5f15,U+5fc3,U+5fdc,U+601d,U+611b,U+611f,U+671f,U+6728,U+6765,U+683c,U+6b21,U+6ce8,U+6d3b,U+6d77,U+7530,U+7740,U+7acb,U+7d50,U+826f,U+8f09,U+8fbc,U+9001,U+9053,U+91ce,U+9762,U+98df; }
+    #root { position: absolute; inset: 0; overflow: hidden; font-family: 'Pretendard'; color: #1F2A44; }
+    .jp { font-family: 'Noto Serif JP', 'Pretendard'; font-weight: 700; }
+    .stage { position: absolute; inset: 0; }
+    .capbox { position: absolute; left: 296px; width: 720px; top: 1052px; height: 176px; }
+    .captext { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 800; font-size: 42px; line-height: 1.42; letter-spacing: -0.02em; color: #1F2A44; opacity: 0; }
+    .captext b { font-weight: 800; }
+    .src { position: absolute; left: 84px; width: 912px; top: 1000px; text-align: right; }
+    .src span { display: inline-block; background: #FDE68A; color: #1F2A44; font-weight: 600; font-size: 28px; padding: 2px 14px; border-radius: 8px; }
+    .photo { position: absolute; overflow: hidden; background: #fff; border: 8px solid #fff; border-radius: 10px; box-shadow: 0 16px 34px rgba(0,0,0,0.45); }
+    .photo .cam { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+    .photo .cam img { display: block; }
+    .hl { position: absolute; border-style: solid; border-color: #FDE68A; border-radius: 6px; box-shadow: 0 0 0 3px rgba(14,21,37,0.7), 0 0 24px rgba(253,230,138,0.65); opacity: 0; }
+    .ptag { position: absolute; font-weight: 600; font-size: 28px; color: #FFF8EE; background: rgba(14,21,37,0.86); padding: 3px 12px; border-radius: 8px; white-space: nowrap; }
+    .chip { position: absolute; display: inline-block; font-weight: 800; font-size: 36px; padding: 8px 22px; border-radius: 16px; border: 3px solid #0E1525; white-space: nowrap; letter-spacing: -0.02em; opacity: 0; }
+    .c-yel { background: #FDE68A; color: #1F2A44; }
+    .c-cream { background: #FFF8EE; color: #1F2A44; }
+    .c-tom { background: #C2410C; color: #fff; }
+    .c-navy { background: #1F2A44; color: #FFF8EE; border-color: #FFF8EE; }
+    .c-dim { background: #D6DCE6; color: #4B5568; }
+    .year { position: absolute; font-family: 'Wanted Sans'; font-weight: 800; font-size: 150px; line-height: 1; color: #FDE68A; letter-spacing: -0.04em; text-shadow: 0 6px 0 rgba(0,0,0,0.35); }
+    .card { position: absolute; background: #FFF8EE; border: 4px solid #0E1525; border-radius: 24px; box-shadow: 0 10px 0 rgba(0,0,0,0.25); }
+    .note { position: absolute; font-weight: 600; font-size: 28px; color: #C3CCDD; }
+    .lbl { position: absolute; font-weight: 800; font-size: 30px; color: #FFF8EE; text-align: center; white-space: nowrap; }
+
+  </style>
+  <div id="root" data-composition-id="s06" data-width="1080" data-height="1920">
+    <div id="s06-stage" class="stage"><div id="s06-y" class="year" style="left:80px;top:436px;font-size:120px;opacity:0"><span id="s06-y-n">1994</span></div>
+  <div id="s06-fk" class="card" style="left:540px;top:452px;width:460px;height:190px;opacity:0">
+    <div style="position:absolute;left:24px;top:16px;font-weight:700;font-size:28px;color:#C2410C">갓 짜낸 생주</div>
+    <div style="position:absolute;left:24px;top:54px;font-family:'Wanted Sans';font-weight:800;font-size:62px;color:#1F2A44">후나쿠치</div>
+    <div style="position:absolute;left:24px;top:138px;font-weight:600;font-size:28px;color:#6B7583">후에 '후나다레'로 이름을 바꿈</div>
+  </div><div id="ya" class="photo" style="left:80px;top:640px;width:300px;height:330px"><div id="ya-cam" class="cam" data-layout-allow-overflow style="width:800px;height:1080px"><img src="assets/img/cut/yamada.jpg" width="800" height="1080" alt=""></div></div><div id="ya-n" class="chip c-cream" style="left:230px;top:930px;font-size:32px">야마다니시키</div><div id="om" class="photo" style="left:390px;top:640px;width:300px;height:330px"><div id="om-cam" class="cam" data-layout-allow-overflow style="width:500px;height:820px"><img src="assets/img/cut/omachi.jpg" width="500" height="820" alt=""></div></div><div id="om-n" class="chip c-cream" style="left:540px;top:930px;font-size:32px">오마치</div><div id="ai" class="photo" style="left:700px;top:640px;width:300px;height:330px"><div id="ai-cam" class="cam" data-layout-allow-overflow style="width:910px;height:1129px"><img src="assets/img/cut/aiyama.jpg" width="910" height="1129" alt=""></div></div><div id="ai-n" class="chip c-cream" style="left:850px;top:930px;font-size:32px">아이야마</div><div id="s06-c1" class="chip c-tom" style="left:540px;top:562px;font-size:34px">술쌀별 준마이긴죠 시리즈</div>
+  <div id="s06-rt" class="note" style="left:96px;top:574px;opacity:0">현대 라벨 · 참고 이미지</div><div id="p03" class="photo" style="left:70px;top:448px;width:940px;height:548px"><div id="p03-cam" class="cam" data-layout-allow-overflow style="width:1800px;height:1200px"><img src="assets/img/cut/lineup2003.jpg" width="1800" height="1200" alt=""><div id="p03-b1" class="hl" style="left:596px;top:536px;width:208px;height:268px;border-width:6px"></div><div id="p03-b2" class="hl" style="left:796px;top:540px;width:228px;height:330px;border-width:6px"></div><div id="p03-b3" class="hl" style="left:1026px;top:554px;width:228px;height:312px;border-width:6px"></div></div><div class="ptag" style="left:10px;bottom:10px">2003년 촬영 라인업</div></div><div id="s06-n2" class="chip c-cream" style="left:527px;top:880px;font-size:30px">아이야마</div>
+  <div id="s06-n3" class="chip c-cream" style="left:735px;top:880px;font-size:30px">야마다니시키</div>
+  <div id="s06-c2" class="chip c-yel" style="left:540px;top:470px;font-size:34px">쌀의 개성으로 고르는 재미</div>
+    </div>
+    <div class="capbox"><div id="s06-cap0" class="captext"><span>1996년에는 갓 짜낸<br>생주 후나쿠치와</span></div><div id="s06-cap1" class="captext"><span>야마다니시키, 오마치,<br>아이야마 등</span></div><div id="s06-cap2" class="captext"><span>술쌀별 준마이긴죠<br>시리즈까지 선보입니다.</span></div><div id="s06-cap3" class="captext"><span>품종마다 다른 색의<br>라벨을 사용해,</span></div><div id="s06-cap4" class="captext"><span>사케를 쌀의 개성에 따라<br>고르는 재미까지 만든 것입니다.</span></div></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.set("#ya-cam", { x: -26.0, y: -61.4, scale: 0.4200 }, 0);
+    tl.set("#ya-n", { xPercent: -50 }, 0);
+    tl.set("#om-cam", { x: -13.0, y: -91.0, scale: 0.6200 }, 0);
+    tl.set("#om-n", { xPercent: -50 }, 0);
+    tl.set("#ai-cam", { x: -21.8, y: -44.6, scale: 0.3600 }, 0);
+    tl.set("#ai-n", { xPercent: -50 }, 0);
+    tl.set("#p03-cam", { x: -108.0, y: -124.0, scale: 0.6000 }, 0);
+    tl.set("#s06-n2", { xPercent: -50 }, 0);
+    tl.set("#s06-n3", { xPercent: -50 }, 0);
+    tl.set("#s06-c2", { xPercent: -50 }, 0);
+    tl.fromTo("#s06-stage", { opacity: 0, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.22, ease: "power4.out" }, 0);
+    tl.set("#s06-y", { opacity: 1 }, 0.050);
+    tl.set("#s06-y-n", { textContent: "1994" }, 0.050);
+    tl.set("#s06-y-n", { textContent: "1995" }, 0.200);
+    tl.set("#s06-y-n", { textContent: "1996" }, 0.350);
+    tl.fromTo("#s06-y", { scale: 1.12 }, { scale: 1, duration: 0.35, ease: "back.out(2)" }, 0.350);
+    tl.fromTo("#s06-fk", { x: 140, opacity: 0 }, { x: 0, opacity: 1, duration: 0.5, ease: "expo.out" }, 1.471);
+    tl.set("#s06-rt", { opacity: 1 }, 3.162);
+    tl.fromTo("#ya", { y: 160, opacity: 0, rotation: 0 }, { y: 0, opacity: 1, rotation: -6, duration: 0.45, ease: "back.out(1.4)" }, 3.162);
+    tl.fromTo("#ya-n", { scale: 0.6, opacity: 0, rotation: -5 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.34, ease: "back.out(1.8)" }, 3.312);
+    tl.to("#ya-cam", { scale: "+=0.03", duration: 2.5, ease: "none" }, 3.162);
+    tl.fromTo("#om", { y: 160, opacity: 0, rotation: 0 }, { y: 0, opacity: 1, rotation: 0, duration: 0.45, ease: "back.out(1.4)" }, 4.347);
+    tl.fromTo("#om-n", { scale: 0.6, opacity: 0, rotation: -5 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.34, ease: "back.out(1.8)" }, 4.497);
+    tl.to("#om-cam", { scale: "+=0.03", duration: 2.5, ease: "none" }, 4.347);
+    tl.fromTo("#ai", { y: 160, opacity: 0, rotation: 0 }, { y: 0, opacity: 1, rotation: 6, duration: 0.45, ease: "back.out(1.4)" }, 5.198);
+    tl.fromTo("#ai-n", { scale: 0.6, opacity: 0, rotation: -5 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.34, ease: "back.out(1.8)" }, 5.348);
+    tl.to("#ai-cam", { scale: "+=0.03", duration: 2.5, ease: "none" }, 5.198);
+    tl.to("#s06-fk", { x: 160, opacity: 0, duration: 0.3, ease: "power2.in" }, 5.841);
+    tl.fromTo("#s06-c1", { scale: 0.6, opacity: 0, rotation: -5 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.34, ease: "back.out(1.8)" }, 5.941);
+    tl.to(["#s06-y", "#s06-c1", "#s06-rt", "#ya", "#om", "#ai", "#ya-n", "#om-n", "#ai-n"], { opacity: 0, duration: 0.22, ease: "power2.in" }, 8.428);
+    tl.set("#p03", { opacity: 0 }, 0);
+    tl.fromTo("#p03", { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: "expo.out" }, 8.628);
+    tl.to("#p03-cam", { x: -315.0, y: -322.0, scale: 0.84, duration: 1.0, ease: "power2.inOut" }, 8.778);
+    tl.fromTo("#p03-b1", { opacity: 0, scale: 1.25 }, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2)", transformOrigin: "50% 50%" }, 9.734);
+    tl.fromTo("#p03-b2", { opacity: 0, scale: 1.25 }, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2)", transformOrigin: "50% 50%" }, 9.884);
+    tl.fromTo("#p03-b3", { opacity: 0, scale: 1.25 }, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2)", transformOrigin: "50% 50%" }, 10.034);
+    tl.fromTo("#s06-n2", { scale: 0.6, opacity: 0, rotation: -5 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.34, ease: "back.out(1.8)" }, 9.982);
+    tl.fromTo("#s06-n3", { scale: 0.6, opacity: 0, rotation: -5 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.34, ease: "back.out(1.8)" }, 10.102);
+    tl.to("#p03", { scale: 1.02, duration: 3.0, ease: "none", transformOrigin: "50% 50%" }, 11.048);
+    tl.fromTo("#s06-c2", { scale: 0.6, opacity: 0, rotation: -5 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.34, ease: "back.out(1.8)" }, 12.384);
+    tl.fromTo("#s06-cap0", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.18, ease: "power4.out" }, 0.120);
+    tl.to("#s06-cap0", { opacity: 0, filter: "blur(6px)", duration: 0.12, ease: "power2.in" }, 2.962);
+    tl.fromTo("#s06-cap1", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.18, ease: "power4.out" }, 3.082);
+    tl.to("#s06-cap1", { opacity: 0, filter: "blur(6px)", duration: 0.12, ease: "power2.in" }, 5.741);
+    tl.fromTo("#s06-cap2", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.18, ease: "power4.out" }, 5.861);
+    tl.to("#s06-cap2", { opacity: 0, filter: "blur(6px)", duration: 0.12, ease: "power2.in" }, 8.478);
+    tl.fromTo("#s06-cap3", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.18, ease: "power4.out" }, 8.598);
+    tl.to("#s06-cap3", { opacity: 0, filter: "blur(6px)", duration: 0.12, ease: "power2.in" }, 10.848);
+    tl.fromTo("#s06-cap4", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.18, ease: "power4.out" }, 10.968);
+    tl.to("#s06-cap4", { opacity: 0, filter: "blur(6px)", duration: 0.12, ease: "power2.in" }, 14.193);
+    tl.to("#s06-stage", { opacity: 0, filter: "blur(10px)", duration: 0.16, ease: "power2.in" }, 14.173);
+    tl.set({}, {}, 14.3333);
+    window.__timelines["s06"] = tl;
+  </script>
+</template>
