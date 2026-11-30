@@ -224,11 +224,41 @@ def test_new_format_does_not_reach_existing_consumers():
         assert "paper_motion" not in text and "paper-motion" not in text, rel
     for route in (ROOT / "web" / "app" / "api").glob("paper-motion-*/route.ts"):
         text = route.read_text(encoding="utf-8")
-        for banned in ("render_jobs", '"directives"', "directive_requests", "upload_requests", ".storage", "youtube",
+        for banned in ("render_jobs", '"directives"', "directive_requests", "upload_requests", "youtube",
                        "triggerRender", "image_batch"):
             assert banned not in text, (route.parent.name, banned)
+        if route.parent.name == "paper-motion-result":
+            assert 'bucket !== "paper-motion-results"' in text
+            assert '.storage.from(bucket).download(job.output_name)' in text
+        else:
+            assert ".storage" not in text
     for rel in ("engine/paper_motion/worker.py", "engine/paper_motion/rpc.py"):
         text = (ROOT / rel).read_text(encoding="utf-8")
-        for banned in ("render_jobs", "directive_requests", "upload_requests", "storage", "youtube", "call_json",
+        for banned in ("render_jobs", "directive_requests", "upload_requests", "youtube", "call_json",
                        "image_batch", "providers"):
             assert banned not in text, (rel, banned)
+        if rel.endswith("worker.py"):
+            assert '_STORAGE_BUCKET = "paper-motion-results"' in text
+        else:
+            assert "/storage/" not in text
+
+
+def test_private_approval_tables_and_pinned_pilot_script(env):
+    pid = sup.seed(env)
+    narration = "검수된 낭독 문장을 사용합니다."
+    env.sql("insert into pm_pilot_scripts values ($1, $2)", [pid, narration])
+    env.sql("update pm_registry set voice_sha = pm_hash($1)", [narration])
+    env.sql("delete from published where paper_id = $1", [pid])
+    env.sql("delete from drafts where paper_id = $1", [pid])
+    assert rpc.call("pm_status", {"paper_id": pid})["pilot_script"] == narration
+    assert rpc.call("pm_approve", {"paper_id": pid})["eligible"] is True
+    env.sql("update pm_pilot_scripts set script = '다른 문장입니다' where paper_id = $1", [pid])
+    assert rpc.call("pm_status", {"paper_id": pid})["reason"] == "pilot_voice_changed"
+    rows = env.sql("""
+        select relname, relrowsecurity, has_table_privilege('anon', oid, 'insert') as anon_write,
+               has_table_privilege('authenticated', oid, 'select') as auth_read
+          from pg_class
+         where relname in ('pm_settings','pm_registry','paper_motion_jobs','pm_approvals','pm_pilot_scripts')
+    """)
+    assert len(rows) == 5
+    assert all(r["relrowsecurity"] and not r["anon_write"] and not r["auth_read"] for r in rows)

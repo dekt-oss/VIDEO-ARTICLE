@@ -289,7 +289,7 @@ def test_web_routes_are_gated_off_by_default_and_use_a_dedicated_db():
     for needle in ("PAPER_MOTION_ENABLED", "OPERATOR_KEY", "PAPER_MOTION_SUPABASE_URL", "PAPER_MOTION_SUPABASE_KEY",
                    "await requireOperator()"):
         assert needle in guard
-    assert "NEXT_PUBLIC_SUPABASE_URL" not in guard                                    # 기본 DB 로 폴백하지 않는다
+    assert 'process.env.PAPER_MOTION_USE_APP_DB === "1"' in guard and "url === process.env.NEXT_PUBLIC_SUPABASE_URL" in guard                                    # 기본 DB 로 폴백하지 않는다
     panel = (ROOT / "web" / "components" / "PaperMotionPanel.tsx").read_text(encoding="utf-8")
     assert "NEXT_PUBLIC_PAPER_MOTION_ENABLED" in panel
     page = (ROOT / "web" / "app" / "paper-motion" / "[paperId]" / "page.tsx").read_text(encoding="utf-8")

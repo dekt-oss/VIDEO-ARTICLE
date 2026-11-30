@@ -1,4 +1,4 @@
--- 논문 2.5D 모션 전용 큐·RPC — 번호 없는 로컬 개발 계약(supabase/migrations 에 넣지 않았고 운영에 적용하지 않는다).
+-- 논문 2.5D 전용 큐·RPC. 이 계약을 시험 DB 및 운영 마이그레이션 양쪽의 정본으로 사용한다.
 -- 기존 directives / directive_requests / render_jobs / renders Storage / upload_requests 와 테이블도 소비자도 겹치지 않는다.
 -- 기본 OFF: pm_settings.enabled = false, pm_registry.enabled = false 로 태어나고 둘 다 켜야 요청이 받아진다.
 -- 모든 함수는 service_role 만 실행한다. 입력은 paper_id 하나뿐이고(force·버전·언어 키는 거절), 근거·자산 핀은 서버가 발급한다.
@@ -67,6 +67,25 @@ create table if not exists pm_approvals (
   approved_at  timestamptz not null default now()
 );
 
+-- Explicitly enrolled pilots have their own reviewed script, without legacy publish records.
+create table if not exists pm_pilot_scripts (
+  paper_id uuid primary key references papers(id) on delete cascade,
+  script text not null,
+  check (char_length(trim(script)) > 0)
+);
+
+create or replace function pm_approval_input(pid uuid)
+returns table(paper_id uuid, final_script text, script_md text)
+language sql stable set search_path = public
+as $$
+  select x.paper_id, x.script, x.script from pm_pilot_scripts x where x.paper_id = pid
+  union all
+  select p.paper_id, p.final_script, d.script_md
+    from published p join drafts d on d.paper_id = p.paper_id
+   where p.paper_id = pid
+     and not exists (select 1 from pm_pilot_scripts x where x.paper_id = pid)
+$$;
+
 -- 한국어 승인 대본인가: 비어 있지 않고, "[영상]" 이관 표식이 아니고, 한글이 있다(느슨한 언어 확인).
 create or replace function pm_script_ok(t text) returns boolean language sql immutable
 as $$ select coalesce(trim(t), '') <> '' and trim(t) !~ '^\[영상\]'
@@ -81,7 +100,7 @@ as $$ select jsonb_build_object('snapshot_sha', snapshot_sha, 'template_sha', te
 -- 자격 확인: 요청·상태 화면이 같이 쓴다. 정확한 DOI + 레지스트리 + 승인된 대본이 모두 있어야 true.
 create or replace function pm_eligibility(p jsonb) returns jsonb language plpgsql stable
 as $$
-declare pid uuid; pp record; rg record; pub record; dr record; ap record; pins text;
+declare pid uuid; pp record; rg record; input record; ap record; pins text;
 begin
   begin pid := (p->>'paper_id')::uuid; exception when others then
     return jsonb_build_object('eligible', false, 'visible', false, 'reason', 'bad_paper_id'); end;
@@ -94,15 +113,18 @@ begin
   if not found then return jsonb_build_object('eligible', false, 'visible', false, 'reason', 'doi_not_allowed'); end if;
   if not rg.enabled then return jsonb_build_object('eligible', false, 'visible', false, 'reason', 'registry_disabled'); end if;
   -- 여기까지 통과하면 화면에 패널을 보여 준다(승인 전이면 승인 버튼을 보여 준다).
-  select * into dr from drafts where paper_id = pid;
-  select * into pub from published where paper_id = pid;
-  if pub.paper_id is null or dr.paper_id is null or not pm_script_ok(pub.final_script) or coalesce(trim(dr.script_md), '') = '' then
+  select * into input from pm_approval_input(pid);
+  if exists (select 1 from pm_pilot_scripts x where x.paper_id = pid)
+     and pm_hash(input.final_script) <> rg.voice_sha then
+    return jsonb_build_object('eligible', false, 'visible', false, 'reason', 'pilot_voice_changed');
+  end if;
+  if input.paper_id is null or not pm_script_ok(input.final_script) or coalesce(trim(input.script_md), '') = '' then
     return jsonb_build_object('eligible', false, 'visible', true, 'reason', 'not_approved');
   end if;
   select * into ap from pm_approvals where paper_id = pid;
   if not found then return jsonb_build_object('eligible', false, 'visible', true, 'reason', 'approval_required'); end if;
   pins := pm_hash(pm_current_pins(rg.doi)::text);
-  if ap.script_hash <> pm_hash(pub.final_script) or ap.draft_hash <> pm_hash(dr.script_md)
+  if ap.script_hash <> pm_hash(input.final_script) or ap.draft_hash <> pm_hash(input.script_md)
      or ap.doi <> rg.doi or ap.registry_rev <> rg.revision or ap.pins_hash <> pins then
     return jsonb_build_object('eligible', false, 'visible', true, 'reason', 'approval_stale');
   end if;
@@ -113,7 +135,7 @@ end $$;
 -- 운영자가 "이 대본·초안으로 모션을 만든다"를 명시적으로 승인한다 — 현재 값의 스냅샷을 남긴다.
 create or replace function pm_approve(p jsonb) returns jsonb language plpgsql
 as $$
-declare extra text; pid uuid; pp record; rg record; pub record; dr record;
+declare extra text; pid uuid; pp record; rg record; input record;
 begin
   select k into extra from jsonb_object_keys(p) k where k <> 'paper_id' limit 1;
   if extra is not null then perform pm_fail_code('bad_input', 'unknown key: ' || extra); end if;
@@ -125,13 +147,16 @@ begin
   select * into rg from pm_registry where doi = lower(trim(coalesce(pp.doi, '')));
   if not found then perform pm_fail_code('not_eligible', 'doi_not_allowed'); end if;
   if not rg.enabled then perform pm_fail_code('not_eligible', 'registry_disabled'); end if;
-  select * into pub from published where paper_id = pid;
-  select * into dr from drafts where paper_id = pid;
-  if pub.paper_id is null or dr.paper_id is null or not pm_script_ok(pub.final_script) or coalesce(trim(dr.script_md), '') = '' then
+  select * into input from pm_approval_input(pid);
+  if exists (select 1 from pm_pilot_scripts x where x.paper_id = pid)
+     and pm_hash(input.final_script) <> rg.voice_sha then
+    perform pm_fail_code('not_approvable', 'pilot_voice_changed');
+  end if;
+  if input.paper_id is null or not pm_script_ok(input.final_script) or coalesce(trim(input.script_md), '') = '' then
     perform pm_fail_code('not_approvable', 'draft_or_script_missing_or_marker');
   end if;
   insert into pm_approvals(paper_id, doi, script_hash, draft_hash, pins_hash, registry_rev)
-  values (pid, rg.doi, pm_hash(pub.final_script), pm_hash(dr.script_md), pm_hash(pm_current_pins(rg.doi)::text), rg.revision)
+  values (pid, rg.doi, pm_hash(input.final_script), pm_hash(input.script_md), pm_hash(pm_current_pins(rg.doi)::text), rg.revision)
   on conflict (paper_id) do update set doi = excluded.doi, script_hash = excluded.script_hash,
         draft_hash = excluded.draft_hash, pins_hash = excluded.pins_hash, registry_rev = excluded.registry_rev,
         approved_at = now();
@@ -169,7 +194,7 @@ end $$;
 -- 승인·레지스트리가 요청 뒤에 바뀌었는지(철회). 바뀌었으면 사유를 돌려준다.
 create or replace function pm_drift(j paper_motion_jobs) returns text language plpgsql stable
 as $$
-declare rg record; pub record; dr record; ap record; pp record;
+declare rg record; input record; ap record; pp record;
 begin
   if coalesce((select value from pm_settings where key = 'enabled'), 'false'::jsonb) <> 'true'::jsonb then return 'disabled'; end if;
   select * into pp from papers where id = j.paper_id;
@@ -179,12 +204,11 @@ begin
   if not found or not rg.enabled then return 'registry_disabled'; end if;
   if rg.revision <> j.registry_rev then return 'registry_changed'; end if;
   if pm_current_pins(j.doi) <> j.pins then return 'pins_changed'; end if;   -- 같은 revision 안의 핀 변경
-  select * into pub from published where paper_id = j.paper_id;
-  select * into dr from drafts where paper_id = j.paper_id;
+  select * into input from pm_approval_input(j.paper_id);
   select * into ap from pm_approvals where paper_id = j.paper_id;
-  if ap.paper_id is null or pub.paper_id is null or dr.paper_id is null or not pm_script_ok(pub.final_script)
+  if ap.paper_id is null or input.paper_id is null or not pm_script_ok(input.final_script)
      or (ap.script_hash || ':' || ap.draft_hash || ':' || ap.pins_hash) <> j.draft_hash
-     or ap.script_hash <> pm_hash(pub.final_script) or ap.draft_hash <> pm_hash(dr.script_md) or ap.doi <> j.doi
+     or ap.script_hash <> pm_hash(input.final_script) or ap.draft_hash <> pm_hash(input.script_md) or ap.doi <> j.doi
      or ap.pins_hash <> pm_hash(pm_current_pins(j.doi)::text) then
     return 'approval_changed';
   end if;
@@ -310,6 +334,8 @@ begin
     end if;
   end if;
   return jsonb_build_object('eligible', el->'eligible', 'visible', el->'visible', 'reason', el->'reason',
+                           'pilot_script', case when (el->>'visible')::boolean
+                             then (select script from pm_pilot_scripts x where x.paper_id = (p->>'paper_id')::uuid) end,
                             'job', case when j.id is null then null else to_jsonb(j) - 'pins' - 'request_key' - 'attempt_token' end);
 end $$;
 
@@ -413,4 +439,11 @@ begin
     execute format('grant execute on function %s to service_role', f);
   end loop;
 end $$;
-revoke all on paper_motion_jobs, pm_registry, pm_settings from anon, authenticated;
+alter table paper_motion_jobs enable row level security;
+alter table pm_registry enable row level security;
+alter table pm_settings enable row level security;
+alter table pm_approvals enable row level security;
+alter table pm_pilot_scripts enable row level security;
+
+revoke all on paper_motion_jobs, pm_registry, pm_settings, pm_approvals, pm_pilot_scripts from public, anon, authenticated;
+grant select, insert, update, delete on paper_motion_jobs, pm_registry, pm_settings, pm_approvals, pm_pilot_scripts to service_role;

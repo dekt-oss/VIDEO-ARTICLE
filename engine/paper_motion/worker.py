@@ -1,6 +1,6 @@
 """논문 2.5D 모션 전용 큐 폴러 — 잡 1건: 핀 재검증 → 승인 대사로 무료 Edge TTS 새로 생성 → HyperFrames 렌더 → 검사 → 비공개 저장.
 
-돈·발행 경로와 분리돼 있다: LLM·그림·영상 API·Supabase Storage·YouTube 를 부르지 않는다.
+돈·발행 경로와 분리돼 있다: LLM·그림·영상 생성 API·YouTube 를 부르지 않는다.
 거짓 성공 금지: TTS 가 실패하면 잡이 실패한다(실험 WAV·무음으로 대신하지 않는다). 렌더 뒤 길이·프레임·소리를 다시 잰다.
 
 실행: PAPER_MOTION_WORKER_ENABLED=1 PAPER_MOTION_RPC_URL=... PAPER_MOTION_RESULT_DIR=... python -m engine.paper_motion.worker --once
@@ -83,7 +83,7 @@ def _result_dir() -> Path:
 
 def mean_volume_db(path: Path) -> float:
     err = subprocess.run(["ffmpeg", "-hide_banner", "-i", str(path), "-vn", "-af", "volumedetect", "-f", "null", "-"],
-                         capture_output=True, text=True, encoding="utf-8", errors="replace").stderr
+                         capture_output=True, text=True, encoding="utf-8", errors="replace", env=hf_render._env(), timeout=60).stderr
     m = re.search(r"mean_volume: (-?[\d.]+) dB", err)
     return float(m.group(1)) if m else float("-inf")
 
@@ -119,7 +119,7 @@ def make_voices(plan: dict[str, Any], voice_dir: Path, tts: Callable[[str, str],
             raise JobFailure(f"TTS 실패({scene['id']}): {exc}", retryable=True) from exc
         wav = voice_dir / f"{scene['id']}.wav"
         conv = subprocess.run(["ffmpeg", "-v", "error", "-y", "-i", str(mp3), "-ar", "48000", "-ac", "1", str(wav)],
-                              capture_output=True, text=True, encoding="utf-8", errors="replace")
+                              capture_output=True, text=True, encoding="utf-8", errors="replace", env=hf_render._env(), timeout=90)
         if conv.returncode != 0 or not wav.exists():
             raise JobFailure(f"TTS 변환 실패({scene['id']}): {conv.stderr[-200:]}", retryable=True)
         db = mean_volume_db(wav)
@@ -138,7 +138,7 @@ def layout_qa(project: Path) -> dict[str, Any]:
     if not (pup and chrome and shutil.which("node") and Path(pup).exists() and Path(chrome).exists()):
         raise JobFailure("QA 도구(node·puppeteer-core·Chromium)를 찾을 수 없어 완료할 수 없다")
     res = subprocess.run(["node", str(INSPECT), str(project), pup, chrome], capture_output=True, text=True,
-                         encoding="utf-8", errors="replace")
+                         encoding="utf-8", errors="replace", env=hf_render._env(), timeout=90)
     try:
         rep = json.loads(res.stdout)
     except ValueError as exc:
@@ -187,10 +187,55 @@ def _attempt_state(job_id: str, name: str, tries: int = 3) -> str:
     return "unknown"
 
 
+_STORAGE_BUCKET = "paper-motion-results"
+
+
+def _storage_object(name: str, *, data: bytes | None = None) -> None:
+    bucket = os.environ.get("PAPER_MOTION_STORAGE_BUCKET")
+    if not bucket:
+        return
+    from urllib.error import HTTPError
+    from urllib.parse import urlsplit
+    from urllib.request import Request, urlopen
+
+    rpc_url = urlsplit(os.environ.get("PAPER_MOTION_RPC_URL", ""))
+    key = os.environ.get("PAPER_MOTION_RPC_KEY")
+    if (
+        bucket != _STORAGE_BUCKET or not _RESULT.fullmatch(name) or not key
+        or rpc_url.scheme != "https" or rpc_url.path.rstrip("/") != "/rest/v1/rpc"
+        or not re.fullmatch(r"[a-z0-9]+\.supabase\.co", rpc_url.netloc)
+    ):
+        raise JobFailure("논문 모션 비공개 저장소 설정을 확인하세요.")
+    url = f"https://{rpc_url.netloc}/storage/v1/object/{bucket}"
+    if data is None:
+        request = Request(url, data=json.dumps({"prefixes": [name]}).encode(), method="DELETE", headers={
+            "apikey": key, "Authorization": f"Bearer {key}", "Content-Type": "application/json",
+        })
+    else:
+        request = Request(f"{url}/{name}", data=data, method="POST", headers={
+            "apikey": key, "Authorization": f"Bearer {key}", "Content-Type": "video/mp4", "x-upsert": "false",
+        })
+    try:
+        with urlopen(request, timeout=30):
+            pass
+    except HTTPError as exc:
+        if data is None and exc.code == 404:
+            return
+        raise JobFailure(f"비공개 저장소 요청 실패 (HTTP {exc.code})", retryable=True) from None
+    except OSError:
+        raise JobFailure("비공개 저장소 응답 불명", retryable=True) from None
+
+
+def _discard_result(dest: Path, name: str) -> None:
+    _storage_object(name)
+    dest.unlink(missing_ok=True)
+
+
 def finish_upload(job_id: str, worker_id: str, token: str, dest: Path, name: str, record: list, qa: dict) -> dict[str, Any]:
     """pm_complete. 확정 거절(PmError)이면 **내 시도 파일만** 지운다. 504·5xx·전송 오류처럼 서버가 커밋했는지 모르면
     파일을 지키고 재조회로 수습한다 — 커밋됐으면 성공, 안 됐으면 내 파일만 지우고 재시도 실패, 끝내 모르면 파일을 둔다
     (서버가 참조하면 유효한 결과이고, 아니면 고아 정리가 치운다)."""
+    _storage_object(name, data=dest.read_bytes() if os.environ.get("PAPER_MOTION_STORAGE_BUCKET") else None)
     sha = sha256_file(dest)
     ok = {"id": job_id, "output": str(dest), "sha256": sha, "qa": qa}
     try:
@@ -198,18 +243,18 @@ def finish_upload(job_id: str, worker_id: str, token: str, dest: Path, name: str
                                         "output_sha256": sha, "output_bytes": dest.stat().st_size,
                                         "tts": record, "qa": qa})
     except rpc.PmError:
-        dest.unlink(missing_ok=True)
+        _discard_result(dest, name)
         raise
     except rpc.RpcUncertain:
         state = _attempt_state(job_id, name)
         if state == "committed":
             return ok
         if state == "dead":                    # DB 가 이 시도의 완료 불가를 보장 — 이때만 내 파일을 지운다
-            dest.unlink(missing_ok=True)
+            _discard_result(dest, name)
             raise JobFailure("complete 응답을 잃었고 이 시도는 더 이상 완료할 수 없다", retryable=True) from None
         raise CompletionUncertain(f"complete 결과 불명({state}): 지연 완료를 기다린다") from None   # live·unknown: 파일 보존
     if done.get("revoked"):
-        dest.unlink(missing_ok=True)
+        _discard_result(dest, name)
         raise rpc.PmError("revoked", str(done.get("reason")))
     return ok
 
@@ -320,6 +365,8 @@ def sweep_orphans() -> int:
         except (rpc.RpcUncertain, rpc.PmError):
             continue
         if verdict == "dead" and _is_ours(f):
+            if _RESULT.fullmatch(f.name):
+                _storage_object(f.name)
             f.unlink(missing_ok=True)
             n += 1
     return n
@@ -333,6 +380,8 @@ def purge() -> int:
             f = _result_dir() / name if _RESULT.fullmatch(name) else None
         except JobFailure:                       # 전용 폴더가 아니면 파일은 건드리지 않고 행만 정리한다
             f = None
+        if os.environ.get("PAPER_MOTION_STORAGE_BUCKET") and _RESULT.fullmatch(name):
+            _storage_object(name)
         if f is not None and _is_ours(f):
             f.unlink(missing_ok=True)
         rpc.call("pm_purged", {"id": row["id"]})
