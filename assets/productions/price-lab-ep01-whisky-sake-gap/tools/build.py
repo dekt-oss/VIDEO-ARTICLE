@@ -60,6 +60,7 @@ LEAD = {'s01': 0.25}
 LOGO = 3.0              # 마지막 로고가 혼자 보이는 시간(닫는 줄 2초 이상)
 TAIL = {'s04': 0.9, 's06': LOGO + 0.3}   # s04: 2.8배를 읽을 숨
 CAP_EARLY = 0.08
+BGM_END = 77.0   # 배경음은 앞 77초만 쓴다 — 같은 곡을 79초 쓴 주욘다이는 유튜브를 통과, 87초 쓴 첫 판은 길이 한도 소유권 주장으로 전 세계 차단(2026-11-30)
 
 ORDER = []
 for sid, _ in SEGS:
@@ -621,7 +622,7 @@ index = f"""<!doctype html>
       <div id="frame" data-composition-id="frame" data-composition-src="compositions/frame.html" data-start="0" data-duration="{TOTAL}" data-track-index="0" data-track-kind="graphics" data-width="1080" data-height="1920" style="z-index:1"></div>
       {hosts}
       {vo_tags}
-      <audio id="bgm" class="clip" src="assets/bgm/bed.mp3" data-start="0" data-duration="{TOTAL}" data-media-start="0" data-track-index="9" data-volume="0.16" data-fade-in="0.3" data-fade-out="2.0"></audio>
+      <audio id="bgm" class="clip" src="assets/bgm/bed.mp3" data-start="0" data-duration="{BGM_END}" data-media-start="0" data-track-index="9" data-volume="0.16" data-fade-in="0.3" data-fade-out="2.0"></audio>
       {sfx_tags}
     </div>
     <script>
