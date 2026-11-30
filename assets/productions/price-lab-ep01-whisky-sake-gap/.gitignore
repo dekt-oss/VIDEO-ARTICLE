@@ -1,0 +1,9 @@
+# 렌더 결과·검사 산출물
+renders/
+deliver/*.mp4
+*.mp4
+.hyperframes/
+check.json
+check.err
+renders.log
+assets/vo/_raw*.mp3

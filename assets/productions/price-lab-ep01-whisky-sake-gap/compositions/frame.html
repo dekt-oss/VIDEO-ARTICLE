@@ -1,0 +1,89 @@
+<template>
+  <style>
+    @font-face { font-family: 'Wanted Sans'; src: url('assets/fonts/WantedSans-ExtraBold.otf'); font-weight: 800; }
+    @font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-Bold.woff2'); font-weight: 700; }
+    @font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-SemiBold.woff2'); font-weight: 600; }
+    @font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-ExtraBold.woff2'); font-weight: 800; }
+    #root { position: absolute; inset: 0; overflow: hidden; font-family: 'Pretendard'; color: #FFF8EE;
+             background: radial-gradient(circle at 50% 38%, #2E3D62 0%, #1F2A44 58%, #172036 100%); }
+    #fr-badgebox { position: absolute; left: 0; right: 0; top: 274px; text-align: center; }
+    #fr-badge { display: inline-block; font-weight: 700; font-size: 30px; color: #fff; background: #C2410C; border-radius: 999px; padding: 6px 24px; }
+    .ch { position: absolute; left: 0; right: 0; top: 326px; text-align: center; font-family: 'Wanted Sans'; font-weight: 800; font-size: 76px; line-height: 1.1; letter-spacing: -0.035em; color: #FFF8EE; opacity: 0; white-space: nowrap; }
+    #fr-ch0 { opacity: 1; }
+    #fr-jjeri { position: absolute; left: 34px; top: 1084px; width: 218px; }
+    #fr-bubble { position: absolute; left: 262px; top: 1040px; width: 754px; height: 200px; background: #FFF8EE; border: 5px solid #0E1525; border-radius: 30px; box-shadow: 0 8px 0 rgba(0,0,0,0.25); }
+    #fr-tail { position: absolute; left: 224px; top: 1114px; width: 44px; height: 52px; }
+    #fr-counter { position: absolute; left: 0; top: 1330px; width: 1080px; height: 590px; }
+    #fr-handle { position: absolute; left: 0; right: 0; top: 1376px; text-align: center; font-weight: 700; font-size: 32px; color: #F6D9B8; opacity: 0.85; }
+  </style>
+  <div id="root" data-composition-id="frame" data-width="1080" data-height="1920">
+    <div id="fr-badgebox"><span id="fr-badge">술째리고 가격연구소 EP.01</span></div>
+    <div id="fr-ch0" class="ch">사케보다 <span style="color:#FDE68A">위스키?</span></div><div id="fr-ch1" class="ch"><span style="color:#FDE68A">한국</span> 가격에 매기는 세금</div><div id="fr-ch2" class="ch"><span style="color:#FDE68A">일본</span> 양에 매기는 세금</div><div id="fr-ch3" class="ch">같은 세전가 <span style="color:#FDE68A">5만 원</span>이라면</div><div id="fr-ch4" class="ch">여행자 <span style="color:#FDE68A">면세</span>라면</div><div id="fr-ch5" class="ch">핵심은 <span style="color:#FDE68A">세금 구조</span></div>
+    <img id="fr-jjeri" src="assets/img/jjeri.svg" alt="째리">
+    <svg id="fr-counter" viewBox="0 0 1080 590" xmlns="http://www.w3.org/2000/svg">
+      <rect x="0" y="0" width="1080" height="590" fill="#8A4A26"/>
+      <rect x="0" y="0" width="1080" height="30" fill="#A8693A"/><rect x="0" y="30" width="1080" height="8" fill="#5A2E14"/>
+      <path d="M0 90 C300 80 700 102 1080 86" fill="none" stroke="#6E3A1C" stroke-width="5"/><path d="M0 170 C300 160 700 182 1080 166" fill="none" stroke="#6E3A1C" stroke-width="5"/><path d="M0 260 C300 250 700 272 1080 256" fill="none" stroke="#6E3A1C" stroke-width="5"/><path d="M0 360 C300 350 700 372 1080 356" fill="none" stroke="#6E3A1C" stroke-width="5"/><path d="M0 470 C300 460 700 482 1080 466" fill="none" stroke="#6E3A1C" stroke-width="5"/>
+    </svg>
+    <div id="fr-handle" data-layout-ignore>술째리고 &nbsp;@sooljjerigo</div>
+    <div id="fr-bubble"></div>
+    <svg id="fr-tail" viewBox="0 0 44 52" xmlns="http://www.w3.org/2000/svg">
+      <polygon points="44,4 4,26 44,48" fill="#FFF8EE"/>
+      <polyline points="40,6 4,26 40,46" fill="none" stroke="#0E1525" stroke-width="5" stroke-linejoin="round"/>
+    </svg>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.set("#fr-jjeri", { y: 0, rotation: 0 }, 0);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 0.30);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 2.83);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 4.33);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 7.80);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 9.03);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 11.73);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 13.27);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 15.95);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 18.88);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 20.80);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 22.81);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 25.63);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 27.46);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 30.40);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 33.02);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 36.33);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 37.85);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 40.39);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 43.52);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 45.70);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 47.48);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 50.05);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 52.47);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 54.32);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 56.36);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 59.43);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 62.46);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 65.65);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 67.72);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 70.63);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 73.45);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 75.48);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 77.36);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 79.50);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 80.93);
+    tl.to("#fr-jjeri", { keyframes: [{ rotation: -10, duration: 0.12, ease: "power2.out" }, { rotation: 0, duration: 0.5, ease: "back.out(2)" }], transformOrigin: "50% 100%" }, 57.22);
+        tl.to("#fr-ch0", { opacity: 0, filter: "blur(6px)", duration: 0.14, ease: "power2.in" }, 8.693);
+    tl.fromTo("#fr-ch1", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.22, ease: "power4.out" }, 8.883);
+    tl.to("#fr-ch1", { opacity: 0, filter: "blur(6px)", duration: 0.14, ease: "power2.in" }, 25.293);
+    tl.fromTo("#fr-ch2", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.22, ease: "power4.out" }, 25.483);
+    tl.to("#fr-ch2", { opacity: 0, filter: "blur(6px)", duration: 0.14, ease: "power2.in" }, 35.993);
+    tl.fromTo("#fr-ch3", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.22, ease: "power4.out" }, 36.183);
+    tl.to("#fr-ch3", { opacity: 0, filter: "blur(6px)", duration: 0.14, ease: "power2.in" }, 59.093);
+    tl.fromTo("#fr-ch4", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.22, ease: "power4.out" }, 59.283);
+    tl.to("#fr-ch4", { opacity: 0, filter: "blur(6px)", duration: 0.14, ease: "power2.in" }, 70.293);
+    tl.fromTo("#fr-ch5", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.22, ease: "power4.out" }, 70.483);
+    tl.to("#fr-ch5", { opacity: 0, duration: 0.2 }, 80.676);
+    tl.to(["#fr-bubble", "#fr-tail"], { opacity: 0, duration: 0.25 }, 84.050);
+    tl.set({}, {}, 87.1);
+    window.__timelines["frame"] = tl;
+  </script>
+</template>

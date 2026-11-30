@@ -1,0 +1,89 @@
+<template>
+  <style>
+    @font-face { font-family: 'Wanted Sans'; src: url('assets/fonts/WantedSans-ExtraBold.otf'); font-weight: 800; }
+    @font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-Bold.woff2'); font-weight: 700; }
+    @font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-SemiBold.woff2'); font-weight: 600; }
+    @font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-ExtraBold.woff2'); font-weight: 800; }
+    #root { position: absolute; inset: 0; overflow: hidden; font-family: 'Pretendard'; color: #1F2A44; }
+    .stage { position: absolute; inset: 0; }
+    .capbox { position: absolute; left: 296px; width: 720px; top: 1052px; height: 176px; }
+    .captext { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 800; font-size: 42px; line-height: 1.42; letter-spacing: -0.02em; color: #1F2A44; opacity: 0; }
+    .chip { position: absolute; display: inline-block; font-weight: 800; font-size: 36px; padding: 8px 22px; border-radius: 16px; border: 3px solid #0E1525; white-space: nowrap; letter-spacing: -0.02em; opacity: 0; }
+    .c-yel { background: #FDE68A; color: #1F2A44; }
+    .c-cream { background: #FFF8EE; color: #1F2A44; }
+    .c-tom { background: #C2410C; color: #fff; }
+    .c-navy { background: #1F2A44; color: #FFF8EE; border-color: #FFF8EE; }
+    .card { position: absolute; background: #FFF8EE; border: 4px solid #0E1525; border-radius: 24px; box-shadow: 0 10px 0 rgba(0,0,0,0.25); }
+    .note { position: absolute; font-weight: 600; font-size: 24px; color: #C3CCDD; white-space: nowrap; }
+    .lbl { position: absolute; font-weight: 800; font-size: 30px; color: #FFF8EE; text-align: center; white-space: nowrap; }
+    .big { font-family: 'Wanted Sans'; font-weight: 800; letter-spacing: -0.03em; }
+    .seg { position: absolute; left: 0; width: 100%; border-top: 2px solid rgba(14,21,37,0.55); }
+    .bar { position: absolute; }
+    .tot { position: absolute; width: 200px; margin-left: -25px; text-align: center; font-family: 'Wanted Sans'; font-weight: 800; font-size: 30px; color: #FFF8EE; white-space: nowrap; opacity: 0; }
+    .base-t { position: absolute; left: 0; right: 0; text-align: center; font-weight: 700; font-size: 26px; color: #1F2A44; }
+
+  </style>
+  <div id="root" data-composition-id="s03" data-width="1080" data-height="1920">
+    <div id="s03-stage" class="stage"><div id="s03-x" class="chip c-cream" style="left:540px;top:446px;font-size:34px">가격 기준 <span style="color:#C2410C">✕</span></div>
+  <div id="s03-h" class="chip c-cream" style="left:540px;top:446px;font-size:34px">용량·도수로 매기는 세금 · 종량세</div>
+  <svg id="s03-sb" style="position:absolute;left:70px;top:559px;width:170px;height:391px;opacity:0" viewBox="0 0 100 230">
+    <rect x="40" y="2" width="20" height="14" rx="3" fill="#C2410C" stroke="#0E1525" stroke-width="3"/>
+    <path d="M42 16 L42 58 C42 74 18 80 18 100 L18 218 C18 224 22 228 28 228 L72 228 C78 228 82 224 82 218 L82 100 C82 80 58 74 58 58 L58 16 Z" fill="#3F7A5C" stroke="#0E1525" stroke-width="4" stroke-linejoin="round"/>
+    <rect x="24" y="122" width="52" height="70" rx="4" fill="#FFF8EE" stroke="#0E1525" stroke-width="3"/>
+    <text x="50" y="164" text-anchor="middle" font-family="Pretendard" font-weight="800" font-size="19" fill="#1F2A44">사케</text>
+    <path d="M26 104 L26 200" stroke="rgba(255,255,255,0.35)" stroke-width="5" stroke-linecap="round"/>
+  </svg>
+  <div id="s03-sT" style="position:absolute;left:262px;top:600px;opacity:0">
+    <div style="font-weight:700;font-size:30px;color:#FFF8EE">일반 청주</div>
+    <div class="big" style="font-size:64px;color:#FFF8EE;line-height:1.1">720mL</div></div>
+  <div id="s03-s1" class="chip c-yel" style="left:262px;top:760px;font-size:44px">주세 72엔</div>
+  <div id="s03-s2" class="note" style="left:270px;top:838px;font-size:28px;opacity:0">약 602원</div>
+  <svg id="s03-wb" style="position:absolute;left:560px;top:641px;width:200px;height:309px;opacity:0" viewBox="0 0 130 200">
+    <rect x="50" y="2" width="30" height="18" rx="4" fill="#6B4423" stroke="#0E1525" stroke-width="3"/>
+    <path d="M54 20 L54 44 C54 52 14 54 14 70 L14 186 C14 192 18 196 24 196 L106 196 C112 196 116 192 116 186 L116 70 C116 54 76 52 76 44 L76 20 Z" fill="#B8692A" stroke="#0E1525" stroke-width="4" stroke-linejoin="round"/>
+    <path d="M18 92 L112 92 L112 186 C112 190 110 192 106 192 L24 192 C20 192 18 190 18 186 Z" fill="#8E4A18" opacity="0.55"/>
+    <rect x="28" y="104" width="74" height="58" rx="4" fill="#FFF8EE" stroke="#0E1525" stroke-width="3"/>
+    <text x="65" y="140" text-anchor="middle" font-family="Pretendard" font-weight="800" font-size="19" fill="#1F2A44">위스키</text>
+    <path d="M24 76 L24 180" stroke="rgba(255,255,255,0.3)" stroke-width="5" stroke-linecap="round"/>
+  </svg>
+  <div id="s03-wT" style="position:absolute;left:776px;top:600px;opacity:0">
+    <div style="font-weight:700;font-size:30px;color:#FFF8EE">위스키</div>
+    <div class="big" style="font-size:56px;color:#FFF8EE;line-height:1.1">700mL</div>
+    <div class="big" style="font-size:56px;color:#FFF8EE;line-height:1.1">40도</div></div>
+  <div id="s03-w1" class="chip c-yel" style="left:776px;top:790px;font-size:40px">주세 280엔</div>
+  <div id="s03-w2" class="note" style="left:784px;top:864px;font-size:28px;opacity:0">약 2,341원</div>
+  <div id="s03-ax" style="position:absolute;left:60px;width:960px;top:950px;height:4px;background:#FFF8EE;border-radius:2px"></div>
+  <div id="s03-nt" class="note" style="left:0;width:1080px;text-align:center;top:962px;font-size:28px;opacity:0">예시 환율 100엔=836원 · 술값이 달라도 주세는 같다</div>
+    </div>
+    <div class="capbox"><div id="s03-cap0" class="captext"><span>반면 일본은<br>가격 대신</span></div><div id="s03-cap1" class="captext"><span>용량과 도수 등을 기준으로<br>주세를 계산합니다.</span></div><div id="s03-cap2" class="captext"><span>720밀리리터 사케는<br>72엔,</span></div><div id="s03-cap3" class="captext"><span>700밀리리터 40도<br>위스키는 280엔입니다.</span></div></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.set("#s03-x", { xPercent: -50 }, 0);
+    tl.set("#s03-h", { xPercent: -50 }, 0);
+    tl.fromTo("#s03-stage", { opacity: 0, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.22, ease: "power4.out" }, 0);
+    tl.fromTo("#s03-x", { scale: 0.6, opacity: 0, rotation: -5 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.34, ease: "back.out(1.8)" }, 1.310);
+    tl.to("#s03-x", { opacity: 0, duration: 0.15, ease: "power2.in" }, 1.882);
+    tl.fromTo("#s03-h", { scale: 0.6, opacity: 0, rotation: -5 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.34, ease: "back.out(1.8)" }, 2.032);
+    tl.fromTo("#s03-sb", { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: "expo.out" }, 4.967);
+    tl.fromTo("#s03-sT", { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: "expo.out" }, 5.067);
+    tl.fromTo("#s03-s1", { scale: 0.6, opacity: 0, rotation: -5 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.34, ease: "back.out(1.8)" }, 6.572);
+    tl.set("#s03-s2", { opacity: 1 }, 6.872);
+    tl.fromTo("#s03-wb", { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: "expo.out" }, 7.585);
+    tl.fromTo("#s03-wT", { y: 20, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: "expo.out" }, 7.685);
+    tl.fromTo("#s03-w1", { scale: 0.6, opacity: 0, rotation: -5 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.34, ease: "back.out(1.8)" }, 9.567);
+    tl.set("#s03-w2", { opacity: 1 }, 9.867);
+    tl.set("#s03-nt", { opacity: 1 }, 7.885);
+    tl.fromTo("#s03-cap0", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.18, ease: "power4.out" }, 0.120);
+    tl.to("#s03-cap0", { opacity: 0, filter: "blur(6px)", duration: 0.12, ease: "power2.in" }, 1.832);
+    tl.fromTo("#s03-cap1", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.18, ease: "power4.out" }, 1.952);
+    tl.to("#s03-cap1", { opacity: 0, filter: "blur(6px)", duration: 0.12, ease: "power2.in" }, 4.767);
+    tl.fromTo("#s03-cap2", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.18, ease: "power4.out" }, 4.887);
+    tl.to("#s03-cap2", { opacity: 0, filter: "blur(6px)", duration: 0.12, ease: "power2.in" }, 7.385);
+    tl.fromTo("#s03-cap3", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.18, ease: "power4.out" }, 7.505);
+    tl.to("#s03-cap3", { opacity: 0, filter: "blur(6px)", duration: 0.12, ease: "power2.in" }, 10.560);
+    tl.to("#s03-stage", { opacity: 0, filter: "blur(10px)", duration: 0.16, ease: "power2.in" }, 10.540);
+    tl.set({}, {}, 10.7);
+    window.__timelines["s03"] = tl;
+  </script>
+</template>

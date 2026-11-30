@@ -1,0 +1,98 @@
+<template>
+  <style>
+    @font-face { font-family: 'Wanted Sans'; src: url('assets/fonts/WantedSans-ExtraBold.otf'); font-weight: 800; }
+    @font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-Bold.woff2'); font-weight: 700; }
+    @font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-SemiBold.woff2'); font-weight: 600; }
+    @font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-ExtraBold.woff2'); font-weight: 800; }
+    #root { position: absolute; inset: 0; overflow: hidden; font-family: 'Pretendard'; color: #1F2A44; }
+    .stage { position: absolute; inset: 0; }
+    .capbox { position: absolute; left: 296px; width: 720px; top: 1052px; height: 176px; }
+    .captext { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 800; font-size: 42px; line-height: 1.42; letter-spacing: -0.02em; color: #1F2A44; opacity: 0; }
+    .chip { position: absolute; display: inline-block; font-weight: 800; font-size: 36px; padding: 8px 22px; border-radius: 16px; border: 3px solid #0E1525; white-space: nowrap; letter-spacing: -0.02em; opacity: 0; }
+    .c-yel { background: #FDE68A; color: #1F2A44; }
+    .c-cream { background: #FFF8EE; color: #1F2A44; }
+    .c-tom { background: #C2410C; color: #fff; }
+    .c-navy { background: #1F2A44; color: #FFF8EE; border-color: #FFF8EE; }
+    .card { position: absolute; background: #FFF8EE; border: 4px solid #0E1525; border-radius: 24px; box-shadow: 0 10px 0 rgba(0,0,0,0.25); }
+    .note { position: absolute; font-weight: 600; font-size: 24px; color: #C3CCDD; white-space: nowrap; }
+    .lbl { position: absolute; font-weight: 800; font-size: 30px; color: #FFF8EE; text-align: center; white-space: nowrap; }
+    .big { font-family: 'Wanted Sans'; font-weight: 800; letter-spacing: -0.03em; }
+    .seg { position: absolute; left: 0; width: 100%; border-top: 2px solid rgba(14,21,37,0.55); }
+    .bar { position: absolute; }
+    .tot { position: absolute; width: 200px; margin-left: -25px; text-align: center; font-family: 'Wanted Sans'; font-weight: 800; font-size: 30px; color: #FFF8EE; white-space: nowrap; opacity: 0; }
+    .base-t { position: absolute; left: 0; right: 0; text-align: center; font-weight: 700; font-size: 26px; color: #1F2A44; }
+
+  </style>
+  <div id="root" data-composition-id="s04" data-width="1080" data-height="1920">
+    <div id="s04-stage" class="stage"><div id="s04-n1" class="note" style="left:0;width:1080px;text-align:center;top:440px;font-size:28px;color:#FFF8EE;opacity:0">세금 비교 모형 · 실제 판매가 아님 · 관세 0%</div>
+  <div id="s04-n2" class="note" style="left:0;width:1080px;text-align:center;top:474px;font-size:28px;opacity:0">동일 세전가 5만원 · 유통비 제외 · 예시 환율 100엔=836원</div>
+  <div id="s04-lg" class="note" style="left:0;width:1080px;text-align:center;top:508px;font-size:26px;color:#FFF8EE;opacity:0"><span style="display:inline-block;width:22px;height:22px;background:#AEB8CC;border:2px solid #0E1525;vertical-align:-3px;margin:0 6px 0 14px"></span>세전가<span style="display:inline-block;width:22px;height:22px;background:#C2410C;border:2px solid #0E1525;vertical-align:-3px;margin:0 6px 0 14px"></span>주세<span style="display:inline-block;width:22px;height:22px;background:#F0A93B;border:2px solid #0E1525;vertical-align:-3px;margin:0 6px 0 14px"></span>교육세<span style="display:inline-block;width:22px;height:22px;background:#6FA8DC;border:2px solid #0E1525;vertical-align:-3px;margin:0 6px 0 14px"></span>부가세·소비세</div>
+  <div id="s04-axis" style="position:absolute;left:40px;width:780px;top:950px;height:4px;background:#FFF8EE;border-radius:2px"></div><div id="s04-nm-ks" class="lbl" style="left:64px;width:170px;top:958px;font-size:27px;font-weight:700">한국 사케</div><div id="s04-nm-js" class="lbl" style="left:214px;width:170px;top:958px;font-size:27px;font-weight:700">일본 사케</div><div id="s04-nm-kw" class="lbl" style="left:514px;width:170px;top:958px;font-size:27px;font-weight:700">한국 위스키</div><div id="s04-nm-jw" class="lbl" style="left:664px;width:170px;top:958px;font-size:27px;font-weight:700">일본 위스키</div>
+  <div id="s04-ks-base" class="bar" data-layout-allow-overlap style="left:84px;top:778.1px;width:130px;height:171.9px;background:#AEB8CC;opacity:0;border:3px solid #0E1525;border-bottom:none"><div class="base-t" style="top:58px">세전가<br>50,000</div></div><div id="s04-ks-tax" class="bar" data-layout-allow-overlap style="left:84px;top:726.5px;width:130px;height:51.6px;background:#C2410C;opacity:0;"></div><div id="s04-ks-edu" class="bar" data-layout-allow-overlap style="left:84px;top:721.3px;width:130px;height:5.2px;background:#F0A93B;opacity:0;"></div><div id="s04-ks-vat" class="bar" data-layout-allow-overlap style="left:84px;top:698.4px;width:130px;height:22.9px;background:#6FA8DC;opacity:0;"></div><div id="s04-ks-tot" class="tot" style="left:74px;top:656.6px"><span id="s04-ks-n">73,150</span>원</div><div id="s04-js-base" class="bar" data-layout-allow-overlap style="left:234px;top:778.1px;width:130px;height:171.9px;background:#AEB8CC;opacity:0;border:3px solid #0E1525;border-bottom:none"><div class="base-t" style="top:58px">세전가<br>50,000</div></div><div id="s04-js-tax" class="bar" data-layout-allow-overlap style="left:234px;top:776.0px;width:130px;height:2.1px;background:#C2410C;opacity:0;"></div><div id="s04-js-vat" class="bar" data-layout-allow-overlap style="left:234px;top:758.6px;width:130px;height:17.4px;background:#6FA8DC;opacity:0;"></div><div id="s04-js-tot" class="tot" style="left:224px;top:716.7px"><span id="s04-js-n">55,662</span>원</div><div id="s04-kw-base" class="bar" data-layout-allow-overlap style="left:534px;top:778.1px;width:130px;height:171.9px;background:#AEB8CC;opacity:0;border:3px solid #0E1525;border-bottom:none"><div class="base-t" style="top:58px">세전가<br>50,000</div></div><div id="s04-kw-tax" class="bar" data-layout-allow-overlap style="left:534px;top:654.4px;width:130px;height:123.7px;background:#C2410C;opacity:0;"></div><div id="s04-kw-edu" class="bar" data-layout-allow-overlap style="left:534px;top:617.3px;width:130px;height:37.1px;background:#F0A93B;opacity:0;"></div><div id="s04-kw-vat" class="bar" data-layout-allow-overlap style="left:534px;top:584.0px;width:130px;height:33.3px;background:#6FA8DC;opacity:0;"></div><div id="s04-kw-tot" class="tot" style="left:524px;top:542.0px"><span id="s04-kw-n">106,480</span>원</div><div id="s04-jw-base" class="bar" data-layout-allow-overlap style="left:684px;top:778.1px;width:130px;height:171.9px;background:#AEB8CC;opacity:0;border:3px solid #0E1525;border-bottom:none"><div class="base-t" style="top:58px">세전가<br>50,000</div></div><div id="s04-jw-tax" class="bar" data-layout-allow-overlap style="left:684px;top:770.1px;width:130px;height:8.0px;background:#C2410C;opacity:0;"></div><div id="s04-jw-vat" class="bar" data-layout-allow-overlap style="left:684px;top:752.1px;width:130px;height:18.0px;background:#6FA8DC;opacity:0;"></div><div id="s04-jw-tot" class="tot" style="left:674px;top:710.1px"><span id="s04-jw-n">57,575</span>원</div>
+  <svg id="s04-gl-js" style="position:absolute;left:84px;top:696.6px;width:318px;height:64.10000000000002px;opacity:0" data-layout-allow-overlap><path d="M0 2 L306 2" stroke="#FDE68A" stroke-width="3" stroke-dasharray="8 7"/><path d="M292 2 L306 2 L306 62.10000000000002 L292 62.10000000000002" fill="none" stroke="#FDE68A" stroke-width="5" stroke-linejoin="round"/></svg><div id="s04-gt-js" style="position:absolute;left:402px;top:689px;font-weight:800;font-size:28px;line-height:1.25;color:#FDE68A;white-space:nowrap;opacity:0">차이<br>17,488원</div>
+  <svg id="s04-gl-jw" style="position:absolute;left:534px;top:582.0px;width:318px;height:172.10000000000002px;opacity:0" data-layout-allow-overlap><path d="M0 2 L306 2" stroke="#FDE68A" stroke-width="3" stroke-dasharray="8 7"/><path d="M292 2 L306 2 L306 170.10000000000002 L292 170.10000000000002" fill="none" stroke="#FDE68A" stroke-width="5" stroke-linejoin="round"/></svg><div id="s04-gt-jw" style="position:absolute;left:852px;top:628px;font-weight:800;font-size:28px;line-height:1.25;color:#FDE68A;white-space:nowrap;opacity:0">차이<br>48,905원</div>
+  <div id="s04-x" class="chip c-tom" style="left:84px;top:546px;font-size:42px">차액 약 <span style="color:#FDE68A">2.8배</span></div>
+  <div id="s04-xn" class="note" style="left:88px;top:622px;font-size:26px;color:#FFF8EE;opacity:0">가격 차이끼리 비교 · 가격 자체 아님</div>
+    </div>
+    <div class="capbox"><div id="s04-cap0" class="captext"><span>그럼 두 술의<br>세전 가격을</span></div><div id="s04-cap1" class="captext"><span>똑같이 5만 원으로<br>가정해 볼까요?</span></div><div id="s04-cap2" class="captext"><span>관세와 유통비를 제외하고<br>부가세까지 계산하면,</span></div><div id="s04-cap3" class="captext"><span>사케는 한국<br>약 7만 3천 원,</span></div><div id="s04-cap4" class="captext"><span>일본<br>약 5만 6천 원.</span></div><div id="s04-cap5" class="captext"><span>차이는<br>약 1만 7천 원입니다.</span></div><div id="s04-cap6" class="captext"><span>위스키는 한국<br>약 10만 6천 원,</span></div><div id="s04-cap7" class="captext"><span>일본<br>약 5만 8천 원.</span></div><div id="s04-cap8" class="captext"><span>차이는<br>약 4만 9천 원으로,</span></div><div id="s04-cap9" class="captext"><span>사케의<br>약 <b style="color:#C2410C">2.8배</b>입니다.</span></div></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#s04-stage", { opacity: 0, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.22, ease: "power4.out" }, 0);
+    tl.set("#s04-ks-base", { opacity: 0 }, 0);
+    tl.set("#s04-js-base", { opacity: 0 }, 0);
+    tl.set("#s04-kw-base", { opacity: 0 }, 0);
+    tl.set("#s04-jw-base", { opacity: 0 }, 0);
+    tl.fromTo("#s04-ks-base", { scaleY: 0, opacity: 1 }, { scaleY: 1, opacity: 1, duration: 0.45, ease: "power3.out", transformOrigin: "50% 100%" }, 1.719);
+    tl.fromTo("#s04-js-base", { scaleY: 0, opacity: 1 }, { scaleY: 1, opacity: 1, duration: 0.45, ease: "power3.out", transformOrigin: "50% 100%" }, 1.799);
+    tl.fromTo("#s04-kw-base", { scaleY: 0, opacity: 1 }, { scaleY: 1, opacity: 1, duration: 0.45, ease: "power3.out", transformOrigin: "50% 100%" }, 1.879);
+    tl.fromTo("#s04-jw-base", { scaleY: 0, opacity: 1 }, { scaleY: 1, opacity: 1, duration: 0.45, ease: "power3.out", transformOrigin: "50% 100%" }, 1.959);
+    tl.set(["#s04-n1", "#s04-n2"], { opacity: 1 }, 4.255);
+    tl.fromTo("#s04-lg", { y: 10, opacity: 0 }, { y: 0, opacity: 1, duration: 0.3, ease: "expo.out" }, 5.882);
+    tl.fromTo("#s04-ks-tax", { scaleY: 0, opacity: 1 }, { scaleY: 1, opacity: 1, duration: 0.3, ease: "power3.out", transformOrigin: "50% 100%" }, 7.918);
+    tl.fromTo("#s04-ks-edu", { scaleY: 0, opacity: 1 }, { scaleY: 1, opacity: 1, duration: 0.3, ease: "power3.out", transformOrigin: "50% 100%" }, 8.078);
+    tl.fromTo("#s04-ks-vat", { scaleY: 0, opacity: 1 }, { scaleY: 1, opacity: 1, duration: 0.3, ease: "power3.out", transformOrigin: "50% 100%" }, 8.238);
+    tl.fromTo("#s04-ks-tot", { y: 14, opacity: 0 }, { y: 0, opacity: 1, duration: 0.3, ease: "expo.out" }, 8.168);
+    tl.fromTo("#s04-js-tax", { scaleY: 0, opacity: 1 }, { scaleY: 1, opacity: 1, duration: 0.3, ease: "power3.out", transformOrigin: "50% 100%" }, 9.566);
+    tl.fromTo("#s04-js-vat", { scaleY: 0, opacity: 1 }, { scaleY: 1, opacity: 1, duration: 0.3, ease: "power3.out", transformOrigin: "50% 100%" }, 9.886);
+    tl.fromTo("#s04-js-tot", { y: 14, opacity: 0 }, { y: 0, opacity: 1, duration: 0.3, ease: "expo.out" }, 9.816);
+    tl.set(["#s04-gl-js", "#s04-gt-js"], { opacity: 1 }, 11.343);
+    tl.to("#s04-gt-js", { scale: 1.1, duration: 0.22, yoyo: true, repeat: 1, ease: "power2.out", transformOrigin: "50% 50%" }, 12.334);
+    tl.fromTo("#s04-kw-tax", { scaleY: 0, opacity: 1 }, { scaleY: 1, opacity: 1, duration: 0.3, ease: "power3.out", transformOrigin: "50% 100%" }, 14.583);
+    tl.fromTo("#s04-kw-edu", { scaleY: 0, opacity: 1 }, { scaleY: 1, opacity: 1, duration: 0.3, ease: "power3.out", transformOrigin: "50% 100%" }, 14.743);
+    tl.fromTo("#s04-kw-vat", { scaleY: 0, opacity: 1 }, { scaleY: 1, opacity: 1, duration: 0.3, ease: "power3.out", transformOrigin: "50% 100%" }, 14.903);
+    tl.fromTo("#s04-kw-tot", { y: 14, opacity: 0 }, { y: 0, opacity: 1, duration: 0.3, ease: "expo.out" }, 14.833);
+    tl.fromTo("#s04-jw-tax", { scaleY: 0, opacity: 1 }, { scaleY: 1, opacity: 1, duration: 0.3, ease: "power3.out", transformOrigin: "50% 100%" }, 16.339);
+    tl.fromTo("#s04-jw-vat", { scaleY: 0, opacity: 1 }, { scaleY: 1, opacity: 1, duration: 0.3, ease: "power3.out", transformOrigin: "50% 100%" }, 16.659);
+    tl.fromTo("#s04-jw-tot", { y: 14, opacity: 0 }, { y: 0, opacity: 1, duration: 0.3, ease: "expo.out" }, 16.589);
+    tl.set(["#s04-gl-jw", "#s04-gt-jw"], { opacity: 1 }, 18.184);
+    tl.to("#s04-gt-jw", { scale: 1.1, duration: 0.22, yoyo: true, repeat: 1, ease: "power2.out", transformOrigin: "50% 50%" }, 18.960);
+    tl.fromTo("#s04-x", { scale: 0.6, opacity: 0, rotation: -7 }, { scale: 1, opacity: 1, rotation: -2, duration: 0.34, ease: "back.out(1.8)" }, 21.082);
+    tl.set("#s04-xn", { opacity: 1 }, 21.382);
+    tl.to("#s04-gt-js", { scale: 1.12, duration: 0.22, yoyo: true, repeat: 1, ease: "power2.out", transformOrigin: "50% 50%" }, 21.482);
+    tl.to("#s04-gt-jw", { scale: 1.12, duration: 0.22, yoyo: true, repeat: 1, ease: "power2.out", transformOrigin: "50% 50%" }, 21.632);
+    tl.fromTo("#s04-cap0", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.18, ease: "power4.out" }, 0.120);
+    tl.to("#s04-cap0", { opacity: 0, filter: "blur(6px)", duration: 0.12, ease: "power2.in" }, 1.519);
+    tl.fromTo("#s04-cap1", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.18, ease: "power4.out" }, 1.639);
+    tl.to("#s04-cap1", { opacity: 0, filter: "blur(6px)", duration: 0.12, ease: "power2.in" }, 4.055);
+    tl.fromTo("#s04-cap2", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.18, ease: "power4.out" }, 4.175);
+    tl.to("#s04-cap2", { opacity: 0, filter: "blur(6px)", duration: 0.12, ease: "power2.in" }, 7.190);
+    tl.fromTo("#s04-cap3", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.18, ease: "power4.out" }, 7.310);
+    tl.to("#s04-cap3", { opacity: 0, filter: "blur(6px)", duration: 0.12, ease: "power2.in" }, 9.366);
+    tl.fromTo("#s04-cap4", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.18, ease: "power4.out" }, 9.486);
+    tl.to("#s04-cap4", { opacity: 0, filter: "blur(6px)", duration: 0.12, ease: "power2.in" }, 11.143);
+    tl.fromTo("#s04-cap5", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.18, ease: "power4.out" }, 11.263);
+    tl.to("#s04-cap5", { opacity: 0, filter: "blur(6px)", duration: 0.12, ease: "power2.in" }, 13.715);
+    tl.fromTo("#s04-cap6", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.18, ease: "power4.out" }, 13.835);
+    tl.to("#s04-cap6", { opacity: 0, filter: "blur(6px)", duration: 0.12, ease: "power2.in" }, 16.139);
+    tl.fromTo("#s04-cap7", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.18, ease: "power4.out" }, 16.259);
+    tl.to("#s04-cap7", { opacity: 0, filter: "blur(6px)", duration: 0.12, ease: "power2.in" }, 17.984);
+    tl.fromTo("#s04-cap8", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.18, ease: "power4.out" }, 18.104);
+    tl.to("#s04-cap8", { opacity: 0, filter: "blur(6px)", duration: 0.12, ease: "power2.in" }, 20.031);
+    tl.fromTo("#s04-cap9", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.18, ease: "power4.out" }, 20.151);
+    tl.to("#s04-cap9", { opacity: 0, filter: "blur(6px)", duration: 0.12, ease: "power2.in" }, 22.960);
+    tl.to("#s04-stage", { opacity: 0, filter: "blur(10px)", duration: 0.16, ease: "power2.in" }, 22.940);
+    tl.set({}, {}, 23.1);
+    window.__timelines["s04"] = tl;
+  </script>
+</template>
