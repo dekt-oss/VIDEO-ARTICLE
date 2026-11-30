@@ -73,7 +73,12 @@ jobs:
       - name: pytest
         run: |
           set -o pipefail          # tee 를 거쳐도 pytest 실패가 잡히게
-          python -m pytest -q -rs | tee /tmp/pytest.out
+          # 논문 모션 큐 시험 3개 파일은 PGlite(web 의존성)가 있어야 돈다 — 이 잡엔 없으므로 **명시적으로 제외**하고
+          # (건너뛴 척 숨기지 않는다) 같은 시험을 아래 web 잡의 "paper motion queue" 단계가 전부 실행한다.
+          python -m pytest -q -rs \
+            --ignore=tests/test_paper_motion_queue.py \
+            --ignore=tests/test_paper_motion_review_fixes.py \
+            --ignore=tests/test_paper_motion_residual_fixes.py | tee /tmp/pytest.out
       # ★ 초록인데 사실은 대부분 건너뛴 상태를 막는다.
       #   실측(2026-09-17): CI(ubuntu) 11건 — node·npx·ffmpeg 가 없어서 건너뛰는 것들이다.
       #   윈도우 로컬은 3건(실측 클립 없음 1 + 리눅스 전용 골든 대조 2).
@@ -128,6 +133,18 @@ jobs:
           pip install -r engine/requirements.txt
           # 리뷰 후속 DB 시험(0071·0072, 2026-11-06)도 PGlite 가 있는 이 잡에서만 돈다 — 파이썬 잡은 모듈째 1건 건너뛴다.
           python -m pytest -q tests/test_drinks_loop_e2e.py tests/test_drinks_stage5_publish_loop.py tests/test_drinks_review_fixes.py
+      # 논문 모션 전용 큐(supabase/local 의 번호 없는 SQL, 운영 미적용): PGlite 위에서 SQL 계약·실제 poll_once(루프백 504 프록시)·
+      # 정리기·승인/핀/토큰 시험을 돈다. 파이썬 잡이 제외한 3개 파일을 여기서 **전부** 실행하고, 하나라도 건너뛰면 실패시킨다
+      # (이 잡에서 건너뛸 이유가 없다 — 판정 없는 skip 으로 보호막이 사라지는 것을 막는다). 외부 호출·시크릿 0.
+      - name: paper motion queue
+        working-directory: .
+        run: |
+          set -o pipefail
+          python -m pytest -q -rs tests/test_paper_motion_queue.py tests/test_paper_motion_review_fixes.py tests/test_paper_motion_residual_fixes.py | tee /tmp/pm.out
+          if grep -qE '[0-9]+ skipped' /tmp/pm.out; then
+            echo "::error::논문 모션 큐 시험이 건너뛰어졌다 — 이 잡에서는 전부 실행돼야 한다"
+            exit 1
+          fi
       - name: tsc --noEmit
         run: npx tsc --noEmit
       - name: lint

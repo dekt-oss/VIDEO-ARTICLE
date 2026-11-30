@@ -1,0 +1,232 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1080, initial-scale=1">
+<title>열전발전기 접촉 구조 비교</title>
+<script src="assets/gsap.min.js"></script>
+<style>
+  @font-face {font-family: Paper; src: url(assets/Pretendard-Medium.otf);font-weight:500}
+  @font-face {font-family: Paper; src: url(assets/Pretendard-Bold.otf);font-weight:700}
+  * {box-sizing:border-box}
+  html,body {margin:0;width:1080px;height:1920px;background:#111b26;color:#f1f5f5}
+  body {font:500 32px Paper,sans-serif}
+  #paper {position:relative;width:1080px;height:1920px;overflow:hidden}
+  .layout {position:absolute;left:106px;width:808px}
+  .mode {top:235px;color:#b8d4d7;letter-spacing:.02em}
+  .scene {position:absolute;inset:0;visibility:hidden}
+  #B1 {visibility:visible}
+  h1 {top:298px;font-size:55px;line-height:1.1;letter-spacing:-.035em;margin:0}
+  .scope {top:385px;color:#bbccd2;font-size:32px}
+  .visual {top:475px;height:616px;background:#172635;border:1px solid #426174;border-radius:26px}
+  .caption {top:1130px;font-size:40px;font-weight:700;line-height:1.23;letter-spacing:-.025em}
+  .credit {top:1285px;padding-top:14px;border-top:1px solid #426174;color:#b9cdcf;font-size:32px;line-height:1.2}
+  .svg {width:100%;height:100%;display:block;overflow:visible}
+  .svg text {fill:#eef5f3;font:500 32px Paper,sans-serif}
+  .svg .bold {font-weight:700}
+  .svg .muted {fill:#b9cdcf}
+  .svg .hot {fill:#f6a16d}
+  .svg .cold {fill:#8dcdeb}
+  .svg .heat-fill {fill:#a04629}
+  .svg .cold-fill {fill:#225e7e}
+  .svg .plate {fill:#7391a0}
+  .svg .module {fill:#f2d492}
+  .svg .grease {fill:#f6f8f8}
+  .svg .side {fill:#294c62}
+  .svg .top {fill:#46677e}
+  .svg .ridge {fill:#c7a2e8}
+  .svg .outline {fill:none;stroke:#d3a6fb;stroke-width:3;stroke-dasharray:9 7}
+  .svg .hairline {stroke:#809cae;stroke-width:2}
+  .svg .camera {transform-origin:50% 50%;transform-box:view-box}
+  .summary {position:absolute;top:685px;padding:42px;font-size:45px;line-height:1.35}
+</style>
+</head>
+<body>
+<main id="paper" data-composition-id="paper" data-start="0" data-duration="__DURATION__" data-width="1080" data-height="1920">
+  <!-- AUDIO -->
+</main>
+<script>
+"use strict";
+const plan = __APPROVED_PLAN__;
+const stage = document.querySelector("#paper");
+// B3/B4 are flat in both films, so they carry one shared label; only B1/B2 differ by mode.
+const SHARED_FLAT = "평면 도식 · 두 판 공통";
+const modeLabel = scene => ["B3","B4"].includes(scene.id) ? SHARED_FLAT
+  : (plan.mode === "flat" ? "합성 평면 대조군 · B1·B2" : "2.5D 실험판 · B1·B2 단면");
+
+function rect(x,y,w,h,style,r=0) {
+  return `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" class="${style}"/>`;
+}
+function text(x,y,value,style="") {
+  return `<text data-qa x="${x}" y="${y}" class="${style}">${value}</text>`;
+}
+function svg(content) {
+  return `<svg class="svg" viewBox="0 0 808 616" aria-hidden="true">${content}</svg>`;
+}
+
+function section(model, y, depth, focus) {
+  const x = 221;
+  const width = 486;
+  const first = 37;
+  const second = 278;
+  const sets = [first, second];
+  const shell = y + 6;
+  const join = y + 79;
+  const cold = y + 112;
+  const ridges = [250]; // Fig. 5c labels one bulge between the two module slots
+  let shape = "";
+  if (depth) {
+    // Generic oblique faces. The offset is illustrative and carries no metric meaning.
+    const right = x + width;
+    shape += `<polygon class="top" points="${x},${shell} ${x + 27},${shell - 19} ${right + 27},${shell - 19} ${right},${shell}"/>`
+      + `<polygon class="side" points="${right},${shell} ${right + 27},${shell - 19} ${right + 27},${cold + 43} ${right},${cold + 62}"/>`;
+  }
+  shape += rect(x,shell,width,71,"plate",5) + rect(x+8,shell+8,width-16,54,"heat-fill",3)
+    + rect(x,cold,width,62,"plate",5) + rect(x+8,cold+8,width-16,46,"cold-fill",3);
+  if (model === 3) {
+    shape += ridges.map(offset => rect(x+offset,join,7,33,"ridge")).join("");
+  }
+  for (const offset of sets) {
+    if (depth) {
+      const x0 = x+offset, x1 = x0+171;
+      shape += `<polygon fill="#a98040" points="${x1},${join+6} ${x1+12},${join-2} ${x1+12},${join+16} ${x1},${join+24}"/>`;
+    }
+    shape += rect(x+offset,join+2,171,4,"grease") + rect(x+offset,join+6,171,18,"module",2)
+      + rect(x+offset,join+24,171,4,"grease");
+  }
+  if (focus && model === 3) shape += rect(x+12,join-7,width-24,42,"outline",5);
+  return `<g class="model" data-model="${model}">${shape}</g>`;
+}
+// Labels stay outside the camera group so the zoom cannot push them past the panel edge.
+function sectionLabels(model, y) {
+  return text(33, y + 23, "모델 #" + model, "bold")
+    + text(33, y + 69, "고온 유로", "hot")
+    + text(33, y + 150, "저온 유로", "cold");
+}
+
+function compareSections(depth, focus) {
+  return svg(`<g class="camera" data-qa>${section(2, 70, depth, focus)}${section(3, 328, depth, focus)}</g>`
+    + `<g class="labels" data-qa>${sectionLabels(2, 70)}${sectionLabels(3, 328)}</g>`
+    + rect(36,552,27,18,"module",2) + text(72,570,"열전 모듈")
+    + rect(222,552,23,18,"plate",2) + text(254,570,"전열판")
+    + rect(370,552,23,18,"ridge",2) + text(402,570,"#3 돌출부")
+    + rect(565,552,23,7,"grease",2) + text(597,570,"그리스"));
+}
+
+function panelContact(model, x) {
+  const y = 470;
+  let result = text(x,452,"모델 #" + model + " 접촉면 · 일부","muted")
+    + rect(x,y,323,103,"side",6);
+  if (model === 3) result += [4, 49, 94].map(offset => rect(x+3,y+offset,317,5,"ridge")).join("");
+  for (const row of [15,60]) {
+    for (const col of [15,91,167,243]) result += rect(x+col,y+row,60,28,"module",3);
+  }
+  return result;
+}
+
+function compareContact(depth) {
+  return svg(`<g class="camera" data-qa>${section(2, 36, depth, false)}${section(3, 247, depth, true)}</g>`
+    + `<g class="labels" data-qa>${sectionLabels(2, 36)}${sectionLabels(3, 247)}</g>`
+    + panelContact(2,37) + panelContact(3,448)
+    + rect(39,589,24,16,"module",2) + text(78,606,"열전 모듈")
+    + rect(380,589,24,16,"ridge",2) + text(419,606,"#3 돌출부"));
+}
+
+function arrow(x1,x2,y,color) {
+  const wing = x2 > x1 ? -12 : 12;
+  return `<path fill="none" stroke="${color}" stroke-width="4" d="M${x1} ${y}H${x2}m${wing} -9l${-wing} 9 ${wing} 9"/>`;
+}
+function flowPanel(y,title,reverse) {
+  let shape = text(34,y,title,"bold");
+  shape += text(34,y+66,"고온","hot") + text(34,y+164,"저온","cold");
+  shape += arrow(153,724,y+43,"#f6a16d");
+  shape += reverse ? arrow(724,153,y+178,"#8dcdeb") : arrow(153,724,y+178,"#8dcdeb");
+  for (let i=0;i<5;i++) {
+    const x=161+139*i;
+    shape += `<circle cx="${x}" cy="${y+74}" r="6" class="hot"/>`
+      + `<circle cx="${x}" cy="${y+132}" r="6" class="cold"/>`
+      + text(x-11,y+109,String(i+1)) + text(x-14,y+164,(i+1)+"′","cold");
+  }
+  return shape;
+}
+function flowGraphic() {
+  return svg(flowPanel(65,"평행류",false) + '<line x1="34" x2="773" y1="297" y2="297" class="hairline"/>'
+    + flowPanel(365,"역류",true) + text(34,579,"점 1–5 / 1′–5′ = 온도 비교 위치","muted"));
+}
+function powerGraphic() {
+  const origin=193, width=510, scale=width/12;
+  let chart = text(36,67,"ΔT = 40 °C · 열전 모듈 40개","muted");
+  for (const [y,model,value] of [[196,2,8.6],[356,3,10.45]]) {
+    chart += text(35,y+40,"모델 #"+model,"bold")
+      + rect(origin,y,value*scale,60,"module",6)
+      + text(origin+value*scale-10,y-17,value+" W","bold");
+  }
+  chart += '<line x1="193" x2="703" y1="460" y2="460" class="hairline"/>';
+  for (const tick of [0,4,8,12]) chart += text(origin+tick*scale-13,513,String(tick),"muted");
+  return svg(chart + text(36,572,"여러 구조 변경을 함께 비교","muted"));
+}
+
+const draw = {
+  section_flat: () => compareSections(false,false),
+  section_25d: () => compareSections(true,false),
+  contact_flat: () => compareContact(false),
+  contact_25d: () => compareContact(true),
+  flow_flat: flowGraphic,
+  power_flat: powerGraphic,
+};
+const scope = {
+  B1: "열교환판 단면 · 축척 없음 · 거친 벽 생략",
+  B2: "단면 · 접촉면은 일부만 · 축척 없음",
+  B3: "별도 실험 · 모델 #2 · 길이 방향 도식",
+  B4: "별도 실험 · 구조 비교 · 단위 W",
+};
+
+function item(tag, className, parent, value) {
+  const element = document.createElement(tag);
+  element.className = className;
+  element.dataset.qa = "";
+  if (value !== undefined) element.textContent = value;
+  parent.append(element);
+  return element;
+}
+function addScene(scene) {
+  const panel = document.createElement("section");
+  panel.className = "scene";
+  panel.id = scene.id;
+  stage.append(panel);
+  item("div","layout mode",panel,modeLabel(scene));
+  item("h1","layout",panel,scene.title);
+  if (scene.pattern === "summary") {
+    item("p","layout summary",panel,scene.captions[0]);
+  } else {
+    item("div","layout scope",panel,scope[scene.id]);
+    item("div","layout visual",panel).innerHTML = draw[scene.pattern]();
+    const caption = item("div","layout caption",panel);
+    scene.captions.forEach(line => item("div","",caption,line));
+  }
+  const credit = item("div","layout credit",panel);
+  item("div","",credit,"Chen 외 (2017) · " + scene.source);
+  item("div","",credit,"10.3390/en10091329 · CC BY 4.0 · 재도식");
+  return panel;
+}
+
+const timeline = gsap.timeline({paused:true});
+window.__timelines = {paper:timeline};
+for (const scene of plan.scenes) {
+  const page = addScene(scene);
+  timeline.set(page,{visibility:"visible"},scene.start);
+  timeline.set(page,{visibility:"hidden"},scene.end);
+  // Move the cross-section and its local labels as a unit. Headings and credits stay fixed.
+  if (scene.pattern.endsWith("_25d")) {
+    // Pan only (no scale): labels share the same y move, so every label stays level with its drawing.
+    const camera = page.querySelector(".camera");
+    const labels = page.querySelector(".labels");
+    timeline.fromTo(camera,{x:0,y:0},{x:12,y:-6,duration:1.4,ease:"power1.inOut"},scene.start+1.0);
+    timeline.fromTo(labels,{y:0},{y:-6,duration:1.4,ease:"power1.inOut"},scene.start+1.0);
+    timeline.to(camera,{x:0,y:0,duration:0.9,ease:"power1.inOut"},scene.end-1.15);
+    timeline.to(labels,{y:0,duration:0.9,ease:"power1.inOut"},scene.end-1.15);
+  }
+}
+</script>
+</body>
+</html>
