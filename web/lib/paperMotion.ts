@@ -1,5 +1,5 @@
 // 논문 2.5D 모션(전용 큐) — 순수 도우미. 기존 지시서·렌더 큐·발행 코드와 import 로 얽히지 않는다.
-// 서버 RPC 계약: supabase/local/paper_motion_local.sql (번호 없는 로컬 개발 계약, 기본 OFF).
+// 서버 RPC 계약: supabase/migrations/20261130172320_paper_motion_private_pilot.sql (기본 OFF).
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const RESULT_NAME = /^[0-9a-f-]{36}\.[0-9]+\.mp4$/;
@@ -75,6 +75,7 @@ export interface PaperMotionState {
   visible: boolean;
   reason: string;
   job: PaperMotionJob | null;
+  pilot_script?: string | null;
 }
 
 export const PM_ACTIVE: PaperMotionJob["status"][] = ["queued", "processing"];

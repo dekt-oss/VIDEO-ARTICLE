@@ -17,7 +17,10 @@ export async function GET(request: Request) {
   const id = parseJobId(new URL(request.url).searchParams.get("id"));
   if (!id) return NextResponse.json({ error: "id 가 올바르지 않다" }, { status: 400 });
   const dir = process.env.PAPER_MOTION_RESULT_DIR;
-  if (!dir) return NextResponse.json({ error: "비공개 결과 폴더가 설정돼 있지 않다" }, { status: 503 });
+  const bucket = process.env.PAPER_MOTION_STORAGE_BUCKET;
+  if (bucket ? bucket !== "paper-motion-results" : !dir) {
+    return NextResponse.json({ error: "비공개 결과 저장소가 설정돼 있지 않다" }, { status: 503 });
+  }
 
   const { data, error } = await gate.client.rpc("pm_get", { p: { id } });
   if (error) {
@@ -30,7 +33,13 @@ export async function GET(request: Request) {
   }
   let bytes: Buffer;
   try {
-    bytes = await readFile(path.join(dir, job.output_name));
+    if (bucket) {
+      const { data: object, error: downloadError } = await gate.client.storage.from(bucket).download(job.output_name);
+      if (downloadError || !object) throw new Error("private result unavailable");
+      bytes = Buffer.from(await object.arrayBuffer());
+    } else {
+      bytes = await readFile(path.join(dir!, job.output_name));
+    }
   } catch {
     return NextResponse.json({ error: "결과 파일이 없다" }, { status: 410 });
   }

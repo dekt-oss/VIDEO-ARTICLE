@@ -1,4 +1,4 @@
-// 논문 2.5D 모션 격리 시험 DB 다리: PGlite(메모리 안 진짜 Postgres)에 supabase/local 의 번호 없는 SQL 만 올리고
+// 논문 2.5D 모션 격리 시험 DB 다리: PGlite(메모리 안 진짜 Postgres)에 격리 DB 에 대역과 논문 모션 마이그레이션을 올리고
 // PostgREST 의 rpc 모양(POST /rest/v1/rpc/<함수> {p}, POST /rpc/<함수> {p})으로 연다.
 // ★ 127.0.0.1 에만 열린다. 운영 DB·원격과 무관하고 프로세스가 끝나면 데이터도 사라진다.
 // ★ POST /sql 은 시험 전용(상태 조작·확인). 운영 경로에는 이런 문이 없다.
@@ -13,11 +13,11 @@ const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
 const req = createRequire(join(ROOT, "web", "package.json"));
 const { PGlite } = await import(pathToFileURL(req.resolve("@electric-sql/pglite")).href);
 
-const FILES = ["paper_motion_standins.sql", "paper_motion_local.sql"];
+const FILES = ["local/paper_motion_standins.sql", "migrations/20261130172320_paper_motion_private_pilot.sql"];
 const db = new PGlite();
 await db.exec(`create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
   grant usage on schema public to anon, authenticated, service_role;`);
-for (const f of FILES) await db.exec(readFileSync(join(ROOT, "supabase", "local", f), "utf8"));
+for (const f of FILES) await db.exec(readFileSync(join(ROOT, "supabase", f), "utf8"));
 await db.exec("grant all on all tables in schema public to service_role");
 
 let chain = Promise.resolve();

@@ -72,12 +72,18 @@ export default function PaperMotionPanel({ paperId }: { paperId: string }) {
         이 논문의 검수된 도해(Fig. 5–7·11)만 쓰는 전용 작업입니다. 그림·영상 생성 비용 0원, 기존 발주·업로드와 별개이며 결과는
         운영자만 재생할 수 있습니다. 대사 음성은 무료 Edge TTS 로 새로 만듭니다 — 승인 대사와 같은 말을 하는지 사람이 듣고 확인해야 합니다.
       </p>
+      {state.pilot_script && (
+        <details style={{ margin: "6px 0" }}>
+          <summary>샘플 실제 낭독 대사</summary>
+          <p style={{ whiteSpace: "pre-wrap" }}>{state.pilot_script}</p>
+        </details>
+      )}
       {!state.eligible && REASON_TEXT[state.reason] && (
         <p data-testid="paper-motion-reason" style={{ margin: "6px 0" }}>
           {REASON_TEXT[state.reason]}{" "}
           {state.reason !== "not_approved" && (
             <button className="btn" disabled={busy} onClick={() => void post("/api/paper-motion-approve", { paper_id: paperId })}>
-              이 대본·초안으로 승인
+              {state.pilot_script ? "샘플 낭독 대사 승인" : "이 대본·초안으로 승인"}
             </button>
           )}
         </p>
