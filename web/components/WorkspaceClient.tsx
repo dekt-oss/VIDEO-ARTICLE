@@ -39,6 +39,7 @@ import ReportRenderList from "@/components/ReportRenderList";
 import { apiErrorText } from "@/lib/apiError";
 import { seoulDateTimeLabel } from "@/lib/date";
 import { isLangPaused, LANG_PAUSED_MESSAGE } from "@/lib/langPause";
+import PaperMotionPanel from "@/components/PaperMotionPanel";
 
 export type Factory = "paper" | "report";
 
@@ -500,6 +501,8 @@ export default function WorkspaceClient({
 
   return (
     <>
+      {/* 논문 2.5D 모션(전용 작업·허용 DOI 에서만 보인다 — 기존 발주·렌더 큐와 무관) */}
+      {cfg.idParam === "paper_id" && <PaperMotionPanel paperId={id} />}
       {/* ── 결정 바 ── */}
       <div className="work-decision">
         <div className="work-decision-left">

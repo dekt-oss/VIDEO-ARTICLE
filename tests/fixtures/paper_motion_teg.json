@@ -1,0 +1,231 @@
+{
+  "doi": "10.3390/en10091329",
+  "source_snapshot_id": "sha256:c986e9e3ef7e1da69bf76e7fca04bae9b9516726db29ea9b40481f312a5aad7e",
+  "anchors": {
+    "abstract": [
+      1,
+      "Abstract"
+    ],
+    "a2": [
+      6,
+      "Fig. 5b"
+    ],
+    "a3": [
+      6,
+      "Fig. 5c"
+    ],
+    "c2": [
+      6,
+      "Fig. 6a"
+    ],
+    "c3": [
+      6,
+      "Fig. 6b"
+    ],
+    "method": [
+      7,
+      "§4.1"
+    ],
+    "flow": [
+      10,
+      "§4.5 Fig. 11a–b"
+    ],
+    "power": [
+      7,
+      "Fig. 7"
+    ]
+  },
+  "claims": {
+    "cross2": {
+      "anchors": [
+        "a2"
+      ],
+      "parts": [
+        "hot_2",
+        "cold_2",
+        "plate_2",
+        "teg_2",
+        "grease_2"
+      ],
+      "relations": [
+        "hot_above_cold",
+        "module_between"
+      ],
+      "motion": [
+        "schematic_depth",
+        "camera_closeup"
+      ]
+    },
+    "cross3": {
+      "anchors": [
+        "a3",
+        "method"
+      ],
+      "parts": [
+        "hot_3",
+        "cold_3",
+        "plate_3",
+        "teg_3",
+        "grease_3",
+        "bulge_3",
+        "groove_3"
+      ],
+      "relations": [
+        "hot_above_cold",
+        "module_between",
+        "module_in_groove"
+      ],
+      "motion": [
+        "schematic_depth",
+        "camera_closeup"
+      ]
+    },
+    "contact2": {
+      "anchors": [
+        "c2"
+      ],
+      "parts": [
+        "plate_2",
+        "teg_2"
+      ],
+      "relations": [
+        "surface_contact_layout"
+      ],
+      "motion": []
+    },
+    "contact3": {
+      "anchors": [
+        "c3",
+        "method"
+      ],
+      "parts": [
+        "plate_3",
+        "bulge_3",
+        "teg_3"
+      ],
+      "relations": [
+        "inset_layout",
+        "two_rows"
+      ],
+      "motion": []
+    },
+    "flow2": {
+      "anchors": [
+        "flow"
+      ],
+      "parts": [
+        "points_hot_2",
+        "points_cold_2"
+      ],
+      "relations": [
+        "measurement_side",
+        "relative_flow_direction"
+      ],
+      "model": 2,
+      "points": [
+        [
+          1,
+          2,
+          3,
+          4,
+          5
+        ],
+        [
+          "1′",
+          "2′",
+          "3′",
+          "4′",
+          "5′"
+        ]
+      ],
+      "directions": {
+        "parallel": [
+          "right",
+          "right"
+        ],
+        "counter": [
+          "right",
+          "left"
+        ]
+      },
+      "motion": []
+    },
+    "power": {
+      "anchors": [
+        "power",
+        "method"
+      ],
+      "parts": [],
+      "relations": [],
+      "motion": [],
+      "delta_c": 40,
+      "modules": 40,
+      "watts": {
+        "2": 8.6,
+        "3": 10.45
+      }
+    }
+  },
+  "scenes": [
+    {
+      "id": "B1",
+      "start": 0,
+      "end": 6,
+      "title": "두 모델, 같은 기본 배치",
+      "captions": [
+        "고온 유로와 저온 유로 사이에",
+        "열전 모듈이 놓입니다."
+      ],
+      "voice": "고온 유로와 저온 유로 사이에 열전 모듈이 놓입니다.",
+      "claims": [
+        "cross2",
+        "cross3"
+      ]
+    },
+    {
+      "id": "B2",
+      "start": 6,
+      "end": 13,
+      "title": "달라진 모듈 접촉부",
+      "captions": [
+        "모델 3은 돌출부가 구획한 자리에",
+        "모듈을 끼웠습니다."
+      ],
+      "voice": "모델 삼은 돌출부가 구획한 자리에 모듈을 끼웠습니다.",
+      "claims": [
+        "cross2",
+        "cross3",
+        "contact2",
+        "contact3"
+      ]
+    },
+    {
+      "id": "B3",
+      "start": 13,
+      "end": 22,
+      "title": "모델 #2에서 유동 방향 비교",
+      "captions": [
+        "유동 방향은 모델 2에서 별도로 비교했습니다.",
+        "역류에선 저온 유로의 흐름이 반대입니다."
+      ],
+      "voice": "유동 방향은 모델 이에서 별도로 비교했습니다. 역류에선 저온 유로의 흐름이 반대입니다.",
+      "claims": [
+        "flow2"
+      ]
+    },
+    {
+      "id": "B4",
+      "start": 22,
+      "end": 36,
+      "title": "구조 비교 실험의 최대 출력",
+      "captions": [
+        "모델 #2는 8.6 W, 모델 #3은 10.45 W.",
+        "구조 변경 하나의 효과는 확인할 수 없습니다."
+      ],
+      "voice": "온도 차 사십 도, 열전 모듈 사십 개 조건에서 최대 출력은 모델 이가 팔 점 육 와트, 모델 삼이 십 점 사오 와트였습니다. 구조 변경 하나의 효과는 확인할 수 없습니다.",
+      "claims": [
+        "power"
+      ]
+    }
+  ]
+}

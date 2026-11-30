@@ -307,7 +307,7 @@ def sweep_tmp(root: Optional[str] = None, *, hours: Optional[int] = None, now: O
     out: dict[str, list[str]] = {"deleted": [], "failed": []}
     for p in base.glob(f"{TMP_PREFIX}*"):
         try:
-            if not p.is_dir() or t - p.stat().st_mtime <= limit:
+            if not p.is_dir() or (hours != 0 and t - p.stat().st_mtime <= limit):
                 continue
         except OSError:
             continue

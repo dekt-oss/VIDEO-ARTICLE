@@ -391,6 +391,8 @@ def test_leftover_from_a_killed_run_is_cleaned_by_the_next_start_and_the_clean_c
     monkeypatch.setattr(rf.tempfile, "gettempdir", lambda: str(tmp_path))
     fresh = tmp_path / f"{rf.TMP_PREFIX}fresh"
     fresh.mkdir()
+    created_at = fresh.stat().st_mtime
+    monkeypatch.setattr(rf.time, "time", lambda: created_at)
     assert rf.main(["--clean-tmp"]) == 0, "나이와 상관없이 지운다"
     assert list(tmp_path.glob(f"{rf.TMP_PREFIX}*")) == []
     assert "남음 0개" in capsys.readouterr().out
