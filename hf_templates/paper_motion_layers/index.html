@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1080, initial-scale=1">
+<title>논문 2.5D 적층 도해</title>
+<script src="assets/gsap.min.js"></script>
+<style>
+  @font-face { font-family:Paper; src:url(assets/Pretendard-Medium.otf); font-weight:500 }
+  @font-face { font-family:Paper; src:url(assets/Pretendard-Bold.otf); font-weight:700 }
+  * { box-sizing:border-box }
+  html,body { margin:0; width:1080px; height:1920px; background:#101b22; color:#f0f5f5 }
+  body { font:500 32px Paper,sans-serif }
+  main,.scene { position:absolute; inset:0 }
+  .scene { visibility:hidden }
+  #B1 { visibility:visible }
+  .layout { position:absolute; left:106px; width:808px }
+  .mode { top:270px; color:#99d6cb }
+  h1 { top:322px; margin:0; font-size:58px; line-height:1.14; letter-spacing:-.04em }
+  .notice { top:406px; font-size:30px; color:#b6c9ce }
+  .visual { top:475px; height:532px; border:1px solid #385563; border-radius:26px; background:#182830 }
+  .caption { top:1033px; margin:0; font-size:40px; font-weight:700; line-height:1.25; letter-spacing:-.025em }
+  .credit { top:1140px; padding-top:6px; border-top:1px solid #385563; color:#b6c9ce; font-size:27px; line-height:1.25 }
+  svg { display:block; width:100%; height:100% }
+  .label { fill:#edf5f4; font:500 30px Paper,sans-serif }
+  .blue { fill:#68a8e0 } .teal { fill:#5ca6aa } .mint { fill:#88d7bf }
+  .rose { fill:#e1908f } .lilac { fill:#b1a6dc } .gold { fill:#ebce7e }
+  .side { filter:brightness(.61) } .edge { stroke:#101b22; stroke-width:2 }
+  .leader { fill:none; stroke:#a4b8ba; stroke-width:2 }
+</style>
+</head>
+<body>
+<main id="paper" data-composition-id="paper" data-start="0" data-duration="__DURATION__" data-width="1080" data-height="1920">
+  <!-- AUDIO -->
+</main>
+<script>
+"use strict";
+const plan = __APPROVED_PLAN__;
+const timeline = gsap.timeline({paused:true});
+window.__timelines = {paper:timeline};
+const stage = document.querySelector("#paper");
+const NS = "http://www.w3.org/2000/svg";
+
+function make(parent, tag, attrs = {}, label) {
+  const node = parent.namespaceURI === NS || tag === "svg"
+    ? document.createElementNS(NS, tag) : document.createElement(tag);
+  Object.entries(attrs).forEach(([name,value]) => node.setAttribute(name,value));
+  if (label !== undefined) node.textContent = label;
+  parent.append(node);
+  return node;
+}
+function item(parent,tag,style,label) {
+  return make(parent,tag,{class:"layout "+style,"data-qa":""},label);
+}
+function draw(panel,scene) {
+  const visual = item(panel,"div","visual");
+  const drawing = make(visual,"svg",{viewBox:"0 0 808 616","aria-hidden":"true"});
+  plan.layers.slice(0,scene.count).forEach(({label,tone},index) => {
+    const x = index === 5 ? 128 : 82;
+    const w = index === 5 ? 237 : 330;
+    const y = 499 - 73*index;
+    const group = make(drawing,"g");
+    make(group,"polygon",{class:tone+" edge",points:`${x},${y} ${x+40},${y-30} ${x+w+40},${y-30} ${x+w},${y}`});
+    make(group,"polygon",{class:tone+" side edge",points:`${x+w},${y} ${x+w+40},${y-30} ${x+w+40},${y+7} ${x+w},${y+37}`});
+    make(group,"rect",{class:tone+" edge",x,y,width:w,height:37});
+    make(group,"path",{class:"leader",d:`M${x+w+47} ${y+11} H493`});
+    make(group,"text",{class:"label","data-qa":"",x:510,y:y+20},label);
+    if (scene.focus === index) {
+      timeline.fromTo(group,{x:0},{x:12,duration:.8,ease:"power2.out"},scene.start+1);
+      timeline.to(group,{x:0,duration:.65,ease:"power2.in"},scene.end-1);
+    }
+  });
+}
+for (const scene of plan.scenes) {
+  const panel = make(stage,"section",{class:"scene",id:scene.id});
+  item(panel,"div","mode","연구 도해 · 페로브스카이트 태양전지");
+  item(panel,"h1","",scene.title);
+  item(panel,"div","notice","2.5D 적층 모식도 · 층 두께와 간격은 축척 없음");
+  draw(panel,scene);
+  item(panel,"p","caption",scene.caption);
+  const credit = item(panel,"div","credit");
+  make(credit,"div",{},scene.source+" · "+plan.doi);
+  make(credit,"div",{},plan.credit);
+  timeline.set(panel,{visibility:"visible"},scene.start);
+  timeline.set(panel,{visibility:"hidden"},scene.end);
+}
+</script>
+</body>
+</html>

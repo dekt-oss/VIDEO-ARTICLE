@@ -1,0 +1,19 @@
+{
+  "doi": "10.3390/coatings5040646",
+  "source_snapshot_id": "sha256:bc04a1e778d82e77bbd2c3f178e68528183eb5ff2b06dd7dd51c40fd2de753f8",
+  "credit": "Oku 외 (2015) · Coatings · CC BY 4.0 · 재도식",
+  "layers": [
+    {"label": "FTO 기판", "tone": "blue"},
+    {"label": "치밀한 TiO₂", "tone": "teal"},
+    {"label": "다공성 TiO₂", "tone": "mint"},
+    {"label": "페로브스카이트", "tone": "rose"},
+    {"label": "정공 수송층", "tone": "lilac"},
+    {"label": "금 전극", "tone": "gold"}
+  ],
+  "scenes": [
+    {"id": "B1", "start": 0, "end": 8, "count": 6, "focus": -1, "title": "태양전지를 열어보면", "caption": "기판 위에 서로 다른 재료가 겹칩니다.", "source": "원문 PDF 3쪽 · 그림 1", "voice": "이 태양전지는 투명 전도성 기판 위에 여러 재료를 겹쳐 만든 구조입니다."},
+    {"id": "B2", "start": 8, "end": 17, "count": 3, "focus": 2, "title": "같은 재료, 다른 층", "caption": "치밀한 층 위에 다공성 층을 얹습니다.", "source": "원문 PDF 3쪽 · 그림 1", "voice": "기판 위에는 치밀한 이산화 타이타늄 층을 만들고, 그 위에 다공성 층을 더했습니다."},
+    {"id": "B3", "start": 17, "end": 26, "count": 4, "focus": 3, "title": "페로브스카이트의 자리", "caption": "용액이 다공성 층의 기공으로 들어갑니다.", "source": "원문 PDF 3쪽 · 그림 1", "voice": "연구진은 페로브스카이트 용액을 다공성 이산화 타이타늄의 기공에 넣었습니다."},
+    {"id": "B4", "start": 26, "end": 36, "count": 6, "focus": 5, "title": "맨 위는 금 전극", "caption": "정공 수송층을 더한 뒤 금 전극으로 마감합니다.", "source": "원문 PDF 3쪽 · 그림 1", "voice": "그 위에 정공 수송층을 더하고, 맨 위에는 금 전극을 얹어 소자를 완성했습니다."}
+  ]
+}
