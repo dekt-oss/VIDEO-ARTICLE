@@ -19,7 +19,7 @@
   "13": 0.01
  },
  "cap_early": 0.08,
- "final": false,
+ "final": true,
  "scenes": [
   {
    "id": "s01",
