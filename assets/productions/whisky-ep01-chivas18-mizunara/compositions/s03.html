@@ -1,0 +1,69 @@
+<template>
+  <style>
+    @font-face { font-family: 'Wanted Sans'; src: url('assets/fonts/WantedSans-ExtraBold.otf'); font-weight: 800; }
+    @font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-Bold.woff2'); font-weight: 700; }
+    @font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-SemiBold.woff2'); font-weight: 600; }
+    @font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-ExtraBold.woff2'); font-weight: 800; }
+    @font-face { font-family: 'Noto Serif JP'; font-weight: 700; src: url('assets/fonts/jp/noto-serif-jp-105-700-normal.woff2') format('woff2'); unicode-range: U+25,U+25a0,U+4e26,U+4f4e,U+5341,U+56f2,U+5bbf,U+5c45,U+5c55,U+5c5e,U+5dee,U+5e9c,U+5f7c,U+6255,U+627f,U+62bc,U+65cf,U+661f,U+666e,U+66dc,U+67fb,U+6975,U+6a4b,U+6b32,U+6df1,U+6e29,U+6fc0,U+738b,U+7686,U+7a76,U+7a81,U+7c73,U+7d75,U+7dd2,U+82e5,U+82f1,U+85ac,U+888b,U+899a,U+8a31,U+8a8c,U+8ab0,U+8b58,U+904a,U+9060,U+9280,U+95b2,U+984d,U+9ce5,U+ff18; }
+    @font-face { font-family: 'Noto Serif JP'; font-weight: 700; src: url('assets/fonts/jp/noto-serif-jp-107-700-normal.woff2') format('woff2'); unicode-range: U+23,U+3c,U+2192,U+4e45,U+4efb,U+4f50,U+4f8b,U+4fc2,U+5024,U+5150,U+5272,U+5370,U+53bb,U+542b,U+56db,U+56e3,U+57ce,U+5bc4,U+5bcc,U+5f71,U+60aa,U+6238,U+6280,U+629c,U+6539,U+66ff,U+670d,U+677e-677f,U+6839,U+69cb,U+6b4c,U+6bb5,U+6e96,U+6f14,U+72ec,U+7389,U+7814,U+79cb,U+79d1,U+79fb,U+7a0e,U+7d0d,U+85e4,U+8d64,U+9632,U+96e2,U+9805,U+99ac,U+ff1e; }
+    @font-face { font-family: 'Noto Serif JP'; font-weight: 700; src: url('assets/fonts/jp/noto-serif-jp-114-700-normal.woff2') format('woff2'); unicode-range: U+3e,U+3005,U+4e0d,U+4e88,U+4ecb,U+4ee3,U+4ef6,U+4fdd,U+4fe1,U+500b,U+50cf,U+5186,U+5316,U+53d7,U+540c,U+544a,U+54e1,U+5728,U+58f2,U+5973,U+5b89,U+5c71,U+5e02,U+5e97,U+5f15,U+5fc3,U+5fdc,U+601d,U+611b,U+611f,U+671f,U+6728,U+6765,U+683c,U+6b21,U+6ce8,U+6d3b,U+6d77,U+7530,U+7740,U+7acb,U+7d50,U+826f,U+8f09,U+8fbc,U+9001,U+9053,U+91ce,U+9762,U+98df; }
+    #root { position: absolute; inset: 0; overflow: hidden; font-family: 'Pretendard'; color: #1F2A44; }
+    .jp { font-family: 'Noto Serif JP', 'Pretendard'; font-weight: 700; }
+    .stage { position: absolute; inset: 0; }
+    .capbox { position: absolute; left: 296px; width: 720px; top: 1052px; height: 176px; }
+    .captext { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 800; font-size: 42px; line-height: 1.42; letter-spacing: -0.02em; color: #1F2A44; opacity: 0; }
+    .captext b { font-weight: 800; }
+    .src { position: absolute; left: 84px; width: 912px; top: 1000px; text-align: right; }
+    .src span { display: inline-block; background: #FDE68A; color: #1F2A44; font-weight: 600; font-size: 28px; padding: 2px 14px; border-radius: 8px; }
+    .photo { position: absolute; overflow: hidden; background: #fff; border: 8px solid #fff; border-radius: 10px; box-shadow: 0 16px 34px rgba(0,0,0,0.45); }
+    .photo .cam { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+    .photo .cam img { display: block; }
+    .hl { position: absolute; border-style: solid; border-color: #FDE68A; border-radius: 6px; box-shadow: 0 0 0 3px rgba(14,21,37,0.7), 0 0 24px rgba(253,230,138,0.65); opacity: 0; }
+    .ptag { position: absolute; font-weight: 600; font-size: 28px; color: #FFF8EE; background: rgba(14,21,37,0.86); padding: 3px 12px; border-radius: 8px; white-space: nowrap; }
+    .chip { position: absolute; display: inline-block; font-weight: 800; font-size: 36px; padding: 8px 22px; border-radius: 16px; border: 3px solid #0E1525; white-space: nowrap; letter-spacing: -0.02em; opacity: 0; }
+    .c-yel { background: #FDE68A; color: #1F2A44; }
+    .c-cream { background: #FFF8EE; color: #1F2A44; }
+    .c-tom { background: #C2410C; color: #fff; }
+    .c-navy { background: #1F2A44; color: #FFF8EE; border-color: #FFF8EE; }
+    .c-dim { background: #D6DCE6; color: #4B5568; }
+    .year { position: absolute; font-family: 'Wanted Sans'; font-weight: 800; font-size: 150px; line-height: 1; color: #FDE68A; letter-spacing: -0.04em; text-shadow: 0 6px 0 rgba(0,0,0,0.35); }
+    .card { position: absolute; background: #FFF8EE; border: 4px solid #0E1525; border-radius: 24px; box-shadow: 0 10px 0 rgba(0,0,0,0.25); }
+    .note { position: absolute; font-weight: 600; font-size: 28px; color: #C3CCDD; }
+    .lbl { position: absolute; font-weight: 800; font-size: 30px; color: #FFF8EE; text-align: center; white-space: nowrap; }
+
+  </style>
+  <div id="root" data-composition-id="s03" data-width="1080" data-height="1920">
+    <div id="s03-stage" class="stage"><div id="s03-big" style="position:absolute;left:0;top:560px;width:1080px;text-align:center;opacity:0">
+    <div style="font-family:'Wanted Sans';font-weight:800;font-size:128px;letter-spacing:-0.02em;color:#E9C46A;text-shadow:0 6px 0 rgba(0,0,0,0.35)">CHIVAS REGAL</div>
+  </div>
+  <div id="s03-q" class="chip c-cream" style="left:540px;top:760px;font-size:44px">한 번쯤 들어본 그 이름</div><div id="ds" class="photo" style="left:248px;top:456px;width:583px;height:394px"><div id="ds-cam" class="cam" data-layout-allow-overflow style="width:567px;height:378px"><img src="assets/img/cut/distillery.jpg" width="567" height="378" alt=""></div><div class="ptag" style="left:10px;bottom:10px">스코틀랜드 증류소 · 제조사 이미지</div></div><div id="s03-c1" class="chip c-cream" style="left:90px;top:884px;font-size:40px">스코틀랜드</div>
+  <div id="s03-c2" class="chip c-yel" style="left:400px;top:884px;font-size:40px">200년+</div>
+  <div id="s03-c3" class="chip c-tom" style="left:640px;top:878px;font-size:48px">근본 스카치</div>
+    </div>
+    <div class="capbox"><div id="s03-cap0" class="captext"><span><b style="color:#B45309">시바스 리갈</b>,<br>이름은 한 번쯤 들어보셨죠?</span></div><div id="s03-cap1" class="captext"><span>스코틀랜드에서<br>200년 넘게 이어온,</span></div><div id="s03-cap2" class="captext"><span>그야말로<br>근본 스카치예요.</span></div></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.set("#s03-q", { xPercent: -50 }, 0);
+    tl.set("#ds-cam", { x: 0, y: 0, scale: 1.0000 }, 0);
+    tl.fromTo("#s03-stage", { opacity: 0, filter: "blur(10px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.22, ease: "power4.out" }, 0);
+    tl.fromTo("#s03-big", { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: "expo.out" }, 0.200);
+    tl.fromTo("#s03-q", { scale: 0.6, opacity: 0, rotation: -5 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.34, ease: "back.out(1.8)" }, 0.814);
+    tl.to(["#s03-big", "#s03-q"], { opacity: 0, duration: 0.22, ease: "power2.in" }, 2.195);
+    tl.set("#ds", { opacity: 0 }, 0);
+    tl.fromTo("#ds", { y: 30, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: "expo.out" }, 2.395);
+    tl.to("#ds-cam", { scale: 0.96, x: "+=8", duration: 4, ease: "none" }, 2.445);
+    tl.fromTo("#s03-c1", { scale: 0.6, opacity: 0, rotation: -5 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.34, ease: "back.out(1.8)" }, 2.445);
+    tl.fromTo("#s03-c2", { scale: 0.6, opacity: 0, rotation: -5 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.34, ease: "back.out(1.8)" }, 3.260);
+    tl.fromTo("#s03-c3", { scale: 0.6, opacity: 0, rotation: -8 }, { scale: 1, opacity: 1, rotation: -3, duration: 0.34, ease: "back.out(1.8)" }, 4.774);
+    tl.fromTo("#s03-cap0", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.18, ease: "power4.out" }, 0.120);
+    tl.to("#s03-cap0", { opacity: 0, filter: "blur(6px)", duration: 0.12, ease: "power2.in" }, 2.245);
+    tl.fromTo("#s03-cap1", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.18, ease: "power4.out" }, 2.365);
+    tl.to("#s03-cap1", { opacity: 0, filter: "blur(6px)", duration: 0.12, ease: "power2.in" }, 4.108);
+    tl.fromTo("#s03-cap2", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.18, ease: "power4.out" }, 4.228);
+    tl.to("#s03-cap2", { opacity: 0, filter: "blur(6px)", duration: 0.12, ease: "power2.in" }, 5.794);
+    tl.to("#s03-stage", { opacity: 0, filter: "blur(10px)", duration: 0.16, ease: "power2.in" }, 5.773);
+    tl.set({}, {}, 5.9334);
+    window.__timelines["s03"] = tl;
+  </script>
+</template>

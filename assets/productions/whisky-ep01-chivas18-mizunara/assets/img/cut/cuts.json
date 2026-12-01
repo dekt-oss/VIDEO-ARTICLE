@@ -1,0 +1,37 @@
+{
+ "hero": {
+  "src": "bic_cms_06.jpg",
+  "box": null,
+  "w": 370,
+  "h": 450
+ },
+ "label": {
+  "src": "bic_cms_07.jpg",
+  "box": [
+   352,
+   12,
+   768,
+   600
+  ],
+  "w": 416,
+  "h": 588
+ },
+ "distillery": {
+  "src": "bic_cms_01.jpg",
+  "box": null,
+  "w": 567,
+  "h": 378
+ },
+ "blender": {
+  "src": "bic_cms_03.jpg",
+  "box": null,
+  "w": 567,
+  "h": 378
+ },
+ "oak": {
+  "src": "bic_cms_04.jpg",
+  "box": null,
+  "w": 567,
+  "h": 378
+ }
+}
