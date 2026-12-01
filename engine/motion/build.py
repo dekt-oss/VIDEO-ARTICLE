@@ -1,6 +1,6 @@
 """모션그래픽 지시서 → HyperFrames 프로젝트 → mp4. 그림·영상 생성 API 를 부르지 않는다.
 
-흐름: 컷별 Edge TTS(+1.2배속) → 길이·큐 시각 → 장면 HTML·자막·효과음 → index.html
+흐름: 컷별 TTS(기본 제미나이, edge 면 +1.2배속) → 길이·큐 시각 → 장면 HTML·자막·효과음 → index.html
       → `npx hyperframes render` → 음량 정규화(-14 LUFS).
 손작업 원본: content_samsung_auto_2027/side_usedcar/_build/{tts,gen,scenes}.py.
 
@@ -48,8 +48,29 @@ def _dur(path: str) -> float:
     return float(out.strip() or 0.0)
 
 
+def voice_reset() -> None:
+    """편 하나 시작 — 음성 비용 누계·피치 기준을 비운다(제미나이 경로)."""
+    from ..providers import gemini_tts
+    gemini_tts.reset()
+
+
+def voice_spent_usd() -> float:
+    """voice_reset() 뒤로 이 프로세스가 쓴 음성 비용(USD). edge 면 0."""
+    from ..providers import gemini_tts
+    return round(gemini_tts.SPENT["usd"], 4)
+
+
 def _tts(text: str, out_mp3: str) -> float:
-    """Edge 현수 → 1.2배속 mp3. 실패하면 재시도 후 예외(잡 실패)."""
+    """내레이션 mp3. 기본은 제미나이 TTS(운영자 지시 2026-12-02, config.MOTION_TTS_PROVIDER), edge 면 Edge 현수 1.2배속.
+    실패하면 재시도 후 예외(잡 실패)."""
+    if config.MOTION_TTS_PROVIDER == "gemini":
+        from ..providers import gemini_tts   # 피치 튐 검사·다시 받기·실패 시 예외는 그 모듈이 한다
+        for n in range(config.MOTION_TTS_RETRIES + 1):   # 429·타임아웃 한 번에 편 전체가 실패하지 않게
+            try:
+                return gemini_tts.synthesize(text, out_mp3)
+            except Exception:  # noqa: BLE001 — 마지막 시도면 그대로 올린다(잡 실패)
+                if n == config.MOTION_TTS_RETRIES:
+                    raise
     import asyncio
     import edge_tts
 

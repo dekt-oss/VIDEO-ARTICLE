@@ -255,8 +255,33 @@ def test_tts_failure_raises_instead_of_silence(monkeypatch, tmp_path):
             raise RuntimeError("NoAudioReceived")
 
     monkeypatch.setattr(edge_tts, "Communicate", Boom)
+    monkeypatch.setattr(build.config, "MOTION_TTS_PROVIDER", "edge")
     with pytest.raises(RuntimeError, match="모션 TTS 실패"):
         build._tts("안녕", str(tmp_path / "a.mp3"))
+
+
+def test_motion_voice_defaults_to_gemini_and_fails_loudly(monkeypatch, tmp_path):
+    # 운영자 지시(2026-12-02): 모션·논문 모션 기본 음성은 제미나이. 실패는 무음이 아니라 예외(잡 실패).
+    from engine.providers import gemini_tts
+    assert build.config.MOTION_TTS_PROVIDER == "gemini"
+    seen = []
+    monkeypatch.setattr(gemini_tts, "synthesize", lambda text, out: seen.append(text) or 1.5)
+    assert build._tts("안녕", str(tmp_path / "a.mp3")) == 1.5 and seen == ["안녕"]
+
+    def boom(text, out):
+        raise RuntimeError("gemini TTS 429")
+    calls = []
+
+    def flaky(text, out):   # 429 한 번 뒤 성공 — 편 전체가 실패하지 않는다
+        calls.append(1)
+        if len(calls) == 1:
+            raise RuntimeError("gemini TTS 429")
+        return 2.0
+    monkeypatch.setattr(gemini_tts, "synthesize", flaky)
+    assert build._tts("안녕", str(tmp_path / "c.mp3")) == 2.0 and len(calls) == 2
+    monkeypatch.setattr(gemini_tts, "synthesize", boom)
+    with pytest.raises(RuntimeError, match="gemini TTS"):
+        build._tts("안녕", str(tmp_path / "b.mp3"))
 
 
 def test_report_directive_routes_motion_without_picture_pipeline(monkeypatch):

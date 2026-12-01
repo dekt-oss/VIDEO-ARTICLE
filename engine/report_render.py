@@ -107,14 +107,16 @@ def motion_meta(directive: dict[str, Any]) -> dict[str, str]:
 
 
 def _process_motion_job(job_id: str, directive_id: str, directive: dict[str, Any], lang: str) -> str:
-    """모션그래픽: HyperFrames 렌더 → QA(기록) → 업로드. 그림·영상 API 호출 0회 · 비용 0."""
+    """모션그래픽: HyperFrames 렌더 → QA(기록) → 업로드. 그림·영상 API 호출 0회 · 음성(제미나이)만 센트 단위로 기록."""
     from .motion import build as motion_build
+    motion_build.voice_reset()   # 이 편의 음성 비용·피치 기준만 센다
     work_dir = tempfile.mkdtemp(prefix=f"report_motion_{job_id}_")
     report_db.update_report_render_job(job_id, status="assets", progress=20, cost_estimate=0.0)
     metrics: dict[str, Any] = {}
     with sm.stage(metrics, "render"):
         res = motion_build.render(directive, work_dir, motion_meta(directive), lang=lang)
-    report_db.update_report_render_job(job_id, status="assembling", progress=80, cost_estimate=0.0)
+    voice_usd = motion_build.voice_spent_usd()
+    report_db.update_report_render_job(job_id, status="assembling", progress=80, cost_estimate=voice_usd)
     try:
         with sm.stage(metrics, "qa"):
             qa = render_qa.run_qa(res["mp4"])
@@ -129,7 +131,7 @@ def _process_motion_job(job_id: str, directive_id: str, directive: dict[str, Any
     qa["stage_ms"] = metrics
     verdict = "failed" if qa.get("hard_fail") else "done"   # (status 이름은 그림 경로 순서 검사가 찾는다)
     reasons = [str(x) for x in (qa.get("hard_fail") or [])]
-    report_db.update_report_render_job(job_id, status=verdict, progress=100, output_url=url, cost_estimate=0.0,
+    report_db.update_report_render_job(job_id, status=verdict, progress=100, output_url=url, cost_estimate=voice_usd,
                                        qa=qa, error_log="; ".join(reasons)[:1000] or None, finished=True)
     report_db.update_report_directive_status(directive_id, "rendered" if verdict == "done" else "failed")
     log.info("모션 렌더 완료: job=%s url=%s 판정=%s", job_id, url, verdict)
