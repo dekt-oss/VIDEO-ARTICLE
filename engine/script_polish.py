@@ -260,7 +260,7 @@ def polish(scenes: list[dict[str, Any]],
         model=config.MODEL_SCRIPT,
         system=POLISH_SYSTEM,
         user=polish_user_prompt(targets, check),
-        max_tokens=4096,
+        max_tokens=config.LLM_SELFCHECK_MAX_TOKENS,   # 4096 하드코딩이 Haiku 5.5 에서 잘렸다(2026-12-02)
     )
     report = apply_polish(scenes, obj)
     report["ran"] = True
