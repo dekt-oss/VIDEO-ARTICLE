@@ -16,10 +16,10 @@ on:
   workflow_dispatch:
     inputs:
       factsheet_model:
-        description: "Fact Sheet 추출 모델 (2026-09-28: gemini-3.8-flash)"
+        description: "Fact Sheet 추출 모델 (2026-11-26 부터 claude-haiku-5-5)"
         default: "claude-haiku-5-5"
       script_model:
-        description: "대본 합성 모델 (2026-09-28: 2.5-pro → gemini-3.8-flash, 더 좋고 출력은 더 쌈)"
+        description: "대본 합성 모델 (2026-11-26 부터 claude-haiku-5-5)"
         default: "claude-haiku-5-5"
       selfcheck_model:
         description: "자기검증 모델"

@@ -18,16 +18,16 @@ on:
   workflow_dispatch:
     inputs:
       factsheet_model:
-        description: "Fact Sheet 추출 모델 (2026-09-28: gemini-3.8-flash)"
+        description: "Fact Sheet 추출 모델 (2026-11-26 부터 claude-haiku-5-5)"
         default: "claude-haiku-5-5"
       script_model:
-        description: "대본 합성 모델 (2026-09-28: gemini-3.8-flash — 4막 대본이 화면을 정한다)"
+        description: "대본 합성 모델 (2026-11-26 부터 claude-haiku-5-5)"
         default: "claude-haiku-5-5"
       selfcheck_model:
         description: "자기검증 모델"
         default: "claude-haiku-5-5"
       directive_model:
-        description: "지시서 생성 모델 (2026-09-27: gemini-3.8-flash — 같은 비용에 7배 빠름. 되돌리려면 deepseek-v4-pro)"
+        description: "지시서 생성 모델 (2026-11-26 부터 claude-haiku-5-5)"
         default: "claude-haiku-5-5"
 
 # 크론과 수동 실행이 겹쳐 같은 큐를 두 워커가 처리하지 않게 직렬화한다

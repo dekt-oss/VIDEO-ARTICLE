@@ -89,7 +89,9 @@ docs/       명세·계획·리뷰·deviation 기록
 엔진·워커가 Supabase 에 쓰고, 대시보드는 클라우드 데이터를 읽는다.
 
 **기술 스택:** 엔진 Python · 대시보드 Next.js + Vercel · DB Supabase.
-LLM 모델 ID: 채점·Fact Sheet·자기검증 `claude-sonnet-4-6`, 품질이 더 필요한 대본 합성 `claude-opus-4-8`.
+LLM 모델 ID: 텍스트 LLM 전부(채점·Fact Sheet·대본·자기검증·지시서, 논문·리포트 공통) 기본값 `claude-haiku-5-5`
+(2026-11-26 운영자 결정, 정본 `config.MODEL_TEXT_DEFAULT`). 그림·영상 판정과 Gemini 전용 기능(웹 검색·영상 분석)은 Gemini,
+주류 라인(`DRINKS_*_MODEL`)은 따로 정한다. 출력 상한은 config 상수로만(하드코딩 4096 으로 리포트 초안이 전부 실패한 사고 2026-12-02).
 모델·파라미터가 헷갈리면 추측하지 말고 `claude-api` 스킬을 본다.
 
 ## 코딩 규약
