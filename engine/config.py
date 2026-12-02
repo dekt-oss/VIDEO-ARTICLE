@@ -3301,6 +3301,14 @@ YOUTUBE_ALLOWED_PRIVACY: tuple[str, ...] = ("private", "unlisted", "public")
 # 카테고리: 27=Education(교육). YouTube Data API categoryId(지역 무관 표준값).
 YOUTUBE_CATEGORY_ID: str = os.getenv("YOUTUBE_CATEGORY_ID", "27")
 YOUTUBE_MADE_FOR_KIDS: bool = _get_bool("YOUTUBE_MADE_FOR_KIDS", False)
+# 논문 렌더 → 인스타 릴스(하루지식하나 계정 haru.jisik, 2026-12-02 운영자 지시). 같은 업로드 요청에서 유튜브 다음에 올린다.
+# 토큰은 페이스북 로그인(EAA…) 토큰이라 graph.facebook.com 경로로만 통한다(2026-11-30 실측).
+PAPER_IG_TOKEN_ENV: str = "HARU_IG_TOKEN"        # GitHub 비밀 이름(값이 아니다)
+PAPER_IG_USER_ENV: str = "HARU_IG_USER_ID"
+PAPER_IG_CONNECTION: str = "facebook_login"
+IG_CAPTION_MAX: int = 2200                       # 인스타 캡션 하드 제한
+IG_CONTAINER_WAIT_SEC: int = _get_int("IG_CONTAINER_WAIT_SEC", 300)   # 릴스 영상 처리(FINISHED) 대기 상한
+IG_CONTAINER_POLL_SEC: int = 5
 # YouTube 하드 제한: 제목 100자, 설명 5000자. 초과 시 안전하게 절단.
 YOUTUBE_TITLE_MAX: int = 100
 YOUTUBE_DESC_MAX: int = 5000

@@ -157,3 +157,17 @@ PY
 GitHub Secret **`YOUTUBE_REFRESH_TOKEN_REPORT_KO`** 등록(`YOUTUBE_CLIENT_ID/SECRET`은 기존 재사용).
 **자가검증(완료):** `tests/test_report_publish.py` 순수 로직 통과. **잔여(운영, 미검증):** 실 OAuth
 videos.insert 관통 — done 리포트 렌더 1건 + 위 토큰 등록 후 `report-publish` 워크플로 dispatch 로 확인.
+
+## 논문 → 인스타 릴스 같이 올리기 (2026-12-02 운영자 지시)
+운영자 지시: "인스타와 유튜브 쇼츠 두 개 올리는 기능". 범위 밖이던 인스타 발행을 **논문 라인에 한해** 연다.
+- 렌더 결과(한국어)의 **[▶️📷 유튜브·인스타 공개 업로드]** → 확인 창 → `upload_requests` 한 행(`instagram=true`, 유튜브 `public`).
+  큐·워커는 그대로(`engine.publish`). 유튜브가 끝난 뒤 같은 실행에서 릴스를 올리고, **그 다음에** 저장소 정리가 mp4 를 지운다
+  (인스타가 그 공개 주소에서 영상을 가져가기 때문).
+- 계정: 하루지식하나 인스타(haru.jisik). 토큰은 페이스북 로그인 토큰이라 `graph.facebook.com` 경로(`connection=facebook_login`).
+  GitHub 비밀 `HARU_IG_TOKEN`·`HARU_IG_USER_ID`(이름은 `config.PAPER_IG_*`).
+- 인스타 결과는 `instagram_status`(done·error·unknown)에 따로 남는다 — **인스타 실패가 유튜브 결과를 되돌리지 않는다.**
+  게시 호출 응답을 못 받으면 `unknown` 으로 두고 재시도하지 않는다(인스타 API 는 게시물을 지울 수 없어 재시도가 중복 게시가 된다).
+- **배포 순서: 운영 DB 에 0092 를 먼저 적용**한 뒤 코드를 배포한다(워커 claim 이 `instagram` 칸을 읽는다).
+  유튜브만 올리는 기존 버튼은 0092 전에도 동작하게 칸을 보내지 않는다.
+- 유튜브 단계가 실패해 [업로드 재시도]를 누르면 처음 요청 그대로(인스타 포함이었으면 인스타도) 다시 건다.
+- 인스타만 다시 올리는 버튼은 없다 — 필요해지면 그때 만든다. 리포트 공장에는 붙이지 않았다.

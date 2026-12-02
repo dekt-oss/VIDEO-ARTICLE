@@ -1,5 +1,6 @@
 // POST /api/youtube-upload — ⑥ 렌더 결과에서 완료 mp4 를 유튜브 업로드 큐에 적재.
-// body: { job_id, privacy_status? }. lang 은 render_jobs.lang 을 따른다(언어별 채널).
+// body: { job_id, privacy_status?, instagram? }. lang 은 render_jobs.lang 을 따른다(언어별 채널).
+// instagram=true 면 같은 요청에서 인스타 릴스(하루지식하나)에도 올린다(0092, 한국어만 — 인스타는 바로 공개).
 // upload_requests 에 요청 행을 쓰고 publish 워커(GitHub Actions)를 즉시 트리거한다.
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
@@ -24,6 +25,7 @@ export async function POST(request: Request) {
   const privacy = ALLOWED_PRIVACY.includes(body.privacy_status)
     ? body.privacy_status
     : "private";
+  const instagram = body.instagram === true;
 
   const { data: job, error: jobErr } = await supabase
     .from("render_jobs")
@@ -43,6 +45,9 @@ export async function POST(request: Request) {
   }
   if (!job) return NextResponse.json({ error: "render job 없음" }, { status: 404 });
   if (isLangPaused(job.lang ?? "ko")) return NextResponse.json({ error: LANG_PAUSED_MESSAGE }, { status: 409 });
+  if (instagram && (job.lang ?? "ko") !== "ko") {
+    return NextResponse.json({ error: "인스타(하루지식하나)는 한국어 영상만 올립니다" }, { status: 409 });
+  }
   // ★ §8-3 — done 이거나, degraded 를 사람이 확인하고 승인한 것만 발행한다.
   //   degraded 는 "중요 요소가 빠진 채 렌더됨"이라 그냥 올리면 결함이 그대로 나간다.
   //   승인 표식(degraded_approved_at)은 status 를 덮지 않으므로, 발행 후에도 "결함이
@@ -87,6 +92,8 @@ export async function POST(request: Request) {
     paper_id: directive?.paper_id ?? null,
     lang: job.lang ?? "ko",
     privacy_status: privacy,
+    // 유튜브만 올릴 때는 칸을 보내지 않는다 — 0092 적용 전 DB 에서도 기존 버튼이 그대로 동작하게.
+    ...(instagram ? { instagram: true } : {}),
     status: "queued",
     progress: 0,
   });

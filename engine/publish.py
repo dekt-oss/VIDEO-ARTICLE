@@ -17,6 +17,8 @@ from __future__ import annotations
 import os
 import sys
 import tempfile
+import time
+from typing import Any, Callable
 
 from . import config, db, storage_gc
 from .attribution import build_publish_caption, build_source, strip_markup
@@ -86,6 +88,80 @@ def publishable(job: dict | None) -> bool:
     return j.get("status") == "done" or (j.get("status") == "degraded" and bool(j.get("degraded_approved_at")))
 
 
+def build_instagram_caption(title: str, description: str) -> str:
+    """릴스 캡션 = 유튜브 제목 + 설명란(같은 출처 표기). 인스타 2200자 제한으로 자른다."""
+    return _truncate(f"{title}\n\n{description}".strip(), config.IG_CAPTION_MAX)
+
+
+def _paper_ig_account() -> dict[str, Any]:
+    user_id = (os.getenv(config.PAPER_IG_USER_ENV) or "").strip()
+    if not user_id:
+        raise ValueError(f"인스타 계정 ID 비밀({config.PAPER_IG_USER_ENV})이 이 실행 환경에 없습니다")
+    return {"connection": config.PAPER_IG_CONNECTION, "external_account_id": user_id,
+            "credential_ref": config.PAPER_IG_TOKEN_ENV}
+
+
+def post_instagram_reel(video_url: str, caption: str, *, ig: Any = None, account: dict[str, Any] | None = None,
+                        sleep: Callable[[float], None] = time.sleep,
+                        clock: Callable[[], float] = time.monotonic) -> dict[str, Any]:
+    """공개 mp4 주소 → 릴스 컨테이너 → 처리 완료(FINISHED) 대기 → 게시. 반환: {media_id, url}.
+
+    ★ 인스타 API 는 게시물을 지울 수 없다 — 게시 호출(media_publish)은 한 번만 하고 재시도하지 않는다.
+    """
+    from .providers.instagram import GraphInstagram, PublishError, PublishTimeout
+
+    acct = account or _paper_ig_account()
+    ig = ig or GraphInstagram()
+    try:   # 게시 호출 전의 타임아웃·5xx 는 게시가 아니다 → '결과 모름'이 아니라 '실패'로 적는다
+        cid = ig.create_container(acct, kind="reel", url=video_url, caption=caption)
+        deadline = clock() + config.IG_CONTAINER_WAIT_SEC
+        while True:
+            st = ig.container_status(acct, cid)
+            if st == "FINISHED":
+                break
+            if st in ("ERROR", "EXPIRED"):
+                raise PublishError("container_failed", f"인스타가 영상을 처리하지 못했습니다({st})")
+            if clock() >= deadline:
+                raise PublishError("container_timeout",
+                                   f"인스타 영상 처리가 {config.IG_CONTAINER_WAIT_SEC}초 안에 끝나지 않았습니다(게시 안 함)")
+            sleep(config.IG_CONTAINER_POLL_SEC)
+    except PublishTimeout as exc:
+        raise PublishError(exc.code, f"{exc.message}(게시 전 단계 — 게시 안 함)") from None
+    media_id = ig.publish(acct, cid)
+    url = ""
+    try:   # 게시는 끝났다 — 주소 조회 실패로 결과를 '실패'로 적지 않는다
+        url = ig.media(acct, media_id).permalink or ""
+    except Exception as exc:  # noqa: BLE001
+        log.warning("인스타 게시물 주소 조회 실패(게시는 됨) media=%s: %s", media_id, exc)
+    return {"media_id": media_id, "url": url}
+
+
+def _instagram_step(req_id: str, video_url: str, caption: str) -> None:
+    """유튜브가 끝난 요청에 인스타를 붙인다. 실패해도 유튜브 결과는 그대로 둔다(인스타 칸에만 기록).
+
+    ★ 이 함수는 **절대 예외를 내보내지 않는다** — 밖으로 새면 poll_once 가 이미 끝난 유튜브 요청을 error 로 덮고,
+      재시도하면 공개 영상이 두 번 올라간다. 결과 기록(DB) 실패도 로그로만 남긴다.
+    """
+    from .providers.instagram import PublishTimeout
+
+    try:
+        r = post_instagram_reel(video_url, caption)
+        fields = {"instagram_status": "done", "instagram_media_id": r["media_id"], "instagram_url": r["url"]}
+        log.info("인스타 게시 완료: req=%s url=%s", req_id, r["url"])
+    except PublishTimeout as exc:
+        # 응답을 못 받았다 — 게시됐을 수도 있다. 다시 올리면 중복이 되므로 사람이 계정에서 확인한다.
+        fields = {"instagram_status": "unknown",
+                  "instagram_error": f"{exc} — 인스타 계정에서 게시됐는지 확인하세요"[:1000]}
+        log.warning("인스타 게시 결과 모름 req=%s: %s", req_id, exc)
+    except Exception as exc:  # noqa: BLE001
+        fields = {"instagram_status": "error", "instagram_error": str(exc)[:1000]}
+        log.exception("인스타 게시 실패 req=%s: %s", req_id, exc)
+    try:
+        db.update_upload_request(req_id, instagram=fields)
+    except Exception as exc:  # noqa: BLE001
+        log.exception("인스타 결과 기록 실패 req=%s 결과=%s: %s", req_id, fields, exc)
+
+
 def process_upload(req: dict) -> str:
     """upload_requests 1건 처리: 렌더 mp4 다운로드 → 유튜브 업로드 → published 기록. 반환: youtube_url."""
     from .providers import youtube  # 지연 임포트(googleapiclient 는 이 워커에만 필요)
@@ -137,6 +213,10 @@ def process_upload(req: dict) -> str:
         source_factory="paper", channel_id=result.get("channel_id") or "")
     db.record_youtube_publish(paper_id, lang, result["video_id"], result["url"])
     log.info("업로드 완료: req=%s lang=%s url=%s", req_id, lang, result["url"])
+
+    # 인스타 릴스(0092). 아래 저장소 정리가 mp4 를 지우기 **전에** 해야 한다 — 인스타가 그 주소에서 영상을 가져간다.
+    if req.get("instagram"):
+        _instagram_step(req_id, job["output_url"], build_instagram_caption(title, description))
 
     # ★ 유튜브로 나간 편의 저장소 산출물을 바로 회수한다(2026-08-24 신설).
     #   예전에는 지우는 장치가 아예 없어 편당 15~30MB 씩 무한히 쌓였고, 결국 Supabase

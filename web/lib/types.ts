@@ -642,6 +642,11 @@ export interface RenderJob {
   youtube_status?: "queued" | "processing" | "done" | "error" | null;
   youtube_url?: string | null;
   youtube_error?: string | null;
+  // 인스타 릴스(같은 업로드 요청, 0092). 요청 안 했으면 instagram_requested=false.
+  instagram_requested?: boolean;
+  instagram_status?: "done" | "error" | "unknown" | null;
+  instagram_url?: string | null;
+  instagram_error?: string | null;
 }
 
 // 생성 완료된 초안(승인 전 포함) — 아카이브 조회용
