@@ -510,7 +510,7 @@ async function joinRenderMeta(
     jobIds,
     (c) => supabase
       .from("upload_requests")
-      .select("render_job_id, status, youtube_url, error")
+      .select("render_job_id, status, youtube_url, error, instagram, instagram_status, instagram_url, instagram_error")
       .in("render_job_id", c),
     "upload_requests.render_job_id");
   const uploadMap = new Map<string, Record<string, unknown>>(
@@ -534,6 +534,10 @@ async function joinRenderMeta(
       youtube_status: (up?.status as RenderJob["youtube_status"]) ?? null,
       youtube_url: (up?.youtube_url as string | null) ?? null,
       youtube_error: (up?.error as string | null) ?? null,
+      instagram_requested: up?.instagram === true,
+      instagram_status: (up?.instagram_status as RenderJob["instagram_status"]) ?? null,
+      instagram_url: (up?.instagram_url as string | null) ?? null,
+      instagram_error: (up?.instagram_error as string | null) ?? null,
     };
   });
 }

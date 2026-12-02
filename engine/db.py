@@ -760,7 +760,7 @@ def claim_upload_requests(limit: int = 3) -> list[dict[str, Any]]:
     """
     from datetime import datetime, timezone
     resp = client().table("upload_requests").select(
-        "id, render_job_id, paper_id, lang, privacy_status"
+        "id, render_job_id, paper_id, lang, privacy_status, instagram"
     ).eq("status", "queued").order("requested_at").limit(limit).execute()
     claimed: list[dict[str, Any]] = []
     for r in resp.data or []:
@@ -778,13 +778,15 @@ def update_upload_request(
     youtube_video_id: str | None = None, youtube_url: str | None = None,
     error: str | None = None, finished: bool = False,
     source_factory: str | None = None, channel_id: str | None = None,
+    instagram: dict[str, Any] | None = None,
 ) -> None:
     """업로드 요청 행 갱신. 출처(0032)는 값이 주어질 때만 기록한다.
+    instagram: 인스타 결과 칸(0092) — {"instagram_status", "instagram_media_id", "instagram_url", "instagram_error"} 중 일부.
 
     논문 라인은 content_type 이 없다(리포트 소재 분류라 NULL 로 둔다 — 명세서 §3-2).
     """
     from datetime import datetime, timezone
-    patch: dict[str, Any] = {}
+    patch: dict[str, Any] = dict(instagram or {})
     for col, val in (("source_factory", source_factory), ("channel_id", channel_id)):
         if val is not None:
             patch[col] = val

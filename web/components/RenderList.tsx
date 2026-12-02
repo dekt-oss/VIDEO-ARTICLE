@@ -105,7 +105,11 @@ export default function RenderList({ jobs }: { jobs: RenderJob[] }) {
   const toast = useToast();
   const [busy, setBusy] = useState<string | null>(null);
   // ASYNC-01: 진행 중 잡이 있을 때만 자동 갱신(전부 끝나면 폴링 중단).
-  const activeCount = jobs.filter((j) => j.status !== "done" && j.status !== "failed").length;
+  // 렌더 진행 중 + 업로드 진행 중(유튜브 대기·처리, 인스타 결과 대기)도 자동 갱신한다.
+  const activeCount = jobs.filter((j) =>
+    (j.status !== "done" && j.status !== "failed")
+    || j.youtube_status === "queued" || j.youtube_status === "processing"
+    || (j.instagram_requested && j.youtube_status === "done" && !j.instagram_status)).length;
   const { polling, lastCheckedAt } = useJobPolling(activeCount);
   // RENDER-02: 날짜순 목록이 아니라 조치 필요 → 진행 중 → 완료 → 보관 탭. 기본은 조치 필요.
   const [tab, setTab] = useState<RenderTab>("action");
@@ -115,6 +119,7 @@ export default function RenderList({ jobs }: { jobs: RenderJob[] }) {
   const [trashTarget, setTrashTarget] = useState<RenderJob | null>(null);
   // degraded 승인은 되돌리기 어렵다(발행이 열린다) — 집 관례대로 ConfirmModal 을 거친다.
   const [approveTarget, setApproveTarget] = useState<RenderJob | null>(null);
+  const [bothTarget, setBothTarget] = useState<RenderJob | null>(null);
   // 언어 버전 재생성 확인(같은 언어 완료 잡이 이미 있을 때). window.confirm 대체.
   const [forceTarget, setForceTarget] = useState<
     { jobId: string; lang: "ko" | "en"; message: string | null } | null
@@ -219,17 +224,20 @@ export default function RenderList({ jobs }: { jobs: RenderJob[] }) {
   }
 
   // 유튜브 업로드 — /api/youtube-upload. 언어별 채널(잡의 lang)로 큐 적재 + 워커 트리거.
-  async function uploadYoutube(jobId: string) {
+  // both=true: 유튜브 쇼츠(공개) + 인스타 릴스(하루지식하나)를 한 요청으로(0092). 인스타는 API 로 지울 수 없어 확인 창을 거친다.
+  async function uploadYoutube(jobId: string, both = false) {
     setBusy(jobId);
     const res = await fetch("/api/youtube-upload", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ job_id: jobId }),
+      body: JSON.stringify(both ? { job_id: jobId, privacy_status: "public", instagram: true } : { job_id: jobId }),
     });
     setBusy(null);
     const e = await res.json().catch(() => null);
     if (res.ok) {
-      toast.show("유튜브 업로드 큐에 적재했습니다(비공개). 상태는 자동으로 갱신됩니다.", "ok");
+      toast.show(both
+        ? "유튜브(공개)·인스타 업로드 큐에 적재했습니다. 상태는 자동으로 갱신됩니다."
+        : "유튜브 업로드 큐에 적재했습니다(비공개). 상태는 자동으로 갱신됩니다.", "ok");
       router.refresh(); // 전체 reload 금지 — 펼친 그룹·스크롤 위치를 잃지 않는다
     } else {
       toast.show(apiErrorText(e, res.status, "유튜브 업로드를 요청"), "err");
@@ -471,13 +479,25 @@ export default function RenderList({ jobs }: { jobs: RenderJob[] }) {
                     <div className="muted" style={{ marginTop: 6, fontSize: 12 }}>
                       {j.youtube_status === "done" && j.youtube_url ? (
                         <>
-                          ▶️ 유튜브 업로드됨(비공개) —{" "}
+                          ▶️ 유튜브 업로드됨 —{" "}
                           <a href={j.youtube_url} target="_blank" rel="noreferrer">{j.youtube_url}</a>
                         </>
                       ) : j.youtube_status === "error" ? (
 <ErrorDisclosure log={j.youtube_error} title="유튜브 업로드 실패" />
                       ) : (
                         <>⏳ 유튜브 업로드 {j.youtube_status === "processing" ? "진행 중" : "대기"}… (자동 확인 중)</>
+                      )}
+                    </div>
+                  )}
+
+                  {done && j.instagram_requested && j.youtube_status === "done" && (
+                    <div className="muted" style={{ marginTop: 4, fontSize: 12 }}>
+                      {j.instagram_status === "done" ? (
+                        <>📷 인스타 게시됨{j.instagram_url ? <> — <a href={j.instagram_url} target="_blank" rel="noreferrer">{j.instagram_url}</a></> : null}</>
+                      ) : j.instagram_status ? (
+                        <ErrorDisclosure log={j.instagram_error} title={j.instagram_status === "unknown" ? "인스타 게시 결과 모름 — 계정에서 확인" : "인스타 게시 실패"} />
+                      ) : (
+                        <>⏳ 인스타 게시 중… (자동 확인 중)</>
                       )}
                     </div>
                   )}
@@ -502,10 +522,20 @@ export default function RenderList({ jobs }: { jobs: RenderJob[] }) {
                       <button
                         className="btn pick"
                         disabled={busy === j.id || !j.output_url || isLangPaused(j.lang ?? "ko")}
-                        onClick={() => uploadYoutube(j.id)}
+                        onClick={() => uploadYoutube(j.id, primary.key === "retry_upload" && !!j.instagram_requested)}
                         title={isLangPaused(j.lang ?? "ko") ? LANG_PAUSED_MESSAGE : `${primary.why} (${(j.lang ?? "ko") === "en" ? "EN" : "KO"} 채널)`}
                       >
                         {primary.label}
+                      </button>
+                    )}
+                    {primary.key === "upload" && (j.lang ?? "ko") === "ko" && (
+                      <button
+                        className="btn"
+                        disabled={busy === j.id || !j.output_url}
+                        onClick={() => setBothTarget(j)}
+                        title="유튜브 쇼츠(하루지식하나)와 인스타 릴스(haru.jisik)에 바로 공개로 올립니다"
+                      >
+                        ▶️📷 유튜브·인스타 공개 업로드
                       </button>
                     )}
                     {primary.key === "review_video" && (
@@ -565,6 +595,24 @@ export default function RenderList({ jobs }: { jobs: RenderJob[] }) {
         </div>
       ))}
 
+      <ConfirmModal
+        open={!!bothTarget}
+        title="유튜브·인스타에 공개로 올리기"
+        message={
+          "유튜브 쇼츠(하루지식하나)와 인스타 릴스(haru.jisik)에 바로 공개로 올라갑니다. " +
+          "인스타 게시물은 프로그램으로 지울 수 없어, 내리려면 인스타 앱에서 직접 지워야 합니다."
+        }
+        confirmLabel="공개로 올리기"
+        busy={!!bothTarget && busy === bothTarget.id}
+        onCancel={() => setBothTarget(null)}
+        onConfirm={() => {
+          if (bothTarget) {
+            const id = bothTarget.id;
+            setBothTarget(null);
+            void uploadYoutube(id, true);
+          }
+        }}
+      />
       <ConfirmModal
         open={!!approveTarget}
         title="결함이 있는 영상을 승인"
