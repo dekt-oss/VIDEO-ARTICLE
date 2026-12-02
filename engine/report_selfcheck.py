@@ -144,8 +144,9 @@ def check(fact_sheet: dict[str, Any], scenes: list[dict[str, Any]]) -> dict[str,
         model=config.MODEL_REPORT_SELFCHECK,
         system=SELFCHECK_SYSTEM,
         user=selfcheck_user_prompt(fact_sheet, scenes),
-        # 한국어 축(awkward_spans 는 원문 구절을 그대로 옮긴다)이 붙어 3072 → 4096.
-        max_tokens=4096,
+        # ★ 2026-12-02: 4096 하드코딩을 config 로(논문 selfcheck 와 같은 값). Haiku 5.5 전환 뒤 리포트 초안이
+        #   "max_tokens(4096)에서 잘렸다"로 전부 실패했다. 상한은 쓴 만큼만 과금된다.
+        max_tokens=config.LLM_SELFCHECK_MAX_TOKENS,
     )
     # 역할은 **호출측이 넘긴 씬**에서 읽는다 — LLM 이 역할을 되돌려주길 기대하지 않는다.
     roles = {int(s.get("scene") or 0): str(s.get("scene_role") or "")
