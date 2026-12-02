@@ -230,14 +230,25 @@ def _colors_valid(episode):
     return all(_text(word) and isinstance(color, str) and HEX.fullmatch(color) for word, color in pairs)
 
 
+EDGE_VOICE = {"provider": "edge", "voice": config.JJERI_VOICE, "rate": config.JJERI_RATE, "atempo": config.JJERI_ATEMPO}
+
+
+def voice_spec() -> dict[str, Any]:
+    """지금 째리 음성 규격. 술째리고는 제미나이 Alnilam(2026-11-28 운영자 지정)이 기본, DRINKS_TTS=edge 면 옛 Edge."""
+    if config.DRINKS_TTS_PROVIDER == "gemini":
+        p = config.GEMINI_TTS_PRESETS["drinks"]
+        return {"provider": "gemini", "model": p["model"], "voice": p["voice"], "speed": p["speed"]}
+    return dict(EDGE_VOICE)
+
+
 def validate_episode(episode: dict[str, Any], *, replay: bool = False) -> list[str]:
     if not isinstance(episode, dict):
         return ["format_invalid"]
     errors = []
     if episode.get("format") != "jjeri_class" or type(episode.get("version")) is not int or episode["version"] != 1:
         errors.append("format_invalid")
-    voice = {"provider": "edge", "voice": config.JJERI_VOICE, "rate": config.JJERI_RATE, "atempo": config.JJERI_ATEMPO}
-    if episode.get("voice") != voice:
+    # 지금 규격 또는 옛 Edge 규격(제미나이 전환 전에 만든 지시서)이면 통과 — 실제 합성은 지금 스위치를 따른다.
+    if episode.get("voice") not in (voice_spec(), EDGE_VOICE):
         errors.append("voice_invalid")
     if not _colors_valid(episode) or not all(_text(episode.get(key)) for key in ("series", "episode", "topic", "caption_draft")):
         errors.append("metadata_invalid")

@@ -86,10 +86,50 @@ def test_edge_empty_output_retries_twice_without_silent_fallback(tmp_path, monke
             Path(path).write_bytes(b"")
 
     monkeypatch.setattr(edge_tts, "Communicate", Silence)
+    monkeypatch.setattr("engine.config.DRINKS_TTS_PROVIDER", "edge")   # 옛 Edge 경로(DRINKS_TTS=edge 로 되돌렸을 때)
     with pytest.raises(RuntimeError, match="TTS failed after retries"):
         _synthesize("같은 자막", tmp_path / "b00.mp3")
     assert calls == [("같은 자막", "ko-KR-HyunsuMultilingualNeural", "+10%")] * 3
     assert not list(tmp_path.iterdir())
+
+
+def test_gemini_voice_uses_drinks_preset_and_does_not_retry_auth(tmp_path, monkeypatch):
+    # 2026-12-02: 술째리고는 제미나이 Alnilam 묶음. 결제·인증 오류는 다시 부르지 않는다(돈·시간 낭비).
+    from engine.motion.jjeri_class import build
+    from engine.providers import gemini_tts
+
+    monkeypatch.setattr("engine.config.DRINKS_TTS_PROVIDER", "gemini")
+    seen = []
+
+    def ok(text, out, voice=None, speed=None, preset="drinks"):
+        seen.append(preset)
+        Path(out).write_bytes(b"x")
+        return 1.0
+    monkeypatch.setattr(gemini_tts, "synthesize", ok)
+    monkeypatch.setattr(build, "voice_span", lambda p: (1.0, 0.0, 1.0))
+    assert build._synthesize("가·나", tmp_path / "a.mp3") == (1.0, 0.0, 1.0)
+    assert seen == ["drinks"]
+
+    calls = []
+
+    def denied(*a, **k):
+        calls.append(1)
+        raise gemini_tts.GeminiTTSAuthError("gemini TTS 402")
+    monkeypatch.setattr(gemini_tts, "synthesize", denied)
+    with pytest.raises(gemini_tts.GeminiTTSAuthError):
+        build._synthesize("가", tmp_path / "b.mp3")
+    assert calls == [1]
+
+
+def test_voice_spec_accepts_current_and_legacy_edge(monkeypatch):
+    from engine.motion.jjeri_class import schema
+
+    monkeypatch.setattr("engine.config.DRINKS_TTS_PROVIDER", "gemini")
+    cur = schema.voice_spec()
+    assert cur["provider"] == "gemini" and cur["voice"] == "Alnilam"
+    for v in (cur, schema.EDGE_VOICE):
+        assert "voice_invalid" not in schema.validate_episode({"format": "jjeri_class", "version": 1, "voice": v})
+    assert "voice_invalid" in schema.validate_episode({"format": "jjeri_class", "version": 1, "voice": {"provider": "x"}})
 
 
 def test_optional_jjeri_install_does_not_block_shared_workflow():

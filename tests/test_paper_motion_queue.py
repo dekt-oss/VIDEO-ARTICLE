@@ -234,6 +234,8 @@ def test_new_format_does_not_reach_existing_consumers():
             assert ".storage" not in text
     for rel in ("engine/paper_motion/worker.py", "engine/paper_motion/rpc.py"):
         text = (ROOT / rel).read_text(encoding="utf-8")
+        # 예외 하나: 논문 단독 내레이션 제미나이 음성(2026-12-02 운영자 결정, 기본은 Edge 스위치). 그림·영상 공급자는 계속 금지.
+        text = text.replace("from ..providers import gemini_tts", "")
         for banned in ("render_jobs", "directive_requests", "upload_requests", "youtube", "call_json",
                        "image_batch", "providers"):
             assert banned not in text, (rel, banned)

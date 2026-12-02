@@ -2029,7 +2029,9 @@ ELEVENLABS_FREE_CHARS_PER_MONTH: int = 10_000
 # 가격(2026-11-28 ai.google.dev 가격표 요약): 입력 $0.50 · 출력(음성) $10 /100만 토큰 — 사케 1편(10문장) 약 $0.012.
 GEMINI_TTS_MODEL: str = os.getenv("GEMINI_TTS_MODEL", "gemini-2.5-flash-preview-tts")
 GEMINI_TTS_VOICE: str = os.getenv("GEMINI_TTS_VOICE", "Alnilam")   # 소유자 지정 2026-11-28
-GEMINI_TTS_STYLE: str = "Read this Korean line in a steady, friendly narrator voice, same pitch and energy throughout: "
+# 말투 지시 — 술째리고 시바스 EP.01(2026-12-01, 운영자: "문장마다 말투가 달라 다른 사람 같다")에서 다듬은 마지막 판.
+GEMINI_TTS_STYLE: str = ("Read this Korean line as the same friendly Korean YouTube Shorts narrator, lively and conversational with "
+                         "natural emphasis, but keep exactly the same voice, pitch range and energy as every other line: ")
 GEMINI_TTS_SPEED: float = _get_float("GEMINI_TTS_SPEED", 1.40)    # atempo. 사케 1편에서 소유자 승인 템포에 맞춘 실측값
 GEMINI_TTS_QC_LIMIT: float = 0.3      # voice_qc 점수(튄 최장 초 + 높이 벗어남). 1편 실측 정상 0.05~0.30, 튐 0.58
 GEMINI_TTS_MAX_TRIES: int = 3
@@ -2043,6 +2045,25 @@ VOICE_QC_F0_MIN_HZ: int = 70
 VOICE_QC_F0_MAX_HZ: int = 450
 VOICE_QC_VOICED_CORR: float = 0.3     # 자기상관 봉우리가 이보다 낮으면 무성음
 VOICE_QC_HIGH_RATIO: float = 1.5      # 기준 높이의 1.5배를 넘으면 '튐'
+# ── 라인별 제미나이 음성 묶음(2026-12-02 운영자: "각각 마지막으로 쓴 구글 제미나이 TTS 로", 계획서 docs/plans/2026-12-02-engine-refresh-tts-hf.md)
+#   style 이 빈 묶음은 말투 지시를 붙이지 않는다 — 3.8 TTS 는 지시문을 소리로 읽는다(하루 쇼츠 틀 실측).
+#   qc=True 면 voice_qc 로 피치 튐을 재고 최대 MAX_TRIES 번 다시 받는다(술째리고 Alnilam 실측으로 맞춘 문턱이라 술 묶음에만).
+_HARU_TTS_MODEL = "gemini-3.8-flash-tts"   # 하루지식하나 논문 쇼츠 2026-12-02 에 쓴 모델
+GEMINI_TTS_PRESETS: dict[str, dict] = {
+    # 술째리고 전부 — 11-28 운영자 지정 Alnilam·1.40, 말투는 12-01 시바스 판
+    "drinks": {"model": GEMINI_TTS_MODEL, "voice": GEMINI_TTS_VOICE, "speed": GEMINI_TTS_SPEED,
+               "style": GEMINI_TTS_STYLE, "qc": True},
+    # 하루지식하나 대화형 — 하나 박사(발랄한 여성) · 상대역 궁금이/주린이(남성)
+    "haru_host": {"model": _HARU_TTS_MODEL, "voice": "Laomedeia", "speed": 1.25, "style": "", "qc": False},
+    "haru_guest": {"model": _HARU_TTS_MODEL, "voice": "Puck", "speed": 1.25, "style": "", "qc": False},
+    # 리포트 모션(내레이터 1명) — 운영자: 하루 기준으로 통일 → 하나 박사 목소리
+    "report_solo": {"model": _HARU_TTS_MODEL, "voice": "Laomedeia", "speed": 1.25, "style": "", "qc": False},
+    # 논문 단독 내레이션(2.5D 등) — 운영자: "단독이면 남자 목소리" → 하루에서 마지막으로 쓴 남자 목소리
+    "paper_solo": {"model": _HARU_TTS_MODEL, "voice": "Puck", "speed": 1.25, "style": "", "qc": False},
+}
+# 라인별 공급자 스위치. 새 묶음(리포트·논문)은 운영자가 듣고 통과시킨 뒤 기본을 gemini 로 바꾼다(Codex 계획 리뷰 1번).
+MOTION_TTS_PROVIDER: str = os.getenv("MOTION_TTS_PROVIDER", "edge")          # 리포트 모션
+PAPER_MOTION_TTS_PROVIDER: str = os.getenv("PAPER_MOTION_TTS_PROVIDER", "edge")   # 논문 2.5D
 # 주류 공장 TTS(영상 렌더·사진클레이 공통). 소유자 지시 2026-11-28 로 gemini 가 기본, edge 로 되돌리려면 DRINKS_TTS=edge.
 DRINKS_TTS_PROVIDER: str = os.getenv("DRINKS_TTS", "gemini")
 # 나레이션 발음 교정(TTS 입력 치환). Edge TTS 가 영문 약어를 이상하게 읽는 것 방지.

@@ -1,0 +1,126 @@
+"""라인별 제미나이 음성 묶음(2026-12-02 운영자 결정) — 네트워크 없이 호출 가로채기로 본다.
+
+표: docs/plans/2026-12-02-engine-refresh-tts-hf.md 목표 1.
+"""
+
+from pathlib import Path
+
+import pytest
+
+from engine import config
+from engine.providers import gemini_tts
+
+HARU = "gemini-3.8-flash-tts"
+
+
+def test_presets_match_owner_table():
+    P = config.GEMINI_TTS_PRESETS
+    assert (P["drinks"]["model"], P["drinks"]["voice"], P["drinks"]["speed"], P["drinks"]["qc"]) == (
+        "gemini-2.5-flash-preview-tts", "Alnilam", 1.40, True)
+    assert P["drinks"]["style"]                              # 술째리고는 같은 말투 지시를 붙인다
+    for k, voice in (("haru_host", "Laomedeia"), ("haru_guest", "Puck"),
+                     ("report_solo", "Laomedeia"),            # 리포트 = 하루 기준(하나 박사)
+                     ("paper_solo", "Puck")):                 # 논문 단독 = 남자 목소리
+        assert (P[k]["model"], P[k]["voice"], P[k]["speed"], P[k]["style"], P[k]["qc"]) == (HARU, voice, 1.25, "", False), k
+
+
+def test_new_lines_stay_edge_until_listening_check():
+    # Codex 계획 리뷰 1번: 운영자가 듣고 통과시키기 전에는 리포트·논문 기본이 Edge
+    assert config.MOTION_TTS_PROVIDER == "edge" and config.PAPER_MOTION_TTS_PROVIDER == "edge"
+
+
+def _fake_call(seen):
+    def call(text, voice, model=None, style=None):
+        seen.append((text, voice, model, style))
+        return b"\x00\x00" * 2400
+    return call
+
+
+def test_synthesize_sends_preset_model_voice_and_style(tmp_path, monkeypatch):
+    seen = []
+    monkeypatch.setattr(gemini_tts, "_call", _fake_call(seen))
+    monkeypatch.setattr(gemini_tts, "_pcm_to_wav", lambda pcm, p: Path(p).write_bytes(b"RIFF"))
+    ran = []
+    monkeypatch.setattr(gemini_tts.subprocess, "run", lambda argv, **k: ran.append(argv) or type("R", (), {"stdout": "1.0"})())
+    gemini_tts.synthesize("안녕", str(tmp_path / "a.wav"), preset="paper_solo")
+    assert seen == [("안녕", "Puck", HARU, "")]               # 3.8 은 말투 지시 없이, 검사 없이 한 번
+    assert any("atempo=1.2500" in " ".join(a) for a in ran)
+
+
+def test_auth_errors_are_typed(monkeypatch):
+    import io
+    import urllib.error
+
+    def boom(*a, **k):
+        raise urllib.error.HTTPError("u", 402, "Payment Required", {}, io.BytesIO(b'{"error":"key AQ.secretsecret"}'))
+    monkeypatch.setattr(gemini_tts, "_key", lambda: "k")
+    monkeypatch.setattr(gemini_tts.urllib.request, "urlopen", boom)
+    with pytest.raises(gemini_tts.GeminiTTSAuthError) as e:
+        gemini_tts._call("x", "Puck", HARU, "")
+    assert "secretsecret" not in str(e.value)               # 키는 오류 문구에서 지운다
+
+
+def test_motion_tts_routes_by_provider(tmp_path, monkeypatch):
+    from engine.motion import build
+
+    got = []
+    monkeypatch.setattr(build, "_tts_gemini", lambda text, out, preset: got.append(preset) or 1.0)
+    assert build._tts("가", str(tmp_path / "a.mp3"), provider="gemini") == 1.0
+    assert got == ["report_solo"]                            # 리포트 기본 묶음 = 하나 박사
+
+
+def test_paper_worker_uses_paper_solo_and_records_actual_voice(tmp_path, monkeypatch):
+    from engine.paper_motion import worker
+
+    calls = []
+    monkeypatch.setattr("engine.motion.build._tts", lambda text, out, provider=None, preset="report_solo": calls.append((provider, preset)) or 1.0)
+    monkeypatch.setattr(config, "PAPER_MOTION_TTS_PROVIDER", "gemini")
+    worker._default_tts("가", str(tmp_path / "a.mp3"))
+    assert calls == [("gemini", "paper_solo")]
+
+    def tts(text, out):
+        Path(out).write_bytes(b"x")
+        return 1.0
+    monkeypatch.setattr(worker.subprocess, "run", lambda argv, **k: (Path(argv[-1]).write_bytes(b"w"),
+                                                                     type("R", (), {"returncode": 0, "stderr": ""})())[1])
+    monkeypatch.setattr(worker, "mean_volume_db", lambda p: -20.0)
+    rec = worker.make_voices({"scenes": [{"id": "A1", "voice": "대사"}]}, tmp_path / "v", tts)
+    assert (rec[0]["engine"], rec[0]["voice"], rec[0]["speed"], rec[0]["model"]) == ("gemini-tts", "Puck", 1.25, HARU)
+
+
+def test_paper_worker_auth_error_is_not_retryable(tmp_path, monkeypatch):
+    from engine.paper_motion import worker
+
+    def denied(text, out):
+        raise gemini_tts.GeminiTTSAuthError("gemini TTS 402")
+    with pytest.raises(worker.JobFailure) as e:
+        worker.make_voices({"scenes": [{"id": "A1", "voice": "대사"}]}, tmp_path / "v", denied)
+    assert e.value.retryable is False
+
+
+def test_report_motion_render_hides_secrets_from_npx(tmp_path, monkeypatch):
+    # 리포트 워커 환경의 서비스 키·DB 주소가 외부 패키지(npx hyperframes)로 넘어가지 않는다(공용 차단 목록).
+    from engine.motion import build
+
+    monkeypatch.setenv("SUPABASE_SERVICE_KEY", "svc")
+    monkeypatch.setenv("DATABASE_URL", "postgres://x")
+    monkeypatch.setattr(build, "build_project", lambda d, proj, meta: proj.mkdir(parents=True) or {})
+    seen = {}
+
+    def run(argv, **kw):
+        if "render" in argv:
+            seen["env"] = kw.get("env")
+        return type("P", (), {"returncode": 1, "stderr": "x", "stdout": ""})()
+    monkeypatch.setattr(build, "_run", run)
+    with pytest.raises(RuntimeError):
+        build.render({}, str(tmp_path), {})
+    assert seen["env"] is not None
+    assert "SUPABASE_SERVICE_KEY" not in seen["env"] and "DATABASE_URL" not in seen["env"]
+
+
+def test_report_motion_uses_local_gsap_copy():
+    import hashlib
+    from engine.motion import build
+
+    assert not build.GSAP.startswith("http")
+    assert hashlib.sha256(build.GSAP_SRC.read_bytes()).hexdigest().startswith("92bb9a96476f983d")

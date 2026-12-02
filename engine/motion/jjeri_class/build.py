@@ -52,6 +52,8 @@ def voice_span(path):
 
 
 def _synthesize(text, path):
+    if config.DRINKS_TTS_PROVIDER == "gemini":
+        return _synthesize_gemini(text, path)
     import edge_tts
 
     raw = path.with_suffix(".raw.mp3")
@@ -71,6 +73,22 @@ def _synthesize(text, path):
     run("ffmpeg", "-y", "-v", "error", "-i", str(raw), "-af",
         f"atempo={config.JJERI_ATEMPO}", "-b:a", config.JJERI_VOICE_MP3_BITRATE, str(path))
     raw.unlink()
+    return voice_span(path)
+
+
+def _synthesize_gemini(text, path):
+    """술째리고 제미나이 묶음(Alnilam·1.40·같은 말투·피치 검사). 인증·결제 오류는 다시 부르지 않는다."""
+    from engine.providers import gemini_tts
+
+    for attempt in range(config.JJERI_TTS_RETRIES + 1):
+        try:
+            gemini_tts.synthesize(spoken(text), str(path), preset="drinks")
+            break
+        except gemini_tts.GeminiTTSAuthError:
+            raise
+        except Exception as exc:
+            if attempt == config.JJERI_TTS_RETRIES:
+                raise RuntimeError("Jjeri TTS failed after retries") from exc
     return voice_span(path)
 
 
