@@ -112,8 +112,8 @@ def make_tts(sid):
                         else:
                             asyncio.run(_tts(p.strip(" ,"), VOICE[spk], raw))
                         break
-                    except Exception:
-                        if k == 5:
+                    except Exception as exc:
+                        if k == 5 or type(exc).__name__ == "GeminiTTSAuthError":   # 키·결제 오류는 다시 불러도 소용없다
                             raise
                         time.sleep(2 + 2 * k)
                 seg = d / f"_{i}_{j}.wav"

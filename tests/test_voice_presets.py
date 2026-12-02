@@ -124,3 +124,21 @@ def test_report_motion_uses_local_gsap_copy():
 
     assert not build.GSAP.startswith("http")
     assert hashlib.sha256(build.GSAP_SRC.read_bytes()).hexdigest().startswith("92bb9a96476f983d")
+
+
+def test_report_motion_job_records_actual_voice_cost(monkeypatch):
+    # 리포트 모션을 제미나이로 켜면 음성 비용이 0 이 아니라 실제 값으로 남는다(Codex P2)
+    from engine import report_render
+
+    def fake_render(directive, work, meta, lang="ko"):
+        gemini_tts.SPENT["usd"] += 0.0123
+        return {"mp4": "x.mp4", "cut_map": [], "warnings": []}
+    monkeypatch.setattr("engine.motion.build.render", fake_render)
+    monkeypatch.setattr(report_render, "motion_meta", lambda d: {})
+    monkeypatch.setattr(report_render.render_qa, "run_qa", lambda p: {"passed": True, "hard_fail": [], "warnings": []})
+    costs = []
+    monkeypatch.setattr(report_render.report_db, "update_report_render_job", lambda jid, **kw: costs.append(kw.get("cost_estimate")))
+    monkeypatch.setattr(report_render.report_db, "upload_render", lambda p, k: "https://x/y.mp4")
+    monkeypatch.setattr(report_render.report_db, "update_report_directive_status", lambda *a, **k: None)
+    report_render._process_motion_job("j", "d", {}, "ko")
+    assert costs[0] == 0.0 and costs[-1] == 0.0123

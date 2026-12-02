@@ -127,8 +127,10 @@ def test_voice_spec_accepts_current_and_legacy_edge(monkeypatch):
     monkeypatch.setattr("engine.config.DRINKS_TTS_PROVIDER", "gemini")
     cur = schema.voice_spec()
     assert cur["provider"] == "gemini" and cur["voice"] == "Alnilam"
-    for v in (cur, schema.EDGE_VOICE):
-        assert "voice_invalid" not in schema.validate_episode({"format": "jjeri_class", "version": 1, "voice": v})
+    for switch in ("gemini", "edge"):   # 스위치를 Edge 로 되돌려도 제미나이로 만든 승인 지시서가 막히지 않는다(Codex P1)
+        monkeypatch.setattr("engine.config.DRINKS_TTS_PROVIDER", switch)
+        for v in (cur, schema.EDGE_VOICE):
+            assert "voice_invalid" not in schema.validate_episode({"format": "jjeri_class", "version": 1, "voice": v}), (switch, v)
     assert "voice_invalid" in schema.validate_episode({"format": "jjeri_class", "version": 1, "voice": {"provider": "x"}})
 
 
