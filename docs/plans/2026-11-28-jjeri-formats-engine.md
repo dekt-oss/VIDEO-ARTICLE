@@ -30,7 +30,7 @@
 
 ### 로컬 구현과 검증 기록
 
-격리 경로는 C:/Users/임준혁/AppData/Local/Temp/jjeri-formats-main-6e5fe253이며 HEAD는 eaafa47이다. 공유 워크트리의 추적·미추적 후보를 읽어 격리본에만 합쳤다. config.py는 main의 owned_track·HyperFrames 설정과 기존 째리 설정을 함께 보존했다. 변경은 작업 중인 격리본에 있으며 번호 없는 기존 SQL 후보에 두 렌더 형식과 워커 능력 확인을 추가했다.
+격리 경로는 로컬 임시 폴더(jjeri-formats-main-6e5fe253)이며 HEAD는 eaafa47이다. 공유 워크트리의 추적·미추적 후보를 읽어 격리본에만 합쳤다. config.py는 main의 owned_track·HyperFrames 설정과 기존 째리 설정을 함께 보존했다. 변경은 작업 중인 격리본에 있으며 번호 없는 기존 SQL 후보에 두 렌더 형식과 워커 능력 확인을 추가했다.
 
 | 단계 | 구현과 로컬 증거 |
 |---|---|

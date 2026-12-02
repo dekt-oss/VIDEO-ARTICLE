@@ -1,17 +1,9 @@
 """Filter the environment for HyperFrames and its package/browser setup."""
 
-import os
 import subprocess
 import sys
 
-# Keep the main HyperFrames worker's credential markers and cover connection and registry credentials.
-_SECRET_MARKS = ("KEY", "TOKEN", "SECRET", "PASSWORD", "SUPABASE", "DATABASE_URL", "DSN", "AUTH")
-
-
-def hyperframes_env() -> dict[str, str]:
-    env = {name: value for name, value in os.environ.items()
-           if not any(mark in name.upper() for mark in _SECRET_MARKS)}
-    return {**env, "HYPERFRAMES_NO_TELEMETRY": "1"}
+from engine.hf_render import _env as hyperframes_env   # 차단 목록은 hf_render 한 곳(값 두 벌 방지)
 
 
 if __name__ == "__main__":

@@ -52,7 +52,7 @@ export function JjeriRenderOptions({ planId, availability, anatomy, anatomyRetry
       </label>
       {episode && (
         <>
-          <p>세로 모션그래픽 · 무료 Edge 음성 · 화면 가격 표시 없음</p>
+          <p>세로 모션그래픽 · 제미나이 음성(편당 1~2센트) · 화면 가격 표시 없음</p>
           <details>
             <summary>{episode.topic} · 장면 {episode.scenes.length}개 · 지시서 미리보기</summary>
             <ol>
