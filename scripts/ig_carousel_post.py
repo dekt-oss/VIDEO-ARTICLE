@@ -30,6 +30,7 @@ ACCOUNTS = {
 }
 ITEMS_MIN, ITEMS_MAX = 2, 10   # 인스타 캐러셀 장수 상한(캡션 한도는 config.DRINKS_CAPTION_LIMITS)
 WAIT_SEC = 600                                    # 영상 장 처리 대기 상한(장마다 아니라 전체)
+THROTTLE_SEC = 60                                 # 호출 한도(코드 4) 뒤 쉬는 시간
 POLL_SEC = 15                                     # 상태 조회 간격 — 5초는 8장 동시 대기에서 호출 한도(코드 4)에 걸렸다(2026-12-03)
 
 
@@ -59,11 +60,20 @@ def with_silent_audio(src: Path, dst: str) -> None:
                     "-movflags", "+faststart", dst], check=True)
 
 
-def wait_finished(ig: GraphInstagram, acc: dict, cids: list[str]) -> None:
+def wait_finished(ig, acc: dict, cids: list[str]) -> None:
+    """컨테이너가 전부 FINISHED 가 될 때까지 기다린다. 상태 조회는 읽기 전용이라 호출 한도(코드 4)에 걸리면
+    1분 쉬고 다시 묻는다 — 술째리고(인스타 로그인)에서 부모 컨테이너 조회가 두 번 코드 4 로 거부됐다(2026-12-03)."""
     deadline = time.time() + WAIT_SEC
     pending = list(cids)
     while pending:
-        st = {c: ig.container_status(acc, c) for c in pending}
+        try:
+            st = {c: ig.container_status(acc, c) for c in pending}
+        except PublishError as exc:
+            if exc.provider_code != "4" or time.time() > deadline:
+                raise
+            print(f"  상태 조회가 호출 한도에 걸림({exc.message}) — {THROTTLE_SEC}초 쉬고 다시 묻습니다")
+            time.sleep(THROTTLE_SEC)
+            continue
         bad = {c: s for c, s in st.items() if s not in ("IN_PROGRESS", "FINISHED")}
         if bad:
             raise RuntimeError(f"인스타가 장을 거부했습니다: {bad}")
