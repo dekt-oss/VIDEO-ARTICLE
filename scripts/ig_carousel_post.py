@@ -30,6 +30,7 @@ ACCOUNTS = {
 }
 ITEMS_MIN, ITEMS_MAX = 2, 10   # 인스타 캐러셀 장수 상한(캡션 한도는 config.DRINKS_CAPTION_LIMITS)
 WAIT_SEC = 600                                    # 영상 장 처리 대기 상한(장마다 아니라 전체)
+POLL_SEC = 15                                     # 상태 조회 간격 — 5초는 8장 동시 대기에서 호출 한도(코드 4)에 걸렸다(2026-12-03)
 
 
 def pick_items(folder: Path) -> list[Path]:
@@ -70,7 +71,7 @@ def wait_finished(ig: GraphInstagram, acc: dict, cids: list[str]) -> None:
         if pending and time.time() > deadline:
             raise TimeoutError(f"인스타 영상 처리가 {WAIT_SEC}초 안에 끝나지 않았습니다({len(pending)}장 남음)")
         if pending:
-            time.sleep(5)
+            time.sleep(POLL_SEC)
 
 
 def main() -> int:
