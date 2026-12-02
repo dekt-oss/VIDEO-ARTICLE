@@ -94,6 +94,9 @@ export default function ReportDirectiveClient({
 
   const locked = directive ? directive.status !== "draft" : false;
 
+  const motion = version === "motion";
+  const editLocked = locked || motion;
+
   function patchCut(i: number, patch: Partial<Cut>) {
     setCuts((prev) => prev.map((c, idx) => (idx === i ? { ...c, ...patch } : c)));
     setDirty(true);
@@ -116,7 +119,7 @@ export default function ReportDirectiveClient({
   }
 
   async function save(): Promise<boolean> {
-    if (!directive) return true;           // 저장할 것이 없다 — 통합 화면의 [변경사항 저장]이 실패로 읽지 않게
+    if (!directive || motion) return true;           // 저장할 것이 없다 — 통합 화면의 [변경사항 저장]이 실패로 읽지 않게
     setSaving(true);
     const res = await fetch("/api/report-directive-update", {
       method: "POST",
@@ -149,16 +152,18 @@ export default function ReportDirectiveClient({
   async function approve(force = false) {
     if (!directive) return;
     setSaving(true);
-    const up = await fetch("/api/report-directive-update", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ directive_id: directive.id, cuts }),
-    });
-    if (!up.ok) {
-      setSaving(false);
-      const e = await up.json().catch(() => null);
-      toast.show(`저장 실패로 승인 중단: ${e?.error ?? up.status}`, "err");
-      return;
+    if (!motion) {
+      const up = await fetch("/api/report-directive-update", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ directive_id: directive.id, cuts }),
+      });
+      if (!up.ok) {
+        setSaving(false);
+        const e = await up.json().catch(() => null);
+        toast.show(`저장 실패로 승인 중단: ${e?.error ?? up.status}`, "err");
+        return;
+      }
     }
     setDirty(false);
     const langs = renderLang === "both" ? ["ko", "en"] : [renderLang];
@@ -205,7 +210,7 @@ export default function ReportDirectiveClient({
         "ok"
       );
       router.refresh();
-    } else if (res.status === 409 && (e?.block_reasons ?? []).length > 0) {
+    } else if (res.status === 409 && e?.force_allowed !== false && (e?.block_reasons ?? []).length > 0) {
       // 게이트를 우회해 승인했던 지시서다. 여기서 막고 끝내면 되돌릴 길이 없으므로,
       // 승인 때와 같은 확인 모달을 띄워 사람이 다시 판단하게 한다.
       setShowForce(true);
@@ -343,7 +348,7 @@ export default function ReportDirectiveClient({
           const flagged = (c.source_facts?.length ?? 0) === 0;
           const prefixed = (c.effects ?? []).filter((e) => EFFECT_PREFIXES.some((p) => e.startsWith(p)));
           return (
-            <div className={`scene${flagged ? " flagged" : ""}${locked ? " locked" : ""}`} key={c.cut_no}>
+            <div className={`scene${flagged ? " flagged" : ""}${editLocked ? " locked" : ""}`} key={c.cut_no}>
               <div className="meta">
                 #{c.cut_no} · {c.board ? `${c.board} · ${c.beat_role ?? "—"}` : c.visual_type} ·
                 근거: {c.source_facts?.join(", ") || "⚠️ 없음"}
@@ -358,24 +363,24 @@ export default function ReportDirectiveClient({
 
               <label className="prompt-label">나레이션(KO)</label>
               <textarea
-                className="script" style={{ minHeight: 48 }} value={c.narration_ko} disabled={locked}
+                className="script" style={{ minHeight: 48 }} value={c.narration_ko} disabled={editLocked}
                 onChange={(e) => patchCut(i, { narration_ko: e.target.value })}
               />
               <label className="prompt-label">비주얼 프롬프트</label>
               <textarea
-                className="script" style={{ minHeight: 48 }} value={c.visual_prompt} disabled={locked}
+                className="script" style={{ minHeight: 48 }} value={c.visual_prompt} disabled={editLocked}
                 onChange={(e) => patchCut(i, { visual_prompt: e.target.value })}
               />
 
               <div style={{ display: "flex", gap: 12, flexWrap: "wrap", marginTop: 6 }}>
                 <span>
                   <label className="prompt-label">길이(초)</label>{" "}
-                  <input type="number" min={3} max={8} value={c.estimated_sec} disabled={locked}
+                  <input type="number" min={3} max={8} value={c.estimated_sec} disabled={editLocked}
                     onChange={(e) => patchCut(i, { estimated_sec: Number(e.target.value) })} style={{ width: 56 }} />
                 </span>
                 <span>
                   <label className="prompt-label">전환</label>{" "}
-                  <select value={c.transition} disabled={locked}
+                  <select value={c.transition} disabled={editLocked}
                     onChange={(e) => patchCut(i, { transition: e.target.value })}>
                     {TRANSITIONS.map((t) => <option key={t} value={t}>{t}</option>)}
                   </select>
@@ -387,17 +392,17 @@ export default function ReportDirectiveClient({
                 <div className="chips">
                   {FIXED_EFFECTS.map((eff) => (
                     <button key={eff} type="button" className="chip"
-                      data-on={(c.effects ?? []).includes(eff)} disabled={locked}
+                      data-on={(c.effects ?? []).includes(eff)} disabled={editLocked}
                       onClick={() => toggleEffect(i, eff)}>{eff}</button>
                   ))}
                   {prefixed.map((tok) => (
                     <span key={tok} className="chip" data-on="true">
-                      {tok}{!locked && <button type="button" className="x" onClick={() => removeEffect(i, tok)}
+                      {tok}{!editLocked && <button type="button" className="x" onClick={() => removeEffect(i, tok)}
                           aria-label={`${tok} 제거`}>✕</button>}
                     </span>
                   ))}
                 </div>
-                {!locked && (
+                {!editLocked && (
                   <div style={{ display: "flex", gap: 6, marginTop: 6, flexWrap: "wrap" }}>
                     <select value={prefixSel[i] ?? EFFECT_PREFIXES[0]}
                       onChange={(e) => setPrefixSel((p) => ({ ...p, [i]: e.target.value }))}>
@@ -415,7 +420,7 @@ export default function ReportDirectiveClient({
               {c.bgm_cue && <div className="muted">BGM 큐: {c.bgm_cue}</div>}
               {c.render_notes && <div className="muted">렌더 노트: {c.render_notes}</div>}
               {flagged && <div className="unsupported">⚠️ 근거 없음 — 이 컷은 Fact Sheet 대조 필요</div>}
-              {locked && <div className="lock-note">🔒 승인 후 편집 잠금 — 수정하려면 재생성하세요</div>}
+              {editLocked && <div className="lock-note">{motion ? "모션 검사본 편집 잠금" : "승인 후 편집 잠금"} — 수정하려면 재생성하세요</div>}
             </div>
           );
         })}
@@ -425,7 +430,7 @@ export default function ReportDirectiveClient({
       <div className="action-bar">
         <span className="spacer" />
         <button className="btn" onClick={() => setShowRegen(true)} disabled={gen.busy || saving}>지시서 재생성</button>
-        {!locked && (
+        {!editLocked && (
           <button className="btn" onClick={save} disabled={saving || gen.busy}>
             {saving ? "저장 중…" : "편집 저장"}{dirty && <span className="dirty-dot" />}
           </button>

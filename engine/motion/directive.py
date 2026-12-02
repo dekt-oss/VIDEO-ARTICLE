@@ -12,7 +12,7 @@ from typing import Any
 from .. import config
 from ..llm import call_json
 from ..util import log
-from . import schema
+from . import qualitative, schema
 
 MOTION_SYSTEM = f"""너는 증권사 리포트를 1분 안팎 세로 쇼츠로 옮기는 모션그래픽 연출가다. 입력은 대본(script_md)과
 Fact Sheet 다. 한국어 영상만 만든다(영어 칸 불필요). 컷마다 아래 [템플릿] 중 하나를 고르고 칸(slots)만 채운 지시서를 JSON 으로만 출력한다.
@@ -34,11 +34,17 @@ Fact Sheet 다. 한국어 영상만 만든다(영어 칸 불필요). 컷마다 �
 - 같은 템플릿을 연달아 쓰지 마라. 숫자 비교가 없는 컷에 bar_compare 를 쓰지 마라.
 
 [템플릿] (cue 개수 · slots)
-- hook_number (2: 숫자 등장, 도장): {{"chip","number","unit","stamp_title","stamp_sub"}}  큰 숫자 + 도장
-- bar_compare (2: 막대, 배지): {{"title","subtitle","items":[{{"label","value"}}…2~4],"highlight":<강조 index>,"badge"}}
-    **모든 막대에 같은 단위의 value 가 있어야 한다**(그 숫자로 높이를 잰다). 값이 없는 비교는 card_stack·vs_split 을 써라
+- hook_number (2: 숫자 등장, 도장): {{"label","fact_id"}}. 쪽수와 검증 인용이 있는 핵심 수치만 고른다. 여러 숫자가 인용에 있으면 해당 사실의 값·단위·부호가 어떤 대상의 것인지 확인한다.
+- bar_compare (1: 막대): {{"intent":"same_period|trend|actual_vs_estimate","items":[{{"label","fact_id"}}…2~4]}}
+    fact_id 를 컷 source_facts 에도 적는다. 값·지표·기간·추정 꼬리표는 코드가 근거에서 만든다.
+    label 은 대상을 가리키는 짧은 이름이다. 한 인용에 수치가 여럿이면 지표명 대신 북미·전세계처럼 대상을 밝힌다.
+    같은 쪽·청크에서 이어지는 인용의 공통 대상·기간·지표는 재사용할 수 있다.
+    기준값·컨센서스·조건부 수치와 본값을 혼동하거나 머리글 없는 표에서 값을 추측하지 마라.
+    연결이 모호하면 수치와 등락·달성 주장을 뺀 설명 카드로 바꿔라. 전망치에는 실적 표시를 쓰지 마라.
+    지표와 단위가 다르면 공유 축을 고르지 마라.
 - vs_split (2: 왼쪽, 오른쪽): {{"title","left":{{"label","value","sub"}},"right":{{…}}}}
-- icon_ratio (3: A, B, 배지): {{"icon":"person|car|coin","a":{{"label","sub","count","value"}},"b":{{…}},"badge"}}  count 는 1~{config.MOTION_MAX_ICONS}, 비율이 맞게
+    숫자 비교는 양쪽에 {{"label","fact_id"}} 를 준다. 코드가 조건을 붙인 독립 카드로 표시한다.
+- icon_ratio (3: A, B, 배지): {{"icon":"person|car|coin","a":{{"label","fact_id"}},"b":{{…}}}}. 두 검증 수치의 비교 조건이 같을 때만 고른다.
 - card_stack (카드 수+1): {{"title","items":["…"2~4],"note"}}
 - strike_vs_fact (2: 오해, 실제): {{"chip","wrong","right","wrong_label","right_label"}}
 - flow_chain (2: 사슬, 태그): {{"title","steps":["…"2~4],"tag"}}
@@ -55,19 +61,35 @@ Fact Sheet 다. 한국어 영상만 만든다(영어 칸 불필요). 컷마다 �
              "motion": {{"template": "<이름>", "cue_words": ["<낱말>"], "slots": {{…}}}}}}]}}"""
 
 
-def user_prompt(draft_row: dict[str, Any]) -> str:
-    fs = draft_row.get("fact_sheet") or {}
-    return "\n\n".join([
+def user_prompt(draft_row: dict[str, Any], candidates: list[dict] | None = None) -> str:
+    fs = {key: value for key, value in (draft_row.get("fact_sheet") or {}).items() if key != "visual_facts"}
+    parts = [
         f"대본(script_md):\n{draft_row.get('script_md') or ''}",
         f"Fact Sheet:\n{json.dumps(fs, ensure_ascii=False, separators=(',', ':'))}",
-    ])
+    ]
+    if candidates:
+        parts.append(f"검수된 시각화 후보:\n{json.dumps(candidates, ensure_ascii=False)}")
+    return "\n\n".join(parts)
 
 
-def generate(draft_row: dict[str, Any], report: dict[str, Any] | None = None) -> dict[str, Any]:
+def generate(draft_row: dict[str, Any], report: dict[str, Any] | None = None, *,
+             approved_visual_snapshot: qualitative.ApprovedVisualSnapshot | None = None) -> dict[str, Any]:
     """LLM 1회 → 정규화(숫자 검문·쪽수). 반환: 저장 모양 지시서."""
-    obj = call_json(model=config.MODEL_REPORT_DIRECTIVE, system=MOTION_SYSTEM,
-                    user=user_prompt(draft_row), max_tokens=config.LLM_DIRECTIVE_MAX_TOKENS)
-    d = schema.normalize_motion_directive(obj, draft_row.get("fact_sheet"),
-                                          str((report or {}).get("broker") or ""))
+    sheet, reasoning = draft_row.get("fact_sheet"), draft_row.get("financial_reasoning")
+    candidates = qualitative.reviewed_candidates(draft_row.get("report_id"), sheet, reasoning,
+                                                approved_visual_snapshot)
+    system = MOTION_SYSTEM
+    if candidates:
+        names = ", ".join(sorted({candidate["pattern"] for candidate in candidates}))
+        system += (f"\n[추가 템플릿] {names} (각 2). 제공된 검수 후보에서만 고른다. "
+                   'slots에는 {"fact_id"}만 쓰고 후보의 source_facts를 컷에도 넣는다. '
+                   "이름·순위·값·쪽수는 코드가 채운다.")
+    obj = call_json(model=config.MODEL_REPORT_DIRECTIVE, system=system,
+                    user=user_prompt(draft_row, candidates), max_tokens=config.LLM_DIRECTIVE_MAX_TOKENS)
+    report = report or {}
+    d = schema.normalize_motion_directive(obj, sheet, str(report.get("broker") or ""),
+                                          date_bound=report.get("collected_at"),
+                                          financial_reasoning=reasoning,
+                                          visual_candidates={c["fact_id"]: c["pattern"] for c in candidates})
     log.info("모션 지시서: 컷 %d · 경고 %s", len(d["cuts"]), ", ".join(d["header"]["mode_warnings"]) or "없음")
     return d

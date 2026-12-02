@@ -16,17 +16,25 @@ import os
 import re
 import shutil
 import subprocess
+import tempfile
 from pathlib import Path
 from typing import Any
 
-from .. import config, speech_text
+from .. import config, hf_render, speech_text
 from ..util import log
 from . import schema, templates
 
 ROOT = Path(__file__).resolve().parents[2]
 FONTS = ("Pretendard-Black.otf", "Pretendard-ExtraBold.otf", "Pretendard-Bold.otf")
 ASSET_DIR = ROOT / "assets" / "motion"
-GSAP = "https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"
+GSAP = "assets/gsap.min.js"
+# npx와 Chromium의 실행·캐시에 필요한 환경만 전달한다.
+_RENDER_ENV = frozenset({
+    "PATH", "PATHEXT", "SYSTEMROOT", "WINDIR", "COMSPEC", "TEMP", "TMP", "TMPDIR",
+    "HOME", "USERPROFILE", "APPDATA", "LOCALAPPDATA", "XDG_CACHE_HOME", "LANG", "LC_ALL",
+    "NPM_CONFIG_CACHE", "NPM_CONFIG_OFFLINE", "PUPPETEER_CACHE_DIR", "PUPPETEER_EXECUTABLE_PATH",
+    "HYPERFRAMES_NO_TELEMETRY",
+})
 
 # 효과음: 장면 전환 3종을 돌려 쓰고, 큐마다 템플릿별 소리.
 _CUT_SFX = ("whoosh-short", "whoosh", "whoosh-cinematic")
@@ -34,7 +42,9 @@ _CUE_SFX = {"hook_number": ("pop", "impact-bass-1"), "bar_compare": ("pop", "pop
             "vs_split": ("click-soft", "click-soft"), "icon_ratio": ("pop", "pop", "impact-bass-1"),
             "card_stack": ("click-soft",) * 5, "strike_vs_fact": ("click-soft", "impact-bass-2"),
             "flow_chain": ("click-soft", "pop"), "cycle3": ("click-soft",) * 3 + ("impact-bass-2", "pop"),
-            "scale_tilt": ("impact-bass-2",), "stamp_card": ("impact-bass-1", "pop"), "text_card": ("pop",)}
+            "scale_tilt": ("impact-bass-2",), "stamp_card": ("impact-bass-1", "pop"), "text_card": ("pop",),
+            "object_hook": ("pop", "click-soft"), "state_compare": ("click-soft", "click-soft"),
+            "ordinal_compare": ("pop", "click-soft")}
 _SFX_VOL = {"pop": 0.4, "click-soft": 0.45, "impact-bass-1": 0.45, "impact-bass-2": 0.4, "riser": 0.25,
             "whoosh": 0.3, "whoosh-short": 0.35, "whoosh-cinematic": 0.3}
 
@@ -208,6 +218,7 @@ def build_project(directive: dict, proj: Path, meta: dict) -> dict[str, Any]:
     for f in (ASSET_DIR / "sfx").glob("*.mp3"):
         shutil.copy(f, proj / "assets" / "sfx" / f.name)
     shutil.copy(ASSET_DIR / "bgm.m4a", proj / "assets" / "bgm.m4a")
+    shutil.copy(ROOT / "hf_templates" / "meme-beat" / "assets" / "lib" / "gsap.min.js", proj / GSAP)
     (proj / "hyperframes.json").write_text(json.dumps({"paths": {"blocks": "compositions", "assets": "assets"}}), encoding="utf-8")
     (proj / "meta.json").write_text(json.dumps({"id": "motion", "name": "motion"}), encoding="utf-8")
 
@@ -297,21 +308,29 @@ def build_project(directive: dict, proj: Path, meta: dict) -> dict[str, Any]:
 
 def render(directive: dict, work_dir: str, meta: dict, lang: str = "ko") -> dict[str, Any]:
     """지시서 → 최종 mp4. 반환: {"mp4", "total_sec", "cut_map", "warnings"}."""
+    from ..drinks_render import _probe
+
     if lang not in config.MOTION_LANGS:
         raise ValueError(f"모션그래픽은 {config.MOTION_LANGS} 만 지원한다(요청 {lang}) — 장면 글자가 한국어다")
     work = Path(work_dir).resolve()   # hyperframes 는 proj 에서 돈다 — 상대경로면 출력이 proj 안쪽에 생긴다
     proj = work / "motion_proj"
     info = build_project(directive, proj, meta)
     raw = proj / "raw.mp4"
+    raw.unlink(missing_ok=True)
     npx = shutil.which("npx") or "npx"
+    env = {k: v for k, v in hf_render._env().items() if k.upper() in _RENDER_ENV}
     p = _run([npx, "--yes", config.MOTION_HYPERFRAMES_PKG, "render", "-o", str(raw)], cwd=str(proj),
-             timeout=config.MOTION_RENDER_TIMEOUT_SEC)
+             timeout=config.MOTION_RENDER_TIMEOUT_SEC, env=env)
     if p.returncode != 0 or not raw.exists():
         raise RuntimeError(f"hyperframes 렌더 실패(rc={p.returncode}): {(p.stderr or p.stdout)[-600:]}")
     out = work / "final.mp4"
-    q = _run(["ffmpeg", "-y", "-v", "error", "-i", str(raw), "-c:v", "copy", "-af", config.MOTION_LOUDNORM,
-              "-ar", "48000", "-c:a", "aac", "-b:a", "192k", str(out)])
-    if q.returncode != 0:
-        raise RuntimeError(f"음량 정규화 실패: {q.stderr[-300:]}")
+    with tempfile.TemporaryDirectory(prefix="motion_final_", dir=work) as stage:
+        candidate = Path(stage) / out.name
+        q = _run(["ffmpeg", "-y", "-v", "error", "-i", str(raw), "-c:v", "copy", "-af", config.MOTION_LOUDNORM,
+                  "-ar", "48000", "-c:a", "aac", "-b:a", "192k", str(candidate)])
+        if q.returncode != 0:
+            raise RuntimeError(f"음량 정규화 실패: {q.stderr[-300:]}")
+        hf_render.verify_output(_probe(str(candidate)), info["total_sec"])
+        candidate.replace(out)
     log.info("모션 렌더 완료: %.1f초 · 컷 %d · 경고 %d", info["total_sec"], len(info["cut_map"]), len(info["warnings"]))
     return {"mp4": str(out), **info}

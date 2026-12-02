@@ -27,11 +27,16 @@ def main() -> None:
         from engine import report_db
         from engine.report_render import motion_meta
         d = report_db.get_report_directive(a.directive) or {}
-        meta, name = motion_meta(d), a.directive[:8]
+        draft = report_db.get_report_draft(d["report_id"]) if d.get("report_id") else None
+        fact_sheet = (draft or {}).get("fact_sheet")
+        schema.validate_saved_motion(d, fact_sheet, (draft or {}).get("financial_reasoning"))
+        meta, name = motion_meta(d, fact_sheet=fact_sheet), a.directive[:8]
     else:
         fx = json.loads(Path(a.fixture).read_text(encoding="utf-8"))
-        d = schema.normalize_motion_directive(fx["directive"], fx.get("fact_sheet"), fx.get("broker", ""))
         meta, name = fx.get("meta") or {}, Path(a.fixture).stem
+        d = schema.normalize_motion_directive(fx["directive"], fx.get("fact_sheet"), fx.get("broker", ""),
+                                              date_bound=meta.get("date"),
+                                              financial_reasoning=fx.get("financial_reasoning"))
         print("경고:", d["header"]["mode_warnings"] or "없음")
     out = Path("outputs/motion_preview") / name
     out.mkdir(parents=True, exist_ok=True)

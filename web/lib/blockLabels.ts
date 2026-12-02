@@ -229,6 +229,12 @@ function decorate(label: string, detail: string | undefined): string {
 }
 
 export function blockLabel(code: string): string {
+  if (code === "motion_validation_stale") return "모션 검사본이 없거나 근거가 바뀌었습니다. 지시서를 다시 생성하세요.";
+  if (code === "motion_no_cuts") return "확인할 수 있는 모션 장면이 없습니다.";
+  if (code.startsWith("motion_bar_unbound:")) return "이전 검사본의 모션 근거를 확인하고 지시서를 다시 생성하세요.";
+  if (code.startsWith("motion_number_conflict:")) {
+    return decorate("검증된 인용의 대상·기간·기준·수치가 지시서와 일치하지 않습니다", code.split(":")[1]);
+  }
   // claim_id_invalid#3 처럼 접미사가 붙는 사유가 있어 접두 매칭도 본다.
   if (BLOCK_LABEL[code]) return BLOCK_LABEL[code];
   if (code.startsWith("claim_id_invalid")) return `존재하지 않는 주장 참조(${code})`;

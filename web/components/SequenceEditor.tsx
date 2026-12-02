@@ -98,14 +98,17 @@ export default function SequenceEditor({
   directive,
   updateUrl,
   paneRef,
-  readOnly = false,
+  readOnly: statusLocked = false,
+  motionLocked = false,
 }: {
   directive: Directive | null;
   /** 논문 /api/directive-update · 리포트 /api/report-directive-update. */
   updateUrl: string;
   paneRef?: MutableRefObject<CutsPaneHandle | null>;
   readOnly?: boolean;
+  motionLocked?: boolean;
 }) {
+  const readOnly = statusLocked || motionLocked;
   const toast = useToast();
   const [cuts, setCuts] = useState<Cut[]>(directive?.cuts ?? []);
   const [seqs, setSeqs] = useState<VisualSequence[]>(
@@ -170,7 +173,7 @@ export default function SequenceEditor({
   }, []);
 
   const save = useCallback(async (): Promise<boolean> => {
-    if (!directive) return true;              // 저장할 것이 없다 — 결정 바가 실패로 읽지 않게
+    if (!directive || motionLocked) return true;
     setSaving(true);
     const res = await fetch(updateUrl, {
       method: "POST",
@@ -190,7 +193,7 @@ export default function SequenceEditor({
     }
     toast.show(apiErrorText(e, res.status, "지시서를 저장"), "err");
     return false;
-  }, [directive, updateUrl, cuts, seqs, toast]);
+  }, [directive, motionLocked, updateUrl, cuts, seqs, toast]);
 
   // 결정 바에 손잡이를 내준다(다른 칸들과 같은 계약).
   useEffect(() => {

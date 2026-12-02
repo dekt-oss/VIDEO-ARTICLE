@@ -89,45 +89,43 @@ def hook_number(sid: str, s: dict, cue: Cue, dur: float) -> tuple[str, str, str]
     return css, body, js
 
 
-# ── 2. 막대 비교 (값 표기 or 상대 높이) ─────────────────────────
+# ── 2. 막대 비교 (부호 있는 값, 공통 0축) ──────────────────────
 def bar_compare(sid: str, s: dict, cue: Cue, dur: float) -> tuple[str, str, str]:
     items = [i for i in (s.get("items") or []) if isinstance(i, dict)][:4]
     n = max(1, len(items))
-    base, max_h = 960, 560
-    vals = [_num(i.get("value")) if i.get("value") else None for i in items]
-    rels = [i.get("rel") for i in items]
-    nums = [v if v is not None else (float(r) if isinstance(r, (int, float)) else None) for v, r in zip(vals, rels)]
-    top = max([abs(v) for v in nums if v is not None] or [1.0]) or 1.0
+    amounts = [i.get("amount") or _num(str(i.get("value", "")).replace("−", "-")) or 0 for i in items]
+    magnitude = max((abs(v) for v in amounts), default=0) or 1
+    nums = [v / magnitude for v in amounts]
+    low, high = min([0, *nums]), max([0, *nums])
+    chart_top, chart_bottom = 365, 835
+    scale = (chart_bottom - chart_top) / (high - low or 1)
+    base = round(chart_top + high * scale) if high or low else chart_bottom
     width = min(260, int(800 / n) - 40)
     gap = (900 - n * width) / (n + 1)
-    hi = s.get("highlight")
     css = f"""
-    .{sid}-bar {{ position: absolute; width: {width}px; background: #c5ccd8; border-radius: 18px 18px 0 0; transform-origin: 50% 100%; }}
-    .{sid}-bar.y {{ background: {YELLOW}; }}
-    .{sid}-lab {{ position: absolute; top: {base + 18}px; width: {width + 80}px; text-align: center; font-family: "PretendardXB"; font-size: 44px; color: #4a5263; }}
-    .{sid}-val {{ position: absolute; width: {width + 80}px; text-align: center; font-family: "PretendardBlack"; font-size: 64px; }}
-    #{sid}-base {{ position: absolute; top: {base}px; left: 90px; right: 90px; height: 5px; background: #c5ccd8; }}
-    #{sid}-badge {{ position: absolute; top: 300px; left: 0; right: 0; text-align: center; }}
-    #{sid}-badge span {{ display: inline-block; font-family: "PretendardBlack"; font-size: 80px; background: {YELLOW}; color: #0a0f1c; border-radius: 24px; padding: 6px 28px; transform: rotate(-4deg); }}"""
+    .{sid}-bar {{ position: absolute; width: {width}px; background: {BLUE}; transform-origin: 50% 100%; }}
+    .{sid}-bar.neg {{ background: {RED}; transform-origin: 50% 0; }}
+    .{sid}-lab {{ position: absolute; top: 845px; width: {width + 56}px; text-align: center; font-family: "PretendardXB"; font-size: 33px; color: #4a5263; overflow-wrap: anywhere; }}
+    .{sid}-lab span {{ display: block; }}
+    .{sid}-val {{ font-family: "PretendardBlack"; font-size: 44px; color: {INK}; }}
+    #{sid}-base {{ position: absolute; left: 90px; right: 90px; height: 4px; background: #69748a; }}
+    #{sid}-base span {{ position: absolute; right: 100%; top: -19px; padding-right: 12px; font-size: 32px; }}"""
     body = f'    <div class="h" id="{sid}-h">{esc(s.get("title"))}<small>{esc(s.get("subtitle"))}</small></div>\n'
     for k, (it, v) in enumerate(zip(items, nums)):
-        h = int(max_h * (abs(v) / top)) if v is not None else int(max_h * 0.5)
-        h = max(h, 24)
+        h = round(abs(v) * scale, 2)
         x = int(90 + gap + k * (width + gap))
-        is_hi = (hi == k) or (hi is None and v == top and v is not None)
-        body += (f'    <div class="{sid}-bar{" y" if is_hi else ""}" id="{sid}-b{k}" style="left:{x}px;top:{base - h}px;height:{h}px"></div>\n'
-                 f'    <div class="{sid}-lab" style="left:{x - 40}px">{esc(it.get("label"))}</div>\n')
-        if it.get("value"):
-            body += f'    <div class="{sid}-val" id="{sid}-v{k}" style="left:{x - 40}px;top:{base - h - 86}px">{esc(it.get("value"))}</div>\n'
-    body += f'    <div id="{sid}-base"></div>\n'
-    if s.get("badge"):
-        body += f'    <div id="{sid}-badge"><span>{esc(s.get("badge"))}</span></div>\n'
+        if h:
+            y = base if v < 0 else base - h
+            body += (f'    <div class="{sid}-bar{" neg" if v < 0 else ""}" id="{sid}-b{k}" '
+                     f'style="left:{x}px;top:{y:g}px;height:{h:g}px"></div>\n')
+        body += (f'    <div class="{sid}-lab" style="left:{x - 28}px">'
+                 f'<span class="{sid}-val">{esc(it.get("value"))}</span><span>{esc(it.get("label"))}</span>'
+                 f'<span>{esc(it.get("period"))}</span><span>{esc(it.get("basis_label"))}</span></div>\n')
+    body += f'    <div id="{sid}-base" style="top:{base}px"><span>0</span></div>\n'
     js = (f'    tl.fromTo("#{sid}-h", {{ opacity: 0, y: -20 }}, {{ opacity: 1, y: 0, duration: 0.3 }}, 0.05);\n'
           f'    tl.fromTo([".{sid}-lab", "#{sid}-base"], {{ opacity: 0 }}, {{ opacity: 1, duration: 0.3 }}, 0.2);\n'
           f'    tl.fromTo(".{sid}-bar", {{ scaleY: 0 }}, {{ scaleY: 1, duration: 0.6, ease: "power3.out", stagger: 0.25 }}, {_t(cue(0) - 0.2)});\n'
           f'    tl.fromTo(".{sid}-val", {{ opacity: 0, y: 20 }}, {{ opacity: 1, y: 0, duration: 0.25, stagger: 0.25 }}, {_t(cue(0) + 0.3)});\n')
-    if s.get("badge"):
-        js += (f'    tl.fromTo("#{sid}-badge span", {{ opacity: 0, scale: 0.3 }}, {{ opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2.2)" }}, {_t(cue(1))});\n')
     return css, body, js
 
 
@@ -201,10 +199,11 @@ def icon_ratio(sid: str, s: dict, cue: Cue, dur: float, max_icons: int = 10) -> 
 # ── 5. 체크 카드 2~4장 ───────────────────────────────────────
 def card_stack(sid: str, s: dict, cue: Cue, dur: float) -> tuple[str, str, str]:
     items = [str(x) for x in (s.get("items") or []) if str(x).strip()][:4]
+    text_size = 34 if s.get("compact") is True else 66
     css = f"""
     .{sid}-b {{ position: absolute; left: 150px; width: 780px; height: 160px; display: flex; align-items: center; gap: 30px; padding: 0 44px; }}
     .{sid}-b .i {{ width: 96px; height: 96px; flex: none; border-radius: 50%; background: #e6f0ff; color: {BLUE}; font-family: "PretendardBlack"; font-size: 60px; display: flex; align-items: center; justify-content: center; }}
-    .{sid}-b .t {{ font-family: "PretendardBlack"; font-size: 66px; line-height: 1.1; }}
+    .{sid}-b .t {{ font-family: "PretendardBlack"; font-size: {text_size}px; line-height: 1.1; }}
     #{sid}-b0 .t {{ color: {AMBER}; }}
     #{sid}-note {{ top: 1010px; }}
     #{sid}-note span {{ background: #141a2a; color: #fff; font-size: 42px; }}"""
@@ -376,11 +375,95 @@ def text_card(sid: str, s: dict, cue: Cue, dur: float) -> tuple[str, str, str]:
     return css, body, js
 
 
+_CAR_SHAPE = '<span class="m2-car" aria-hidden="true"><i></i><em></em></span>'
+_CAR_CSS = """
+    .m2-car { position: relative; display: block; width: 280px; height: 100px; margin: 92px auto 50px;
+              border-radius: 45px 64px 25px 25px; background: #213453; }
+    .m2-car::before { content: ""; position: absolute; top: -67px; left: 42px; width: 173px; height: 82px;
+                      border: 12px solid #213453; border-radius: 66px 64px 0 0; background: #d9e6fc; }
+    .m2-car i, .m2-car em { position: absolute; bottom: -26px; width: 64px; height: 64px;
+                           background: #141a2a; border: 10px solid #8495b1; border-radius: 50%; }
+    .m2-car i { left: 32px; } .m2-car em { right: 24px; }
+"""
+
+
+def object_hook(sid: str, s: dict, cue: Cue, dur: float) -> tuple[str, str, str]:
+    css = _CAR_CSS + f"""
+    #{sid}-forecast {{ display: table; margin: 16px auto 0; padding: 10px 28px; border-radius: 12px;
+                       background: #ffe180; color: #231909; font-size: 50px; }}
+    #{sid}-object {{ position: absolute; top: 450px; left: 270px; width: 540px; height: 320px;
+                     border: 2px solid #dce6f2; background: #edf4fc; border-radius: 48px; }}
+    #{sid}-object .m2-car {{ margin-top: 155px; transform: scale(1.36); }}
+    #{sid}-detail {{ position: absolute; top: 820px; left: 100px; right: 100px; text-align: center;
+                     font-family: "PretendardXB"; font-size: 49px; line-height: 1.35; }}
+    """
+    body = (f'    <div class="h">{esc(s.get("title"))}<strong id="{sid}-forecast">{esc(s.get("badge"))}</strong></div>\n'
+            f'    <div id="{sid}-object">{_CAR_SHAPE}</div>\n'
+            f'    <div id="{sid}-detail">{esc(s.get("detail"))}</div>\n')
+    js = (f'    tl.fromTo("#{sid}-object", {{ opacity: 0, y: 28 }}, {{ opacity: 1, y: 0, duration: 0.4 }}, {_t(cue(0)-0.26)});\n'
+          f'    tl.fromTo("#{sid}-detail", {{ opacity: 0, y: 15 }}, {{ opacity: 1, y: 0, duration: 0.3 }}, {_t(cue(1)-0.22)});')
+    return css, body, js
+
+
+def state_compare(sid: str, s: dict, cue: Cue, dur: float) -> tuple[str, str, str]:
+    css = _CAR_CSS + f"""
+    #{sid}-states {{ position: absolute; left: 62px; right: 62px; top: 375px; display: grid;
+                     grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 28px; }}
+    #{sid}-states .m2-state {{ min-height: 516px; text-align: center; padding: 32px 15px;
+                              border: 6px solid #24436b; box-sizing: border-box; }}
+    #{sid}-states .m2-option {{ border: 6px dashed #775014; }}
+    #{sid}-states .m2-car {{ transform: scale(0.8); margin-top: 100px; margin-bottom: 50px; }}
+    #{sid}-states h3 {{ margin: 0; font-size: 47px; }}
+    #{sid}-states b {{ display: grid; place-items: center; min-height: 125px; padding: 8px 12px;
+                       border-radius: 14px; font: 52px/1.05 "PretendardBlack"; word-break: keep-all;
+                       text-wrap: balance; background: #193757; color: #fff; }}
+    #{sid}-states .m2-option b {{ background: #fff0c9; color: #493009; }}
+    #{sid}-states .m2-chip {{ position: absolute; top: 14px; left: 110px; width: 60px; height: 56px;
+                              box-sizing: border-box; border: 4px solid white; outline: 2px solid #152238;
+                              border-radius: 10px; background: #72e4cf; box-shadow: inset 0 0 0 7px #1d6262; }}
+    #{sid}-states .m2-option .m2-chip {{ border-style: dashed; background: #213453; box-shadow: none; }}
+    """
+    body = (f'    <div class="h">{esc(s.get("title"))}<small>{esc(s.get("note"))}</small></div>\n'
+            f'    <div id="{sid}-states">\n')
+    js = ""
+    for i, key in enumerate(("left", "right")):
+        side = s.get(key) or {}
+        option = ' m2-option' if side.get("state") == "option" else ""
+        car = _CAR_SHAPE.replace("<i>", '<span class="m2-chip"></span><i>')
+        body += (f'      <div class="m2-state card{option}" id="{sid}-{key}">'
+                 f'<h3>{esc(side.get("label"))}</h3>{car}<b>{esc(side.get("caption"))}</b></div>\n')
+        js += (f'    tl.fromTo("#{sid}-{key}", {{ opacity: 0, y: 20 }}, '
+               f'{{ opacity: 1, y: 0, duration: 0.35 }}, {_t(cue(i)-0.34)});\n')
+    return css, body + "    </div>\n", js
+
+
+def ordinal_compare(sid: str, s: dict, cue: Cue, dur: float) -> tuple[str, str, str]:
+    css = f"""
+    #{sid}-ranks {{ position: absolute; top: 385px; left: 155px; right: 155px;
+                    display: grid; grid-auto-rows: 158px; gap: 26px; margin: 0; padding: 0; list-style: none; }}
+    #{sid}-ranks .m2-rank {{ display: grid; grid-template-columns: 150px 1fr; align-items: center;
+                             padding: 0 36px; border: 2px solid #dce6f2; }}
+    #{sid}-ranks b {{ font-size: 40px; color: #24436b; }}
+    #{sid}-ranks span {{ font-family: "PretendardXB"; font-size: 60px; }}
+    #{sid}-note {{ position: absolute; top: 970px; left: 0; right: 0; text-align: center; font-size: 39px; color: #5b6475; }}
+    """
+    body = (f'    <div class="h">{esc(s.get("title"))}<small>{esc(s.get("context"))}</small></div>\n'
+            f'    <ol id="{sid}-ranks">\n'
+            + "".join(f'      <li class="m2-rank card"><b>{i}위</b><span>{esc(label)}</span></li>\n'
+                      for i, label in enumerate(s.get("items") or [], 1))
+            + f'    </ol>\n    <div id="{sid}-note">{esc(s.get("note"))}</div>\n')
+    js = (f'    tl.fromTo("#{sid}-ranks li", {{ opacity: 0, x: -24 }}, '
+          f'{{ opacity: 1, x: 0, stagger: 0.12, duration: 0.3 }}, {_t(cue(0)-0.2)});\n'
+          f'    tl.fromTo("#{sid}-note", {{ opacity: 0 }}, {{ opacity: 1, duration: 0.2 }}, {_t(cue(1)-0.2)});')
+    return css, body, js
+
+
 TEMPLATES: dict[str, Callable[..., tuple[str, str, str]]] = {
     "hook_number": hook_number, "bar_compare": bar_compare, "vs_split": vs_split,
     "icon_ratio": icon_ratio, "card_stack": card_stack, "strike_vs_fact": strike_vs_fact,
     "flow_chain": flow_chain, "cycle3": cycle3, "scale_tilt": scale_tilt,
-    "stamp_card": stamp_card, "text_card": text_card,
+    "stamp_card": stamp_card, "text_card": text_card, "object_hook": object_hook,
+    "state_compare": state_compare, "ordinal_compare": ordinal_compare,
 }
 
 

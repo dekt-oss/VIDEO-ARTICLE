@@ -264,6 +264,13 @@ _NEGATIVE_DIRECTION_RE = re.compile(
 )
 
 
+def quote_marks_decrease(text: str, *, immediate: bool = False) -> bool:
+    """Whether this piece of a report expresses a decrease."""
+    if immediate:
+        return bool(_NEGATIVE_DIRECTION_RE.match(text.lstrip()))
+    return bool(_NEGATIVE_DIRECTION_RE.search(text or ""))
+
+
 def _close(a: float, b: float, tol: float) -> bool:
     """상대 오차 비교. 0 은 정확히 일치할 때만 통과한다."""
     if a == b:
@@ -293,7 +300,7 @@ def value_supported_by_quote(value: Any, quote: str, *, tolerance: float | None 
     #   사실에 number_not_in_quote 하드블록이 붙었다(부호 오탐 하나를 막고 다른 오탐을 만든 것).
     #   문장이 감소를 말하면 양수 후보도 음수로 읽는다. 반대 방향은 하지 않는다 —
     #   "-15% 감소" 를 +15 로 읽어주면 부호 보존이 무의미해진다.
-    negated = bool(_NEGATIVE_DIRECTION_RE.search(quote or ""))
+    negated = quote_marks_decrease(quote)
     for a in match_candidates(quote):
         signs = (a, -a) if (negated and a > 0) else (a,)
         for signed in signs:
@@ -411,6 +418,16 @@ def attach_evidence(fact_sheet: dict[str, Any], packet: dict[str, Any] | None) -
         fact["source_refs"] = normalize_source_refs(fact.get("source_refs"), chunks)
         fact["validation"] = validate_fact(fact, source_text)
     return fact_sheet
+
+
+def located_source_refs(fact: dict[str, Any]) -> list[dict[str, str]]:
+    """Citations with a stored positive source check, independent of the amount."""
+    validation = fact.get("validation")
+    if not isinstance(validation, dict) or validation.get("quote_supports_claim") is not True:
+        return []
+    return [ref for ref in (fact.get("source_refs") or [])
+            if isinstance(ref, dict) and isinstance(ref.get("chunk_id"), str) and ref["chunk_id"].strip()
+            and isinstance(ref.get("quote"), str) and ref["quote"].strip()]
 
 
 # ─────────────────────────────────────────────────────────────

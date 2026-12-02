@@ -7,6 +7,8 @@ import { requireOperator } from "@/lib/apiGuard";
 import { queueWriter } from "@/lib/supabase/admin";
 import { RENDER_STATUS_ACTIVE } from "@/lib/renderStatus";
 import { reportApprovalBlockReasons } from "@/lib/approvalGate";
+import { isReportMotion, savedMotionBlockReasons } from "@/lib/reportMotionGate";
+import { blockLabel } from "@/lib/blockLabels";
 
 export async function POST(request: Request) {
   // 비용·발행 라우트 — 운영자 키 게이트(web/lib/apiGuard.ts).
@@ -21,10 +23,23 @@ export async function POST(request: Request) {
 
   const { data: directive } = await supabase
     .from("report_directives")
-    .select("id, status, version_type, header, cuts")
+    .select("id, report_id, status, version_type, header, cuts")
     .eq("id", body.directive_id)
     .maybeSingle();
   if (!directive) return NextResponse.json({ error: "directive 없음" }, { status: 404 });
+
+  const motion = isReportMotion(directive);
+  if (motion) {
+    const { data: draft, error } = await supabase.from("report_drafts")
+      .select("fact_sheet,financial_reasoning").eq("report_id", directive.report_id).maybeSingle();
+    if (error) return NextResponse.json({ error: "모션 근거 조회 실패" }, { status: 500 });
+    const reasons = savedMotionBlockReasons(directive.header ?? {}, directive.cuts, draft?.fact_sheet,
+      draft?.financial_reasoning);
+    if (reasons.length) {
+      return NextResponse.json({ error: reasons.map(blockLabel).join(" · "),
+        block_reasons: reasons, force_allowed: false }, { status: 409 });
+    }
+  }
 
   // 승인 시 컷에서 다시 계산한다. 생성 뒤 편집된 길이도 source adequacy 상한을 넘으면 막아야 한다.
   // 엔진에서만 판단 가능한 claim-id 오류와 설명 게이트는 helper가 저장값에서 보존한다.
@@ -50,7 +65,7 @@ export async function POST(request: Request) {
   const langs = [...new Set(reqLangs.filter((l) => ALLOWED.includes(l)))];
   if (langs.length === 0) langs.push("ko");
   // 모션그래픽은 장면 글자가 한국어라 한국어만 렌더한다(engine config.MOTION_LANGS).
-  if (directive.version_type === "motion") langs.splice(0, langs.length, "ko");
+  if (motion) langs.splice(0, langs.length, "ko");
 
   const { error: upErr } = await supabase
     .from("report_directives")

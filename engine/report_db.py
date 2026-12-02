@@ -140,7 +140,7 @@ def replace_report_daily_batch(batch_date: str, rows: list[dict[str, Any]]) -> i
 def get_report(report_id: str) -> dict[str, Any] | None:
     resp = client().table("reports").select(
         "id, external_id, title, summary, theme, company, ticker, broker, analyst, "
-        "target_price, opinion, report_url"
+        "target_price, opinion, report_url, collected_at"
     ).eq("id", report_id).maybe_single().execute()
     return resp.data if resp else None
 

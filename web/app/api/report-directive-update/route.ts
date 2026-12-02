@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 
 import { queueWriter } from "@/lib/supabase/admin";
 import { requireOperator } from "@/lib/apiGuard";
+import { isReportMotion } from "@/lib/reportMotionGate";
 export async function POST(request: Request) {
   // 공개 저장소 대비(2026-09-15): 쓰기 라우트는 전부 운영자 게이트를 맨 앞에서 통과한다.
   const denied = await requireOperator();
@@ -17,10 +18,13 @@ export async function POST(request: Request) {
 
   const { data: current } = await supabase
     .from("report_directives")
-    .select("header, status")
+    .select("header, status, version_type")
     .eq("id", body.directive_id)
     .maybeSingle();
   if (!current) return NextResponse.json({ error: "directive 없음" }, { status: 404 });
+  if (isReportMotion(current)) {
+    return NextResponse.json({ error: "모션 지시서는 근거 검사본만 승인할 수 있어 편집이 잠겨 있습니다." }, { status: 409 });
+  }
   if (current.status !== "draft") {
     return NextResponse.json({ error: "승인/렌더된 지시서는 편집 불가" }, { status: 409 });
   }

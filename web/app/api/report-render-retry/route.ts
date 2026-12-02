@@ -12,6 +12,8 @@ import { triggerReportRender } from "@/lib/trigger-render";
 import { requireOperator } from "@/lib/apiGuard";
 import { queueWriter } from "@/lib/supabase/admin";
 import { RENDER_STATUS_ACTIVE } from "@/lib/renderStatus";
+import { isReportMotion, savedMotionBlockReasons } from "@/lib/reportMotionGate";
+import { blockLabel } from "@/lib/blockLabels";
 
 const ACTIVE = RENDER_STATUS_ACTIVE;   // ★ lib/renderStatus 가 정본
 
@@ -43,6 +45,21 @@ export async function POST(request: Request) {
   if (!job) return NextResponse.json({ error: "render job 없음" }, { status: 404 });
   if (job.status !== "failed") {
     return NextResponse.json({ error: "실패한 잡만 재렌더할 수 있습니다" }, { status: 409 });
+  }
+  const { data: directive, error: directiveErr } = await supabase.from("report_directives")
+    .select("report_id, version_type, header, cuts").eq("id", job.directive_id).maybeSingle();
+  if (directiveErr) return NextResponse.json({ error: "렌더 지시서 조회 실패" }, { status: 500 });
+  if (!directive) return NextResponse.json({ error: "렌더 지시서 없음" }, { status: 404 });
+  if (isReportMotion(directive)) {
+    const { data: draft, error } = await supabase.from("report_drafts")
+      .select("fact_sheet,financial_reasoning").eq("report_id", directive.report_id).maybeSingle();
+    if (error) return NextResponse.json({ error: "모션 근거 조회 실패" }, { status: 500 });
+    const reasons = savedMotionBlockReasons(directive.header ?? {}, directive.cuts, draft?.fact_sheet,
+      draft?.financial_reasoning);
+    if (reasons.length) {
+      return NextResponse.json({ error: reasons.map(blockLabel).join(" · "),
+        block_reasons: reasons, force_allowed: false }, { status: 409 });
+    }
   }
 
   // 같은 지시서·같은 언어가 이미 큐에 있으면 또 넣지 않는다 — 버튼을 두 번 눌러 비용이 두 배로

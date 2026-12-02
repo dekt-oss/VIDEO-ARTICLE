@@ -646,6 +646,7 @@ export default function WorkspaceClient({
             updateUrl={cfg.directiveUpdateUrl}
             paneRef={cutsRef}
             readOnly={(activeSlot?.directive?.status ?? "draft") !== "draft"}
+            motionLocked={factory === "report" && activeSlot?.key === "motion"}
           />
         )}
       </div>
@@ -688,13 +689,18 @@ export default function WorkspaceClient({
         title="승인이 차단되었습니다"
         message={
           `사유:\n${(blocked?.reasons ?? []).map((r) => `· ${blockLabel(r)}`).join("\n")}\n\n` +
-          `원칙은 지시서를 다시 만드는 것입니다. 그래도 이대로 렌더하려면 강제 승인합니다 — 우회 기록이 서버 로그에 남습니다.`
+          (blocked?.reasons.some((r) => r.startsWith("motion_"))
+            ? "근거를 확인한 뒤 지시서를 다시 생성하세요."
+            : "지시서를 다시 만들거나 강제 승인할 수 있습니다. 우회 기록은 서버 로그에 남습니다.")
         }
-        confirmLabel="그래도 강제 승인 → 렌더"
+        confirmLabel={blocked?.reasons.some((r) => r.startsWith("motion_")) ? "확인" : "그래도 강제 승인 → 렌더"}
         danger
         busy={busy}
         onCancel={() => setBlocked(null)}
-        onConfirm={() => { setBlocked(null); void approveAndRender(true); }}
+        onConfirm={() => {
+          setBlocked(null);
+          if (!blocked?.reasons.some((r) => r.startsWith("motion_"))) void approveAndRender(true);
+        }}
       />
       <ConfirmModal
         open={showRegenDraft}

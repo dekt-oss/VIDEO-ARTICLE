@@ -45,7 +45,7 @@ def test_ungrounded_number_turns_cut_into_text_card_without_digits():
     d = _norm(raw)
     c = d["cuts"][3]
     assert c["motion"]["template"] == "text_card"
-    assert any(w.startswith("motion_number_ungrounded:4:99조") for w in d["header"]["mode_warnings"])
+    assert "motion_bar_unbound:4" in d["header"]["mode_warnings"]
     assert not any(ch.isdigit() for ch in json.dumps(c["motion"]["slots"], ensure_ascii=False))
 
 
@@ -92,11 +92,16 @@ def test_ungrounded_number_sentence_is_removed_from_narration():
 
 def test_icon_counts_come_from_values_not_llm():
     raw = copy.deepcopy(FX["directive"])
-    raw["cuts"][0]["source_facts"] = ["e"]
-    fs = dict(FX["fact_sheet"], e="BYD 고용 100만 명, 현대차·기아 20만 명")
+    raw["cuts"][0]["source_facts"] = ["byd", "hyundai"]
+    facts = [dict(fact_id=key, metric="고용", unit="만명", period="2026", scope="company",
+                  basis="actual", value=value, source_page=14, source_refs=[
+                      {"chunk_id": "p14", "quote": f"{label} 고용 2026년 실적 {value}만명"},
+                  ], validation={"number_match": True, "quote_supports_claim": True})
+             for key, label, value in (("byd", "BYD", 100), ("hyundai", "현대차·기아", 20))]
+    fs = dict(FX["fact_sheet"], number_facts=facts)
     raw["cuts"][0]["motion"] = {"template": "icon_ratio", "cue_words": [],
-                                "slots": {"a": {"label": "BYD", "value": "100만 명", "count": 10},
-                                          "b": {"label": "현대", "value": "20만 명", "count": 1}}}
+                                "slots": {"a": {"label": "BYD", "fact_id": "byd", "count": 10},
+                                          "b": {"label": "현대차·기아", "fact_id": "hyundai", "count": 1}}}
     raw["cuts"][0]["narration_ko"] = "직원 수를 비교해 봅니다."
     c = _norm(raw, fs)["cuts"][0]
     assert c["motion"]["template"] == "icon_ratio"
@@ -194,6 +199,341 @@ def test_bar_with_mixed_units_falls_back():
     assert _norm(raw, fs)["cuts"][0]["motion"]["template"] == "text_card"
 
 
+def _chart_input(intent="same_period", **second_changes):
+    base = {"metric": "성장률", "unit": "%", "period": "2026년", "scope": "market",
+            "basis": "actual", "attribution": "삼성증권", "source_page": 9}
+    facts = [dict(base, fact_id="num_a", value=-15.9, display="한국 성장률 -15.9%"),
+             dict(base, fact_id="num_b", value=0, display="미국 성장률 0%")]
+    facts[1].update(second_changes)
+    for fact, label in zip(facts, ("한국", "미국")):
+        comparator = fact.get("comparator") or {}
+        basis = "실적" if fact["basis"] == "actual" else "추정"
+        fact["source_refs"] = [{"chunk_id": "source_chunk", "quote":
+                                f"{label} {fact['metric']} {fact['period']} {basis} {fact['value']}{fact['unit']} "
+                                f"{comparator.get('basis', '')} {comparator.get('value', '')}"}]
+        fact["validation"] = {"number_match": True, "quote_supports_claim": True}
+    raw = copy.deepcopy(FX["directive"])
+    raw["cuts"][0].update(narration_ko="두 시장 수치를 봅니다.", source_facts=["num_a", "num_b"],
+                         motion={"template": "bar_compare", "slots": {
+                             "intent": intent, "title": "확정 실적",
+                             "items": [{"fact_id": "num_a", "label": "한국", "value": "-15.9%"},
+                                       {"fact_id": "num_b", "label": "미국", "value": "0%"}]}})
+    return raw, dict(FX["fact_sheet"], number_facts=facts)
+
+
+@pytest.mark.parametrize("change", [
+    {"metric": "점유율"}, {"period": "2027년"}, {"scope": "company"},
+    {"basis": "broker_estimate"}, {"comparator": {"basis": "전년 동기"}},
+])
+def test_bound_bars_with_incompatible_dimensions_lose_shared_axis(change):
+    raw, fs = _chart_input(**change)
+    d = _norm(raw, fs)
+    assert d["cuts"][0]["motion"]["template"] == "card_stack"
+    assert any(w.startswith("motion_bar_incompatible:") for w in d["header"]["mode_warnings"])
+
+
+@pytest.mark.parametrize("change", [{"source_page": None}, {"fact_id": "num_unknown"}])
+def test_ambiguous_chart_evidence_allows_only_safe_fallback(change):
+    raw, fs = _chart_input(**change)
+    d = _norm(raw, fs)
+    assert not d["header"]["approval_blocked"]
+    assert d["cuts"][0]["motion"]["template"] == "text_card"
+
+
+def test_forecast_chart_uses_verified_values_and_qualifies_estimate():
+    raw, fs = _chart_input()
+    for fact in fs["number_facts"]:
+        fact["basis"] = "broker_estimate"
+    raw["cuts"][0]["motion"]["slots"]["items"][0]["value"] = "999%"
+    d = _norm(raw, fs)
+    m = d["cuts"][0]["motion"]
+    assert m["template"] == "bar_compare"
+    assert m["slots"]["items"][0]["value"] == "-15.9%"
+    assert m["slots"]["items"][0]["basis_label"] == "삼성증권 추정"
+    assert "확정 실적" not in str(m)
+
+
+def test_bound_chart_accepts_decline_wording_and_equivalent_annual_period():
+    raw, fs = _chart_input()
+    fs["number_facts"][0]["source_refs"][0]["quote"] = "한국 성장률 2026 전년 대비 15.9% 감소"
+    d = _norm(raw, fs)
+    assert d["cuts"][0]["motion"]["slots"]["items"][0]["value"] == "-15.9%"
+    schema.validate_saved_motion(d, fs)
+
+
+def test_chart_preserves_explicit_month_ytd_in_each_quote():
+    period = "2026년 9월 YTD"
+    raw, fs = _chart_input(period=period)
+    fact = fs["number_facts"][0]
+    fact.update(period=period, source_refs=[{
+        "chunk_id": "c5", "quote": f"한국 성장률 {period} 실적 -15.9%",
+    }])
+    d = _norm(raw, fs)
+    assert d["cuts"][0]["motion"]["slots"]["items"][0]["period"] == period
+    schema.validate_saved_motion(d, fs)
+
+
+def test_chart_accepts_opm_alias_and_annual_forecast_wording():
+    raw, fs = _chart_input()
+    for fact, label in zip(fs["number_facts"], ("한국", "미국")):
+        fact.update(metric="영업이익률", period="2026F", basis="broker_estimate")
+        fact["source_refs"][0]["quote"] = f"{label} OPM 2026년 전망 {fact['value']}%"
+    d = _norm(raw, fs)
+    assert d["cuts"][0]["motion"]["slots"]["items"][0]["basis_label"] == "삼성증권 추정"
+    schema.validate_saved_motion(d, fs)
+
+
+@pytest.mark.parametrize("quote", [
+    "한국 성장률 2026년 전년 대비 15.9% 증가",
+    "한국 성장률 2027년 전년 대비 15.9% 감소",
+    "한국 성장률 2026년 1분기 전년 대비 15.9% 감소",
+    "한국 성장률 1Q2026 전년 대비 15.9% 감소",
+    "미국 성장률 2026년 전년 대비 15.9% 감소",
+    "한국 성장률 2026년 전년 대비 15.9% 증가. 다른 값은 12% 감소",
+])
+def test_verified_but_conflicting_quote_does_not_bind(quote):
+    raw, fs = _chart_input()
+    fs["number_facts"][0]["source_refs"][0]["quote"] = quote
+    d = _norm(raw, fs)
+    assert d["cuts"][0]["motion"]["template"] == "text_card"
+    assert "motion_number_conflict:1" in d["header"]["block_reasons"]
+
+
+@pytest.mark.parametrize("wording", [
+    "2026년 한국 성장률은 전년 대비 15.9%나 감소했다",
+    "한국 성장률 2026년 마이너스 15.9%",
+])
+def test_local_decline_wording_binds_negative_amount(wording):
+    raw, fs = _chart_input()
+    fs["number_facts"][0]["source_refs"][0]["quote"] = wording
+    d = _norm(raw, fs)
+    assert d["cuts"][0]["motion"]["slots"]["items"][0]["value"] == "-15.9%"
+    schema.validate_saved_motion(d, fs)
+
+
+@pytest.mark.parametrize("quote", [
+    "2026년 성장률은 전년 대비 15.9% 감소",
+    "북한국 성장률 2026년 전년 대비 15.9% 감소",
+    "한국과 미국의 2026년 성장률은 각각 -15.9%, 0%",
+    "한국 성장률 2026년 15.9%",
+    "한국 성장률 2026년 15.9%로 감소",
+    "한국 성장률 2026년 15.9% 감소할 전망",
+    "한국 성장률 2026년 전년 대비 15.9% 감소, 하반기 전망치",
+    "한국 성장률 2026년 전년 대비 15.9% 감소 목표",
+    "한국 성장률 2026년 전년 대비 15.9% 증가, 다른 값 12% 감소",
+    "한국 성장률 2025~2026년 15.9% 감소",
+    "한국 성장률은 20.1조원 비교 대상이고 -15.9%를 기록했다",
+    "한국 성장률 2026년 15.9% 감소하지 않았다",
+])
+def test_incomplete_or_ambiguous_quote_can_approve_only_safe_fallback(quote):
+    raw, fs = _chart_input()
+    fs["number_facts"][0]["source_refs"][0]["quote"] = quote
+    raw["cuts"][0]["narration_ko"] = "한국 성장률은 -15.9%를 달성했습니다."
+    d = _norm(raw, fs)
+    cut = d["cuts"][0]
+    assert cut["motion"]["template"] == "text_card"
+    assert not any(ch.isdigit() for ch in cut["narration_ko"])
+    assert "달성" not in cut["narration_ko"]
+    assert "motion_bar_unbound:1" in d["header"]["mode_warnings"]
+    schema.validate_saved_motion(d, fs)
+
+
+def test_unknown_row_cannot_hide_explicit_conflict_in_another_row():
+    raw, fs = _chart_input()
+    fs["number_facts"][0]["source_refs"][0]["quote"] = "2026년 성장률은 15.9% 감소"
+    fs["number_facts"][1]["source_refs"][0]["quote"] = "미국 성장률 2026년 실적 12%"
+    assert "motion_number_conflict:1" in _norm(raw, fs)["header"]["block_reasons"]
+
+
+def test_actual_can_bind_from_an_independent_actual_quote():
+    raw, fs = _chart_input()
+    fact = fs["number_facts"][0]
+    fact["source_refs"][0]["quote"] = (
+        "한국 성장률 2026년 전년 대비 15.9% 감소할 전망. 한국 성장률 2026년 실적은 -15.9%를 기록했다."
+    )
+    d = _norm(raw, fs)
+    assert d["cuts"][0]["motion"]["slots"]["items"][0]["basis_label"] == "실적"
+    schema.validate_saved_motion(d, fs)
+
+
+def test_hook_with_subject_missing_uses_safe_card_and_anchored_loss_binds():
+    raw, fs = _chart_input()
+    fact = fs["number_facts"][0]
+    fact.update(unit="조원", value=-1.2, metric="영업이익", scope="company",
+                source_refs=[{"chunk_id": "c5", "quote": "2026년 영업이익 적자 1.2조원"}])
+    raw["cuts"][0]["motion"] = {"template": "hook_number", "slots": {"fact_id": "num_a", "label": "현대차"}}
+    d = _norm(raw, fs)
+    assert d["cuts"][0]["motion"]["template"] == "text_card"
+    schema.validate_saved_motion(d, fs)
+    fact["source_refs"][0]["quote"] = "현대차 2026년 영업이익 적자 1.2조원"
+    d = _norm(raw, fs)
+    assert d["cuts"][0]["motion"]["slots"]["number"] == "-1.2"
+    schema.validate_saved_motion(d, fs)
+
+
+def test_quarterly_estimate_uses_basis_and_actual_conflicts_with_estimate_period():
+    raw, fs = _chart_input(period="1Q26E", basis="broker_estimate")
+    fact = fs["number_facts"][0]
+    fact.update(period="1Q26", basis="broker_estimate")
+    fact["source_refs"][0]["quote"] = "한국 성장률 1Q26E -15.9%"
+    d = _norm(raw, fs)
+    assert d["cuts"][0]["motion"]["slots"]["items"][0]["basis_label"] == "삼성증권 추정"
+    fact["basis"] = "actual"
+    assert "motion_number_conflict:1" in _norm(raw, fs)["header"]["block_reasons"]
+
+
+def test_numeric_vs_split_uses_independent_condition_cards():
+    raw, fs = _chart_input(period="2027E", basis="broker_estimate")
+    items = raw["cuts"][0]["motion"]["slots"]["items"]
+    raw["cuts"][0]["motion"] = {"template": "vs_split", "slots": {
+        "title": "모두 실적", "left": items[0], "right": items[1],
+    }}
+    d = _norm(raw, fs)
+    c = d["cuts"][0]
+    assert c["motion"]["template"] == "card_stack"
+    assert "2027E · 삼성증권 추정" in c["motion"]["slots"]["items"][1]
+    assert "모두 실적" not in str(c["motion"])
+    assert "대체" in c["visual_prompt_ko"]
+    schema.validate_saved_motion(d, fs)
+
+
+def test_missing_basis_or_reference_removes_numeric_claim_without_blocking_safe_cut():
+    raw, fs = _chart_input(basis="")
+    raw["cuts"][0]["narration_ko"] = "한국 성장률은 -15.9%입니다."
+    d = _norm(raw, fs)
+    c = d["cuts"][0]
+    assert c["motion"]["template"] == "text_card"
+    assert "15.9" not in c["narration_ko"]
+    schema.validate_saved_motion(d, fs)
+
+
+def test_ambiguous_multi_value_quote_falls_back_without_locking_directive():
+    raw, fs = _chart_input()
+    fs["number_facts"][0]["source_refs"][0]["quote"] = "한국 성장률 2026년 -15.9% 7.8%"
+    d = _norm(raw, fs)
+    assert d["cuts"][0]["motion"]["template"] == "text_card"
+    assert "motion_bar_unbound:1" in d["header"]["mode_warnings"]
+    schema.validate_saved_motion(d, fs)
+
+
+def test_trend_requires_order_and_keeps_actual_forecast_transition():
+    raw, fs = _chart_input(intent="trend")
+    for i, (period, basis) in enumerate((("2025A", "actual"), ("2027E", "broker_estimate"))):
+        item = raw["cuts"][0]["motion"]["slots"]["items"][i]
+        item["label"] = "한국"
+        fact = fs["number_facts"][i]
+        fact.update(period=period, basis=basis)
+        if basis == "actual":
+            fact["attribution"] = ""
+        fact["source_refs"][0]["quote"] = f"한국 성장률 {period} {fact['value']}%"
+    m = _norm(raw, fs)["cuts"][0]["motion"]
+    assert m["template"] == "bar_compare"
+    assert [(i["period"], i["basis_label"]) for i in m["slots"]["items"]] == [
+        ("2025A", "실적"), ("2027E", "삼성증권 추정")
+    ]
+    raw["cuts"][0]["motion"]["slots"]["items"].reverse()
+    assert _norm(raw, fs)["cuts"][0]["motion"]["template"] == "card_stack"
+
+
+def test_bound_chart_cannot_restate_value_with_wrong_direction_in_narration():
+    raw, fs = _chart_input()
+    raw["cuts"][0]["narration_ko"] = "한국은 15.9% 증가했습니다."
+    cut = _norm(raw, fs)["cuts"][0]
+    assert cut["motion"]["slots"]["items"][0]["value"] == "-15.9%"
+    assert "증가" not in cut["narration_ko"]
+
+
+def test_hook_does_not_print_ambiguous_or_unpaged_value():
+    raw = copy.deepcopy(FX["directive"])
+    raw["cuts"][0].update(source_facts=["num_used_km"], narration_ko="주행 기준을 봅니다.",
+                         motion={"template": "hook_number", "slots": {"fact_id": "num_used_km", "label": "한국"}})
+    fs = copy.deepcopy(FX["fact_sheet"])
+    fact = fs["number_facts"][0]
+    fact.update(period="2026", scope="market", basis="actual", source_refs=[
+        {"chunk_id": "p9", "quote": "한국 주행거리 2026년 7.7만km를 기록했다."},
+    ], validation={"number_match": True, "quote_supports_claim": True})
+    assert _norm(raw, fs)["cuts"][0]["motion"]["template"] == "hook_number"
+    fs["number_facts"][0]["source_page"] = None
+    cut = _norm(raw, fs)["cuts"][0]["motion"]
+    assert cut["template"] == "text_card" and cut["source"] == "자료: 삼성증권"
+    fs["number_facts"][0]["source_page"] = 9
+    fs["number_facts"].append(dict(fs["number_facts"][0], source_page=10))
+    assert _norm(raw, fs)["cuts"][0]["motion"]["template"] == "text_card"
+
+
+def test_signed_bars_descend_from_zero_without_fabricating_zero_height():
+    _, body, _ = templates.bar_compare("s1", {"items": [{"value": "−15.9%"}, {"value": "0%"}]},
+                                       lambda _: 1.0, 5.0)
+    import re
+    zero = int(re.search(r'id="s1-base"[^>]*style="top:(\d+)px', body)[1])
+    negative = re.search(r'id="s1-b0"[^>]*top:(\d+)px;height:(\d+)px', body)
+    assert int(negative[1]) == zero and int(negative[2]) > 0
+    assert 'id="s1-b1"' not in body
+
+
+def test_report_cashflow_and_net_cash_do_not_share_axis():
+    # Samsung auto outlook p17. Both amounts are in KRW billions, but the
+    # full-year cashflow and quarterly closing balance measure different things.
+    raw, fs = _chart_input()
+    for fact, label, value, metric, period in zip(
+        fs["number_facts"], ("2025년", "3Q26"), (-877, 36543), ("순현금흐름", "순현금"), ("2025년", "3Q26"),
+    ):
+        fact.update(value=value, unit="십억원", metric=metric, period=period, source_page=17,
+                    source_refs=[{"chunk_id": "p17", "quote": f"{label} 실적 {metric} {value}십억원"}])
+    for item, label in zip(raw["cuts"][0]["motion"]["slots"]["items"], ("2025년", "3Q26")):
+        item["label"] = label
+    out = _norm(raw, fs)["cuts"][0]["motion"]
+    assert out["template"] == "card_stack"
+    assert "-877십억원" in out["slots"]["items"][0]
+    assert "36543십억원" in out["slots"]["items"][1]
+
+
+def test_motion_render_filters_child_environment(monkeypatch, tmp_path):
+    from subprocess import CompletedProcess
+    from engine import drinks_render
+
+    proj = tmp_path / "motion_proj"
+    proj.mkdir()
+    monkeypatch.setenv("SUPABASE_SERVICE_KEY", "test-sentinel")
+    monkeypatch.setenv("OPENAI_API_KEY", "test-sentinel")
+    monkeypatch.setenv("SENTRY_DSN", "test-sentinel")
+    monkeypatch.setattr(build, "build_project", lambda *_: dict(total_sec=1, cut_map=[], warnings=[]))
+    probe = {"width": config.RENDER_WIDTH, "height": config.RENDER_HEIGHT,
+             "fps": config.RENDER_FPS, "audio_streams": 1, "duration_sec": 1}
+    monkeypatch.setattr(drinks_render, "_probe", lambda _: probe)
+
+    def run(argv, **kw):
+        if "render" in argv:
+            assert kw.get("env") is not None
+            assert not {"SUPABASE_SERVICE_KEY", "OPENAI_API_KEY", "SENTRY_DSN"} & kw["env"].keys()
+            assert kw["env"]["HYPERFRAMES_NO_TELEMETRY"] == "1"
+            (proj / "raw.mp4").touch()
+        else:
+            pathlib.Path(argv[-1]).write_bytes(b"validated")
+        return CompletedProcess(argv, 0, "", "")
+
+    monkeypatch.setattr(build, "_run", run)
+    out = pathlib.Path(build.render({}, str(tmp_path), {})["mp4"])
+    assert out.read_bytes() == b"validated"
+    probe["audio_streams"] = 0
+    with pytest.raises(build.hf_render.HfRenderError, match="소리가 없습니다"):
+        build.render({}, str(tmp_path), {})
+    assert out.read_bytes() == b"validated"
+
+
+def test_saved_motion_refuses_edited_cut_or_changed_fact_sheet():
+    d = _norm()
+    schema.validate_saved_motion(d, FX["fact_sheet"])
+    with pytest.raises(ValueError, match="motion_validation_stale_or_blocked"):
+        schema.validate_saved_motion(d, dict(FX["fact_sheet"], opinion="수정"))
+    d["cuts"][0]["narration_ko"] = "매출은 999조입니다."
+    with pytest.raises(ValueError, match="motion_validation_stale_or_blocked"):
+        schema.validate_saved_motion(d, FX["fact_sheet"])
+    del d["header"]["motion_validation"]
+    with pytest.raises(ValueError, match="motion_validation_stale_or_blocked"):
+        schema.validate_saved_motion(d, FX["fact_sheet"])
+
+
 def test_approval_screen_gets_a_korean_screen_summary():
     c = _norm()["cuts"][3]
     assert c["visual_prompt_ko"].startswith("[좌우 비교]") and "옵션 차만" in c["visual_prompt_ko"]
@@ -266,6 +606,7 @@ def test_report_directive_routes_motion_without_picture_pipeline(monkeypatch):
     monkeypatch.setattr(report_directive, "_generate_with_retry",
                         lambda *a, **k: pytest.fail("모션이 그림 정규화로 갔다"))
     monkeypatch.setattr(md, "call_json", lambda **k: FX["directive"])
+    monkeypatch.setattr(report_directive.grounding, "attach_report_warning", lambda *a: None)
     d = report_directive.generate({"fact_sheet": FX["fact_sheet"], "script_md": "x"}, "motion", {"broker": "삼성증권"})
     assert d["version_type"] == "motion" and len(d["cuts"]) == 7
     assert "warning_summary" in d["header"]
@@ -284,11 +625,12 @@ def test_motion_render_job_uses_no_image_or_video_api(monkeypatch, tmp_path):
     mp4 = tmp_path / "final.mp4"
     mp4.write_bytes(b"x")
     calls: dict = {"jobs": [], "dir": []}
-    d = _norm()
+    fact_sheet = dict(FX["fact_sheet"], source="B · A · 2026.11.18")
+    d = _norm(fs=fact_sheet)
     d.update({"id": "d1", "report_id": "r1"})
     monkeypatch.setattr(report_db, "get_report_directive", lambda _id: d)
     monkeypatch.setattr(report_db, "get_report", lambda _id: {"title": "T", "broker": "B", "analyst": "A"})
-    monkeypatch.setattr(report_db, "get_report_draft", lambda _id: {"fact_sheet": {"source": "B · A · 2026.11.18"}})
+    monkeypatch.setattr(report_db, "get_report_draft", lambda _id: {"fact_sheet": fact_sheet})
     monkeypatch.setattr(report_db, "update_report_directive_status", lambda i, s: calls["dir"].append(s))
     monkeypatch.setattr(report_db, "update_report_render_job", lambda i, **k: calls["jobs"].append(k))
     monkeypatch.setattr(report_db, "upload_render", lambda p, dest: "https://x/" + dest)
@@ -306,3 +648,8 @@ def test_motion_render_job_uses_no_image_or_video_api(monkeypatch, tmp_path):
     assert calls["jobs"][-1]["status"] == "done" and calls["jobs"][-1]["cost_estimate"] == 0.0
     assert calls["dir"] == ["rendering", "rendered"]
     assert seen["meta"] == {"title": "T", "date": "B · A · 2026.11.18", "broker": "", "analyst": ""}
+    seen.clear()
+    fact_sheet["opinion"] = "승인 뒤 변경"
+    with pytest.raises(ValueError, match="motion_validation_stale_or_blocked"):
+        report_render.process_job("j2", "d1", "ko")
+    assert seen == {}
