@@ -150,7 +150,7 @@ class FakeInstagram:
             raise PublishError("container_rejected", "컨테이너 생성 거부(가짜)", response_code="400")
         if audio_configuration is not None and kind != "reel":
             raise PublishError("audio_not_for_kind", "음원은 릴스 컨테이너에만 붙습니다(가짜)", response_code="400")
-        if kind in ("image", "reel") and not url:
+        if kind in ("image", "video", "reel") and not url:
             raise PublishError("media_url_missing", "파일 주소가 없습니다")
         if kind == "carousel":
             kids = children or []
@@ -303,6 +303,8 @@ class GraphInstagram:
         data: dict[str, Any] = {}
         if kind == "image":
             data = {"image_url": url, "is_carousel_item": "true"}
+        elif kind == "video":   # 캐러셀 안의 영상 장(움직이는 카드뉴스) — 3~60초 mp4
+            data = {"media_type": "VIDEO", "video_url": url, "is_carousel_item": "true"}
         elif kind == "carousel":
             data = {"media_type": "CAROUSEL", "children": ",".join(children or []), "caption": caption or ""}
         elif kind == "reel":
