@@ -5340,6 +5340,21 @@ JJERI_BGM_VOLUME = 0.16
 JJERI_BGM_FADE_IN = 0.3
 JJERI_BGM_FADE_OUT = 2.0
 JJERI_LOUDNORM = "loudnorm=I=-15:TP=-1.5:LRA=11"
+# ── 술째리고 이야기 모션 v1(2026-12-04 운영자 "주류공장은 모션그래픽이 기본") — engine/motion/jjeri_story.py ──
+# 스튜디오 승인 대본을 째리 무대에 0원 규칙으로 올린다. 길이는 내용대로(운영자 12-03 "80초 넘어도 경고 없음") — 릴스·쇼츠 상한만 지킨다.
+DRINKS_STORY_PROVIDER: str = "motion"                 # drink_explainer_episodes.provider 값(0098)
+DRINKS_STORY_RENDERER_VERSION: str = "jjeri_story_v1"
+DRINKS_STORY_BEAT_CHARS: int = 30                     # 말풍선 자막 덩어리(2줄 × 17자 안)
+DRINKS_STORY_CHAPTER_CHARS: int = 12                 # 위 장 제목 칸(80px) 한 줄에 들어가는 글자 수 — 넘으면 첫 장면이 제목을 크게
+DRINKS_STORY_TITLE_LINE_CHARS: int = 9                # 제목 카드 한 줄 글자 수(92px · 900px 폭)
+DRINKS_STORY_STRONG_UNITS: tuple[str, ...] = ("원", "엔", "달러", "%", "퍼센트", "도")   # 용어가 있어도 숫자 카드가 이기는 단위(연도 포함)
+DRINKS_STORY_COUNT_MIN: int = 20                     # 이보다 작은 숫자(6호·3가지)는 올라가는 효과 없이 바로 보인다
+DRINKS_STORY_COUNT_SEC: float = 0.6                  # 숫자가 올라가는 시간(초)
+DRINKS_STORY_YEAR_COUNT_FROM: int = 40              # 연도는 이만큼 앞에서부터 올라간다(1852 → 1812부터)
+DRINKS_STORY_TERM_MAX_CHARS: int = 14               # 용어 칩 한 개 글자 수 상한(64px 칩이 무대 폭에 들어가는 길이)
+DRINKS_STORY_COUNT_STEPS: int = 12                    # 숫자 카드 올라가는 단계 수
+DRINKS_STORY_RUNTIME: tuple[float, float] = (10.0, 180.0)   # 초. 위 = 릴스·쇼츠 최대 3분
+DRINKS_STORY_CHARS_PER_SEC: float = 7.5               # 지시서 단계 길이 어림(실측은 렌더 때 TTS)
 
 JJERI_SEARCH_CHIP_DELAY = 0.3
 JJERI_VOTE_INPUT_AT = 2.4

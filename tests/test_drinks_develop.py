@@ -250,7 +250,8 @@ def test_evidence_insufficient_blocks_without_writing_and_tells_the_operator_wha
             src_row("누군가의 후기", sid="s4", kind="community"), src_row("질문 신호 글", sid="s5", role="discovery"),
             src_row("자동 수집 블로그", sid="s6", linked=False, kind="media")]
     rpc = FakeRpc(sources=rows)
-    res = dd.process_job(job(), rpc, deps(extract_claims=fake_extract(QUOTES[:2])))   # 2건 < 최소 3건
+    # 주소만 등록한 출처는 내려받아 보고(2026-12-04 코덱스 ❌), 못 받으면 붙여넣으라고 안내한다 — 여기서는 내려받기 도구가 없다.
+    res = dd.process_job(job(), rpc, deps(extract_claims=fake_extract(QUOTES[:2]), fetcher_factory=lambda hosts: None))   # 2건 < 최소 3건
     assert res["status"] == "blocked"
     f = rpc.finish
     assert f["outcome"] == "blocked" and f["error_code"] == "evidence_insufficient"
@@ -1175,6 +1176,10 @@ def test_owner_link_without_body_is_downloaded_and_used_as_evidence(monkeypatch)
     got, skipped = dd.gather_sources(job(), FakeRpc(sources=rows), {"request_id": "q", "lease_token": "l"}, dd.Deps(fetcher_factory=lambda h: Fetcher()))
     assert [s.url for s in got] == ["https://shop.example.jp/chivas"] and "미즈나라" in got[0].text
     assert got[0].new_source["relation_note"] == "사장님이 붙인 참고 링크(내려받음)"
+    # 같은 주소가 예전에 다른 종류(official)로 주소만 등록돼 DB 가 그 스냅숏을 재사용해도 내려받는다(코덱스 ❌ 재현)
+    official = [{**rows[0], "source_kind": "official"}]
+    got3, _ = dd.gather_sources(job(), FakeRpc(sources=official), {"request_id": "q", "lease_token": "l"}, dd.Deps(fetcher_factory=lambda h: Fetcher()))
+    assert [s.url for s in got3] == ["https://shop.example.jp/chivas"]
     # 내려받기 도구가 없으면 멈추지 않고 사유를 남긴다
     got2, skipped2 = dd.gather_sources(job(), FakeRpc(sources=rows), {"request_id": "q", "lease_token": "l"}, dd.Deps(fetcher_factory=lambda h: None))
-    assert got2 == [] and any("사장님 링크를 내려받지 못함" in x["why"] for x in skipped2)
+    assert got2 == [] and any("주소를 내려받지 못함" in x["why"] for x in skipped2)

@@ -762,14 +762,16 @@ def gather_sources(job: dict[str, Any], rpc: Rpc, lease: dict[str, Any], deps: D
             skipped.append({"title": label, "why": f"출처 종류가 {kind} 라 자동으로 쓰지 않음(공식·전문·제조사만)"})
             continue
         if not r.get("body_text"):
-            # 2026-12-03 스튜디오 개편: 사장님이 첫 화면에서 붙인 링크(주소만)는 직접 내려받아 근거로 쓴다(독립 검사 ❌3).
-            # 종류 'other' = 첫 화면 입력창 링크. 공식·전문 문서의 주소만 등록은 예전처럼 공식 목록이 본문을 채운다.
-            if r.get("linked") and r.get("canonical_url") and r.get("role") != "discovery" and kind == "other":
+            # 2026-12-03 스튜디오 개편: 사장님이 붙인 링크(주소만)는 직접 내려받아 근거로 쓴다(독립 검사 ❌3).
+            # 종류로 가르지 않는다 — 같은 주소가 예전에 'official' 등으로 등록돼 있으면 DB 가 그 스냅숏을 재사용한다(코덱스 ❌).
+            # 공식 목록에 있는 문서만 예외: 그 본문은 find_official 이 채운다.
+            if (r.get("linked") and r.get("canonical_url") and r.get("role") != "discovery"
+                    and same_doc_key(r["canonical_url"]) not in auto_official_keys()):
                 src, note = fetch_page_source(str(r["canonical_url"]), deps, str(label or ""), "사장님이 붙인 참고 링크(내려받음)")
                 if src is not None:
                     usable.append(src)
                     continue
-                skipped.append({"title": label, "why": f"사장님 링크를 내려받지 못함 — {note}"})
+                skipped.append({"title": label, "why": f"본문이 없고 주소를 내려받지 못함(사장님 링크) — {note}"})
                 continue
             skipped.append({"title": label, "why": "본문이 없고 주소만 등록돼 있음 — 원문을 붙여넣어야 읽을 수 있음"})
             continue

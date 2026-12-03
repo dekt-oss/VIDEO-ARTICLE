@@ -8,8 +8,7 @@ import { useDrinksAction } from "./useDrinksAction";
 import { useRegisterPrimary } from "./work/primaryBridge";
 import {
   CLAY_PROVIDER, EPISODE_LABEL, PROCESS_CHECKS, QUALITY_CHECKS, canJudge, canSelect, kstMinute, neededKinds, nextStep, slotCosts, usableApproval,
-  type ExplainerCandidate, type ExplainerSlot, type ExplainerStatus,
-} from "@/lib/drinks/explainerQueue";
+  type ExplainerCandidate, type ExplainerSlot, type ExplainerStatus, MOTION_PROVIDER, motionPartLabel } from "@/lib/drinks/explainerQueue";
 
 const usd = (v: unknown, d = 3) => `$${Number(v ?? 0).toFixed(d)}`;
 const ROLE: Record<string, string> = { mechanism: "3D 도해", reality: "실사형" };
@@ -143,6 +142,21 @@ export default function ExplainerProduction({ planId, status, activeJob, hidePri
     hidePrimary && step === "request_buy" && Boolean(open));
   const requestAssemble = () => run("explainer_request_assemble", { plan_revision_id: planId }, "조립을 요청했습니다(0원, 사지 않습니다)", "조립");
   const assembleClaimed = useRegisterPrimary("explainer_request_assemble", { submit: requestAssemble, disabled: busy || busyJob, title: busyTitle }, hidePrimary && step === "request_assemble");
+  // 모션그래픽(0098) 편은 살 것·클립·근거 번호 칸이 없다 — 그 칸을 읽는 아래 표 대신 장면 부품만 보인다(독립 검사 ❌1).
+  if (ep?.provider === MOTION_PROVIDER) {
+    return (
+      <section className="section">
+        <h3>모션그래픽 제작 <span className="pill">{EPISODE_LABEL[ep.state]}</span></h3>
+        <p className="muted">그림·영상을 사지 않습니다. 째리 목소리(제미나이)와 화면 부품으로 만듭니다.</p>
+        {ep.last_message && <p className={ep.state.endsWith("fail") ? "banner-block" : "banner-warn"}>{ep.last_message}</p>}
+        {activeJob && <p className="dk-kv">진행 중인 작업: {activeJob.renderer} ({activeJob.status})</p>}
+        {d && <ol>{d.slots.map((s) => <li key={s.n}><b>{motionPartLabel(s.part)}</b> — {(s.beats ?? [s.narration]).join(" / ")}</li>)}</ol>}
+        {step === "request_plan" && !planClaimed && <div className="actions"><button className="btn pick" disabled={busy || busyJob} onClick={requestPlan}>화면 구성 만들기 (0원)</button></div>}
+        {step === "request_assemble" && !assembleClaimed && <div className="actions"><button className="btn pick" disabled={busy || busyJob} title={busyTitle} onClick={requestAssemble}>영상 만들기</button>
+          <span className="muted">째리 목소리(몇 센트)만 들고 아무것도 사지 않습니다.</span></div>}
+      </section>
+    );
+  }
   return (
     <section className="section">
       <h3>설명형 제작 <span className="pill">{ep ? EPISODE_LABEL[ep.state] : "시작 전"}</span></h3>
@@ -173,7 +187,7 @@ export default function ExplainerProduction({ planId, status, activeJob, hidePri
                   <td style={{ padding: 4 }}>{s.narration}</td>
                   <td style={{ padding: 4 }} className="muted">{s.visual_prompt}</td>
                   <td style={{ padding: 4 }} className="muted">{s.motion_prompt}</td>
-                  <td style={{ padding: 4 }}><b>{s.visual_claim_ko}</b><br /><span className="muted">근거 {s.claim_ids.join(", ") || "없음"} · 단순화 {s.allowed_simplification}<br />금지할 오해: {s.forbidden_misreading}</span></td>
+                  <td style={{ padding: 4 }}><b>{s.visual_claim_ko}</b><br /><span className="muted">근거 {(s.claim_ids ?? []).join(", ") || "없음"} · 단순화 {s.allowed_simplification}<br />금지할 오해: {s.forbidden_misreading}</span></td>
                   <td style={{ padding: 4 }}>{s.clip_sec}초{s.candidates_planned > 1 ? ` × 후보 ${s.candidates_planned}` : ""}<br /><span className="muted">사용 {(s.last_src_ms / 1000).toFixed(1)}초</span></td>
                   <td style={{ padding: 4 }}>{usd(s.image_est_usd + s.clip_est_usd * s.candidates_planned)}</td>
                 </tr>
