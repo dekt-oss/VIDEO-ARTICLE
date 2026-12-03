@@ -174,3 +174,19 @@ def test_pitch_drift_retakes_toward_owner_approved_height(tmp_path, monkeypatch)
     monkeypatch.setattr(gemini_tts.voice_qc, "score", lambda path, ref: refs.append(ref) or next(scores))
     gemini_tts.synthesize("가", str(tmp_path / "a.wav"), preset="paper_solo")
     assert len(seen) == 3 and set(refs) == {151.5}
+
+
+def test_motion_directive_carries_engine_version():
+    # 없으면 작업 화면(decision.ts isOutdatedEngine)이 모든 모션 지시서를 "옛 엔진 ⛔"으로 본다(2026-12-03 점검)
+    from engine.motion import schema
+    d = schema.normalize_motion_directive({"cuts": []}, {}, "")
+    assert d["header"]["engine_version"] == config.DIRECTIVE_ENGINE_VERSION
+
+
+def test_report_engine_default_matches_screen_default():
+    import re
+    src = (Path(__file__).resolve().parents[1] / "web" / "lib" / "versions.ts").read_text(encoding="utf-8")
+    meta = re.search(r"ALL_REPORT_VERSION_META: VersionMeta\[\] = \[(.*?)\n\];", src, re.S).group(1)
+    paused = re.findall(r'"(\w+)"', re.search(r"PAUSED_VERSIONS: VersionType\[\] = \[(.*?)\]", src).group(1))
+    first_unpaused = [k for k in re.findall(r'key: "(\w+)"', meta) if k not in paused][0]
+    assert config.REPORT_DEFAULT_VERSION == first_unpaused
