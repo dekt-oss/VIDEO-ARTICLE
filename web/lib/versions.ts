@@ -49,13 +49,16 @@ const ALL_REPORT_VERSION_META: VersionMeta[] = [
   },
   // 2026-11-24 운영자 지시 — HyperFrames 모션그래픽. 그림 생성 API 를 안 써서 렌더비 0원.
   //   리포트 라인 전용(논문 목록에는 없다). 한국어만 렌더한다.
-  //   ★ 기본값 전환(맨 앞으로)은 운영 렌더 1편 확인 뒤 별도 커밋(계획서 §8).
-  { key: "motion", label: "모션그래픽", hint: "도형·숫자·자막 애니메이션. 그림 생성 없음(음성만 편당 몇 센트), 한국어만" },
+  // ★ 2026-12-03 운영자 결정 "3D 는 안 쓰고 모션그래픽이 메인" — 운영 시범 1편(지시서 67dc5c40, 63.9초·QA 통과) 뒤 기본값으로.
+  { key: "motion", label: "모션그래픽", hint: "도형·숫자·자막 애니메이션. 그림 생성 없음, 음성만 제미나이(편당 몇 센트), 한국어만" },
 ];
 
-export const REPORT_VERSION_META: VersionMeta[] = ALL_REPORT_VERSION_META.filter(notPaused);
+// 리포트 화면에서 쉬는 버전 — 공용 PAUSED_VERSIONS(만화식)에 더해 3D 그래픽(2026-12-03).
+//   화면에서만 뺀다: 엔진·옛 지시서·렌더 기록은 그대로이고 이름표(reportVersionLabel)도 남는다.
+const REPORT_PAUSED_VERSIONS: VersionType[] = [...PAUSED_VERSIONS, "photo"];
+export const REPORT_VERSION_META: VersionMeta[] = ALL_REPORT_VERSION_META.filter((m) => !REPORT_PAUSED_VERSIONS.includes(m.key));
 export const REPORT_VERSION_KEYS: VersionType[] = REPORT_VERSION_META.map((v) => v.key);
-export const REPORT_DEFAULT_VERSION_KEY: VersionType = REPORT_VERSION_KEYS[0] ?? "photo";
+export const REPORT_DEFAULT_VERSION_KEY: VersionType = REPORT_VERSION_KEYS[0] ?? "motion";
 
 /**
  * 초안 요청에 실어 보낼 "이어서 만들 지시서 버전"(0046). 미허용 값·중복을 걷어낸다.

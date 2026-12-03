@@ -3982,7 +3982,7 @@ REPORT_SOURCE_LABEL_BY_LANG: dict[str, str] = {"ko": "출처", "en": "Source"}
 COMPLIANCE_DISCLAIMER_MARKERS: tuple[str, ...] = ("투자 권유가 아", "판단과 책임", "정보 제공 목적")
 
 # ─ PF2 영상화 (지시서→렌더) — 논문 VIDEO_* 대응. 렌더 엔진은 그대로 재사용 ─
-REPORT_DEFAULT_VERSION: str = os.getenv("REPORT_DEFAULT_VERSION", "comic")  # config.VIDEO_VERSIONS 중
+REPORT_DEFAULT_VERSION: str = os.getenv("REPORT_DEFAULT_VERSION", "motion")  # 화면 기본값(web/lib/versions.ts REPORT_DEFAULT_VERSION_KEY)과 같게 — 만화식은 쉬는 중
 # 영상 상단 시리즈 제목(논문 SERIES_TITLE 대응). 언어별.
 # 운영자 결정(2026-07-30): "하루 한 리포트" → "오늘의 리포트".
 # 논문 시리즈("하루 한 편")를 그대로 변주한 이름이라 어색했다. 채널 통합 후 같은 채널에

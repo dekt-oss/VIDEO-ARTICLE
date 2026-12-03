@@ -30,7 +30,7 @@
     전에는 운영에 쓰지 않는다.** `RENDER_BUDGET_CAP_USD` 는 잡 단위라 여러 버전·언어 총액은 ⑤ 확인 모달만 본다.
     — `docs/수정명세서_웹툰버전_v1.md`
   - **폐기됨:** `editorial`(2026-07-28), **설명판형 `explainer`(2026-08-28)** — `docs/deviation-drop-explainer-webtoon.md`.
-  - **모션그래픽 `motion`(리포트 전용, 2026-11-24)** — HyperFrames 템플릿 렌더, 그림 API 0원. LLM 은 템플릿·칸만 고르고
+  - **모션그래픽 `motion`(리포트 전용, 2026-11-24 · 2026-12-03 부터 리포트 기본이자 유일한 화면 버전 — 3D 는 숨김)** — HyperFrames 템플릿 렌더, 그림 API 0원. LLM 은 템플릿·칸만 고르고
     칸 숫자는 Fact Sheet 단위째 검문(`engine/motion/`). 실렌더 확인: `python -m scripts.motion_preview tests/fixtures/motion_usedcar.json`. — `docs/deviation-motion-graphics.md`
   - **음성은 라인별 제미나이 묶음**(2026-12-02) — 술째리고 Alnilam, 하루 대화형 하나 박사 Laomedeia·상대역 Puck, 리포트 단독 하나 박사, 논문 단독 Puck(남).
     정본 `config.GEMINI_TTS_PRESETS`(12-03 듣기 확인 통과, 전부 제미나이 기본 — 되돌리기는 라인별 edge 스위치). — `docs/deviation-line-voice-presets.md`

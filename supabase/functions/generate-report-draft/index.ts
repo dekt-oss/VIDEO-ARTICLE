@@ -937,7 +937,7 @@ function buildSource(report: any) {
 // 생성 / 재검사
 // ─────────────────────────────────────────────────────────────
 // = engine/config.VIDEO_VERSIONS 중 리포트 공장이 발주하는 것(web/lib/versions.ts REPORT_VERSION_KEYS).
-const CHAINABLE_VERSIONS = new Set(["comic", "photo"]);
+const CHAINABLE_VERSIONS = new Set(["comic", "photo", "motion"]);   // motion = 리포트 전용(config.REPORT_ONLY_VERSIONS)
 
 function chainableVersions(raw: unknown): string[] {
   const list = Array.isArray(raw) ? raw : [];

@@ -307,3 +307,14 @@ def test_motion_render_job_uses_no_image_or_video_api(monkeypatch, tmp_path):
     assert calls["jobs"][-1]["status"] == "done" and calls["jobs"][-1]["cost_estimate"] == 0.0
     assert calls["dir"] == ["rendering", "rendered"]
     assert seen["meta"] == {"title": "T", "date": "B · A · 2026.11.18", "broker": "", "analyst": ""}
+
+
+def test_bar_badge_does_not_cover_values():
+    # 2026-12-03 운영 시범: 값이 비슷한 막대 비교에서 배지가 막대 위 숫자를 덮었다.
+    import re
+    from engine.motion import templates
+    s = {"title": "t", "items": [{"label": "1분기", "value": "1,330원"}, {"label": "3분기", "value": "1,365원"}],
+         "badge": "상저하고"}
+    css, body, js = templates.bar_compare("x", s, lambda i: 0.0, 5.0)
+    tops = [int(t) for t in re.findall(r'class="x-val"[^>]*top:(-?\d+)px', body)]
+    assert tops and min(tops) >= 420, tops

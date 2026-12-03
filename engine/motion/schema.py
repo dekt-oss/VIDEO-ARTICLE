@@ -343,6 +343,7 @@ def normalize_motion_directive(obj: dict, fact_sheet: dict | None, broker: str =
         "cta_ko": str(header_in.get("cta_ko") or ""), "cta_en": str(header_in.get("cta_en") or ""),
         "total_estimated_sec": int(sum(c["estimated_sec"] for c in cuts)),
         "version_type": config.MOTION_VERSION, "broker": broker,
+        "engine_version": config.DIRECTIVE_ENGINE_VERSION,   # 없으면 작업 화면이 늘 "옛 엔진 ⛔"으로 본다
         "mode_warnings": sorted(set(warns)), "block_reasons": [], "approval_blocked": False,
         # 발주 확인 모달(web/lib/orderCost.ts)이 읽는 자리 — 그림·영상 생성이 없으니 0원.
         "cost_plan": {"estimated_total_generation_cost_usd": 0.0, "unique_asset_count": 0,

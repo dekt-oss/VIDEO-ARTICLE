@@ -20,3 +20,9 @@
 ## 되돌리는 법
 - 대시보드에서 숨기려면 `web/lib/versions.ts` 의 motion 항목을 지운다. 엔진 분기는 남아도 해가 없다.
 - 기본값 전환은 별도 커밋이다. 되돌릴 때는 그 커밋만 revert 한다.
+
+## 2026-12-03 — 리포트 메인 전환
+- 운영자 결정 "3D 는 안 쓰고 모션그래픽이 메인". 운영 시범 1편(지시서 67dc5c40, 운영 워커, 63.9초·QA 통과·음성 제미나이 $0.05) 뒤
+  리포트 화면 기본이자 유일한 버전으로 바꿨다(`web/lib/versions.ts` REPORT_PAUSED_VERSIONS 에 photo, `config.REPORT_DEFAULT_VERSION="motion"`).
+- 시범에서 막대 비교의 배지가 값 숫자를 덮는 것을 발견 → 배지가 있으면 막대를 낮춘다(`templates.BAR_MAX_H_WITH_BADGE`).
+- 되돌리기: ① versions.ts 에서 photo 를 쉬는 목록에서 빼 새 발주 기본 복원 → ② 대기 중 모션 잡 처리 → ③ `REPORT_DEFAULT_VERSION` 복원.

@@ -90,10 +90,15 @@ def hook_number(sid: str, s: dict, cue: Cue, dur: float) -> tuple[str, str, str]
 
 
 # ── 2. 막대 비교 (값 표기 or 상대 높이) ─────────────────────────
+BAR_MAX_H_WITH_BADGE = 440   # 960 - 440 - 86 = 434px ≥ 배지 아래 끝(약 300+120)
+
+
 def bar_compare(sid: str, s: dict, cue: Cue, dur: float) -> tuple[str, str, str]:
     items = [i for i in (s.get("items") or []) if isinstance(i, dict)][:4]
     n = max(1, len(items))
-    base, max_h = 960, 560
+    # 배지(top 300px·80px 글자·기울임)가 있으면 막대를 낮춰 값 글자(막대 위 86px)가 배지 아래에 오게 한다 —
+    #   값이 비슷한 비교(환율 1,33x원 등)에서 배지가 숫자를 덮었다(2026-12-03 운영 시범 렌더).
+    base, max_h = 960, (BAR_MAX_H_WITH_BADGE if s.get("badge") else 560)
     vals = [_num(i.get("value")) if i.get("value") else None for i in items]
     rels = [i.get("rel") for i in items]
     nums = [v if v is not None else (float(r) if isinstance(r, (int, float)) else None) for v, r in zip(vals, rels)]
