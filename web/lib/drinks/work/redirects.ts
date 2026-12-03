@@ -62,7 +62,7 @@ export function legacyTopicsRedirect(pathname: string, search: string): string |
   if (pathname !== "/drinks/topics" && pathname !== "/drinks/topics/") return null;
   const params = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
   const tab = params.get("tab");
-  if (tab !== "mine" && tab !== "memes" && tab !== "held") return "/drinks/studio";
+  if (tab !== "mine" && tab !== "held") return "/drinks/studio";   // 밈 카드 탭은 2026-12-03 내림
   const page = params.get("page");
   return `/drinks/studio?tab=${tab}${page ? `&page=${encodeURIComponent(page)}` : ""}`;
 }

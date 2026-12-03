@@ -67,7 +67,7 @@ const LOGICAL: Record<StudioScreen, (typeof STEPS)[number]["id"]> = {
 };
 const POLL_MS = 5000;
 
-export default function StudioClient({ items, problems, status, statusProblem, files, resultProblem, selectedTopicId, today, lane, production, publish, pickContext, summary, header, footer }: {
+export default function StudioClient({ items, problems, status, statusProblem, files, resultProblem, selectedTopicId, today, lane, production, publish, pickContext, summary, header, footer, listMode = "candidates" }: {
   items: StudioCollectItem[]; problems: string[]; status: StudioStatus | null; statusProblem: string | null;
   files: StudioResultFile[]; resultProblem: string | null; selectedTopicId: string | null;
   /** 서버가 정한 오늘(KST) — 자정 무렵 서버·브라우저의 "오늘/어제"가 갈리지 않게 */
@@ -77,6 +77,8 @@ export default function StudioClient({ items, problems, status, statusProblem, f
   pickContext: { week: string; budgetId: string | null };
   /** 목록 머리 설명 · ① 화면 위·아래에 붙는 서버 칸(탭·한도, 손으로 넣기) */
   summary?: string; header?: ReactNode; footer?: ReactNode;
+  /** 2026-12-03: "mine" = 첫 화면(진행 중인 내 작업만), "candidates" = 수집 후보 보기 */
+  listMode?: "mine" | "candidates";
 }) {
   const router = useRouter();
   const phase = studioPhase(status, { lane, episodeState: production?.explainer?.episode?.state ?? null, outputStatus: production?.outputReview?.status ?? null });
@@ -173,7 +175,7 @@ export default function StudioClient({ items, problems, status, statusProblem, f
 
       {screen === "collect" && <div className="sj-slot">{header}</div>}
       {screen === "collect" && (
-        <Collect summary={summary} today={today} items={items} problems={problems} selKey={selKey} sel={sel} busy={busy}
+        <Collect listMode={listMode} summary={summary} today={today} items={items} problems={problems} selKey={selKey} sel={sel} busy={busy}
           onSelect={(k) => { setSelKey(k); setFormat(defaultFormat(items.find((i) => i.key === k) ?? null)); }}
           checked={checked} onCheck={(k) => setChecked((c) => (c.includes(k) ? c.filter((x) => x !== k) : c.length < BATCH_MAX ? [...c, k] : c))}
           onClearChecked={() => setChecked([])} onStartMany={startMany}
@@ -209,9 +211,9 @@ export default function StudioClient({ items, problems, status, statusProblem, f
 }
 
 // ── ① 소재 고르기 ────────────────────────────────────────────────────────────
-function Collect({ summary, today, items, problems, selKey, onSelect, checked, onCheck, onClearChecked, onStartMany, sel, busy, current, format, onFormat, onPrepare, onAdd, onOpen }: {
+function Collect({ listMode, summary, today, items, problems, selKey, onSelect, checked, onCheck, onClearChecked, onStartMany, sel, busy, current, format, onFormat, onPrepare, onAdd, onOpen }: {
   checked: string[]; onCheck: (k: string) => void; onClearChecked: () => void; onStartMany: (list: StudioCollectItem[], f: StudioLane) => void;
-  summary?: string; today: string; items: StudioCollectItem[]; problems: string[]; selKey: string | null; onSelect: (k: string) => void; sel: StudioCollectItem | null; busy: boolean;
+  listMode: "mine" | "candidates"; summary?: string; today: string; items: StudioCollectItem[]; problems: string[]; selKey: string | null; onSelect: (k: string) => void; sel: StudioCollectItem | null; busy: boolean;
   current: ReturnType<typeof studioPhase> | null; format: FormatChoice; onFormat: (f: FormatChoice) => void;
   onPrepare: (i: StudioCollectItem) => void; onAdd: (i: StudioCollectItem, f: StudioLane) => void; onOpen: (topicId: string, f: StudioLane) => void;
 }) {
@@ -242,14 +244,15 @@ function Collect({ summary, today, items, problems, selKey, onSelect, checked, o
   return (
     <section aria-labelledby="sj-collect-h">
       <div className="sj-intro">
-        <div><p className="sj-kicker">COLLECT / SELECT</p><h1 id="sj-collect-h">어떤 이야기를 만들까요?</h1>
-          <p>수집된 질문에서 소재를 고르면, 초안까지 준비해 드려요.</p>
+        <div><p className="sj-kicker">{listMode === "mine" ? "IN PROGRESS" : "COLLECT / SELECT"}</p>
+          <h1 id="sj-collect-h">{listMode === "mine" ? "진행 중인 작업" : "수집 후보"}</h1>
+          <p>{listMode === "mine" ? "위에서 넣은 주제와 고른 소재가 여기 모여요. 누르면 대본·제작·등록으로 이어져요." : "매일 모은 질문이에요. 소재를 고르면 초안까지 준비해 드려요."}</p>
           <p>여러 개 한 번에: 소재 앞 네모를 체크하면 ‘선택한 소재’ 칸에 모여요(최대 {BATCH_MAX}개). 빼려면 체크를 다시 누르거나 그 칸의 [빼기]를 눌러요.</p></div>
-        <span className="sj-note">고를 수 있는 소재 · {items.length}개</span>
+        <span className="sj-note">{listMode === "mine" ? "진행 중" : "고를 수 있는 소재"} · {items.length}개</span>
       </div>
       {summary && <p className="sj-note">{summary}</p>}
       {problems.map((p) => <p key={p} className="sj-error" role="alert">읽지 못한 칸이 있어요 — {p}</p>)}
-      {items.length === 0 ? <p className="sj-empty">지금 자동으로 초안까지 만들 수 있는 소재가 없어요. 수집이 돌면 여기에 나타나요.</p> : (
+      {items.length === 0 ? <p className="sj-empty">{listMode === "mine" ? "아직 진행 중인 작업이 없어요. 위에 주제를 넣어 시작하세요." : "지금 자동으로 초안까지 만들 수 있는 소재가 없어요. 수집이 돌면 여기에 나타나요."}</p> : (
         <div className="sj-layout">
           <ul className="sj-stack" aria-label="수집된 소재">
             {items.flatMap((t, idx) => [dayHead(t, idx), (

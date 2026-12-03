@@ -1157,3 +1157,24 @@ def test_migration_0095_haiku_matches_engine_config():
     p = config.TEXT_PRICING[config.MODEL_TEXT_DEFAULT]
     inp, out = round(p["text_input_per_token"] * 1e6, 2), round(p["text_output_per_token"] * 1e6, 2)
     assert re.search(rf"when '{re.escape(config.MODEL_TEXT_DEFAULT)}'\s+then jsonb_build_object\('in', {inp:.2f} / 1e6, 'out', {out:.2f} / 1e6\)", prices)
+
+
+def test_owner_link_without_body_is_downloaded_and_used_as_evidence(monkeypatch):
+    """2026-12-03 스튜디오 개편(독립 검사 ❌3): 첫 화면에서 붙인 링크(종류 other, 주소만)는 직접 내려받아 근거로 쓴다."""
+    page = "<html><head><title>시바스 미즈나라</title></head><body><p>" + "미즈나라 오크에서 숙성했다. " * 60 + "</p></body></html>"
+
+    class Fetcher:
+        def get(self, url, accept=None, params=None, headers=None):
+            if url.endswith("/robots.txt"):
+                return SimpleNamespace(body=b"", charset="utf-8", url=url, status=404)
+            return SimpleNamespace(body=page.encode(), charset="utf-8", url=url)
+    monkeypatch.setattr(dd, "find_official", lambda topic, deps: ([], []))
+    monkeypatch.setattr(dd, "find_web", lambda topic, deps, ledger=None, skip=None, limit=None: ([], []))
+    rows = [{"snapshot_id": "s1", "linked": True, "role": "evidence", "source_kind": "other", "title": None,
+             "canonical_url": "https://shop.example.jp/chivas", "body_text": None}]
+    got, skipped = dd.gather_sources(job(), FakeRpc(sources=rows), {"request_id": "q", "lease_token": "l"}, dd.Deps(fetcher_factory=lambda h: Fetcher()))
+    assert [s.url for s in got] == ["https://shop.example.jp/chivas"] and "미즈나라" in got[0].text
+    assert got[0].new_source["relation_note"] == "사장님이 붙인 참고 링크(내려받음)"
+    # 내려받기 도구가 없으면 멈추지 않고 사유를 남긴다
+    got2, skipped2 = dd.gather_sources(job(), FakeRpc(sources=rows), {"request_id": "q", "lease_token": "l"}, dd.Deps(fetcher_factory=lambda h: None))
+    assert got2 == [] and any("사장님 링크를 내려받지 못함" in x["why"] for x in skipped2)
