@@ -91,6 +91,8 @@ test("시각 표기는 지역 설정과 무관하다(hydration)", () => {
 
 test("0098 모션그래픽: 살 것이 없고, 지시서 직후 [영상 만들기], 부품은 운영자 말로", () => {
   assert.deepEqual(neededKinds("motion"), []);
+  const motion = { episode: { state: "directive_ready", provider: "motion" }, approvals: [], slots: [] } as unknown as ExplainerStatus;
+  assert.equal(nextStep(motion), "request_assemble", "모션은 결재 없이 바로 만들기(코덱스 ❌)");
   assert.equal(motionStage("directive_ready", null).canAssemble, true);
   assert.equal(motionStage("rehearsal", { renderer: "explainer_render", status: "running" }).canAssemble, false);
   assert.equal(motionStage("auto_qa_fail", null, "자동 검사 불합격").stopped, true);

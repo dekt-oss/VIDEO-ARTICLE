@@ -161,6 +161,7 @@ export function nextStep(s: ExplainerStatus): NextStep {
   const st = s.episode?.state;
   if (!st || st === "plan_draft") return "request_plan";
   if (st === "unknown_billed") return "close_unknown";
+  if (st === "directive_ready" && s.episode?.provider === MOTION_PROVIDER) return "request_assemble";   // 0098: 살 것 없이 바로 만든다
   if (st === "directive_ready" || st === "blocked_budget") {
     return usableApproval(s.approvals, s.episode?.provider) ? "request_buy" : "open_approval";
   }

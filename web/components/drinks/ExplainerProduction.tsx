@@ -151,6 +151,9 @@ export default function ExplainerProduction({ planId, status, activeJob, hidePri
         {ep.last_message && <p className={ep.state.endsWith("fail") ? "banner-block" : "banner-warn"}>{ep.last_message}</p>}
         {activeJob && <p className="dk-kv">진행 중인 작업: {activeJob.renderer} ({activeJob.status})</p>}
         {d && <ol>{d.slots.map((s) => <li key={s.n}><b>{motionPartLabel(s.part)}</b> — {(s.beats ?? [s.narration]).join(" / ")}</li>)}</ol>}
+        {step === "request_plan" && !planClaimed && <div className="actions"><button className="btn pick" disabled={busy || busyJob} onClick={requestPlan}>화면 구성 만들기 (0원)</button></div>}
+        {step === "request_assemble" && !assembleClaimed && <div className="actions"><button className="btn pick" disabled={busy || busyJob} title={busyTitle} onClick={requestAssemble}>영상 만들기</button>
+          <span className="muted">째리 목소리(몇 센트)만 들고 아무것도 사지 않습니다.</span></div>}
       </section>
     );
   }

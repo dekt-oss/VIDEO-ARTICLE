@@ -174,6 +174,11 @@ def test_migration_0098_contract():
     ("1852년부터 이어졌어요.", {"part": "number", "value": "1852", "unit": "년"}),
     ("15%의 알코올이에요.", {"part": "number", "value": "15", "unit": "%"}),
     ("누룩이라는 곰팡이를 써요.", {"part": "terms", "terms": ["누룩"]}),
+    ("술이라는 말이 있어요.", {"part": "terms", "terms": ["술"]}),
+    ("영하 -10도에서 보관해요.", {"part": "still"}),            # 부호를 떼면 뜻이 바뀐다(코덱스 ❌)
+    ("할인율은 10~20%예요.", {"part": "still"}),                # 범위의 끝만 보이면 안 된다
+    ("15% 이상이에요.", {"part": "still"}),                     # 한정어를 떼면 안 된다
+    ("약 300년 됐어요.", {"part": "still"}),
     ("야마하이라는 방식이에요.", {"part": "terms", "terms": ["야마하이"]}),
 ])
 def test_cards_keep_the_meaning_of_the_script(narration, part):
@@ -185,8 +190,11 @@ def test_overlays_come_in_every_shape_and_never_as_single_letters():
     assert story.overlay_texts("아라마사 1852") == ["아라마사 1852"]
     assert story.overlay_texts('["기모토", "6호 효모"]') == ["기모토", "6호 효모"]
     assert story.overlay_texts([{"text": None}, {"text": "기모토"}, None, ""]) == ["기모토"]
-    slots = story.directive_slots([{"narration": "처음"}, {"narration": "그냥 맛있어요.", "overlays": "기모토"}, {"narration": "끝"}])
+    slots = story.directive_slots([{"narration": "처음"}, {"narration": "기모토 방식이에요.", "overlays": "기모토"}, {"narration": "끝"}])
     assert slots[1]["part"] == {"part": "terms", "terms": ["기모토"]}
+    # 나레이션에 없는 글자칸(근거 검사 밖)은 카드가 되지 않는다(코덱스 ❌)
+    slots = story.directive_slots([{"narration": "처음"}, {"narration": "그냥 맛있어요.", "overlays": "수명 100년 증가"}, {"narration": "끝"}])
+    assert slots[1]["part"] == {"part": "still"}
 
 
 def test_render_failure_keeps_the_reason_and_allows_retry(monkeypatch):

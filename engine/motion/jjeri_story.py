@@ -25,8 +25,11 @@ from engine.motion.jjeri_class.timeline import build_timeline
 CATEGORY_LABEL = {"sake": "사케", "whisky": "위스키", "traditional": "전통주", "wine": "와인", "beer": "맥주"}
 SERIES_LABEL = {"price_lab": "술값연구소", "story": "명가·명품 이야기", "class": "술 수업", "anatomy": "술 해부"}
 # 단위 뒤에는 끝·띄어쓰기·문장부호·조사만 온다 — '16세기'·'6개월'·'3원칙'·'2도정' 을 '16세'·'6개'·'3원'·'2도' 로 읽지 않는다(독립 검사 ❌3).
-_AFTER_UNIT = r"(?=$|[\s,.?!…·)'\"’”」』]|(?:부터|까지|째|쯤|만에|만|짜리|동안|간|전|후|이나|이에요|이죠|입니다|예요|이|가|은|는|을|를|의|에|도|로)(?![가-힣]{2}))"
+_AFTER_UNIT = r"(?=$|[\s,.?!…·)'\"’”」』]|(?:부터|까지|째|만에|짜리|동안|간|이에요|이죠|입니다|예요|이|가|은|는|을|를|의|에|도|로)(?![가-힣]{2}))"
 _NUMBER = re.compile(r"(\d[\d,]*(?:\.\d+)?)\s*(년대|년|원|엔|달러|퍼센트|%|도|호|배|병|가지|개|위|살|세|대|ml|mL|L)" + _AFTER_UNIT)
+# 숫자만 떼어 보이면 뜻이 바뀌는 앞뒤(부호·범위·한정어) — 이런 숫자는 카드로 쓰지 않는다(코덱스 ❌: '-10도'→'10도', '10~20%'→'20%').
+_NUM_BEFORE = re.compile(r"(?:[-−–~～+±]|약|영하|최대|최소|최고|최저|대략|거의|무려|겨우|단|불과)\s*$")
+_NUM_AFTER = re.compile(r"^\s*(?:[-−–~～]|이상|이하|미만|초과|정도|가량|쯤|안팎|내외|남짓|넘|전후|대[가-힣]|만큼|여)")
 _TERM = re.compile(r"([가-힣A-Za-z0-9·]{2,12})(?=라는)")
 _QUOTED = re.compile(r"['\"‘“「『]([^'\"’”」』]{2,14})['\"’”」』]")
 
@@ -49,7 +52,7 @@ def _has_batchim(ch: str) -> bool:
 
 def _strip_copula(term: str) -> str:
     """'누룩이라는' → 누룩(받침 + 이라는), '야마하이라는' → 야마하이(받침 없는 말 + 라는)."""
-    return term[:-1] if len(term) > 2 and term.endswith("이") and _has_batchim(term[-2]) else term
+    return term[:-1] if len(term) >= 2 and term.endswith("이") and _has_batchim(term[-2]) else term
 
 
 def overlay_texts(raw: Any) -> list[str]:
@@ -90,9 +93,12 @@ def pick_part(i: int, n: int, narration: str, overlays: list[str]) -> dict[str, 
         return {"part": "hook"}
     if i == n - 1 and n > 2:
         return {"part": "end"}
-    terms = [t.strip() for t in overlays if t and t.strip() and len(t.strip()) <= config.DRINKS_STORY_TERM_MAX_CHARS]
+    # 글자칸은 그 장면 나레이션에 그대로 있는 말만 — 근거 검사를 거친 건 나레이션뿐이다(코덱스 ❌).
+    terms = [t.strip() for t in overlays if t and t.strip() and len(t.strip()) <= config.DRINKS_STORY_TERM_MAX_CHARS and t.strip() in narration]
     terms += [t for t in _QUOTED.findall(narration) + [_strip_copula(x) for x in _TERM.findall(narration)] if t not in terms]
-    m = _NUMBER.search(narration)
+    m = next((x for x in _NUMBER.finditer(narration)
+              if not _NUM_BEFORE.search(narration[:x.start()]) and not _NUM_AFTER.search(narration[x.end():])
+              and not re.search(r"[-−–~～]\s*$", narration[:x.start()].rstrip()[-2:] or "")), None)
     if m and (m.group(2).startswith("년") or m.group(2) in config.DRINKS_STORY_STRONG_UNITS or not terms):
         return {"part": "number", "value": m.group(1), "unit": m.group(2)}
     if terms:
@@ -210,6 +216,8 @@ C.TEMPLATES.update(STORY_TEMPLATES)   # composition() 이 템플릿 이름으로
 def build_project(episode: dict[str, Any], project: Path, *, tts: Optional[Callable[[str, Path], Any]] = None) -> dict[str, Any]:
     """HyperFrames 프로젝트를 만든다. tts(text, path) 는 시험용 — 없으면 술째리고 제미나이 음성."""
     project = Path(project)
+    if tts is None:   # 유료 음성을 만들기 전에 렌더 도구가 서는지 본다(코덱스 ⚠️ — 브라우저 준비 실패 뒤 음성 값만 나가는 일)
+        hf_render._run([shutil.which("npx.cmd") or shutil.which("npx") or "npx", "--yes", config.HF_HYPERFRAMES_PKG, "--version"])
     comps = project / "compositions"
     comps.mkdir(parents=True)
     for name in ("fonts", "img", "sfx"):
