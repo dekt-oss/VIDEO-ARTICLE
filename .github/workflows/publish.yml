@@ -8,7 +8,8 @@
 #    ★ */15 에서 낮췄다(2026-08-12, 비용) — 빈 폴링이 잡당 1분으로 과금됐다. 상세는 render.yml 헤더.
 #
 # 필요한 Secrets: SUPABASE_URL, SUPABASE_SERVICE_KEY,
-#   YOUTUBE_CLIENT_ID, YOUTUBE_CLIENT_SECRET, YOUTUBE_REFRESH_TOKEN_KO, YOUTUBE_REFRESH_TOKEN_EN.
+#   YOUTUBE_CLIENT_ID, YOUTUBE_CLIENT_SECRET, YOUTUBE_REFRESH_TOKEN_KO, YOUTUBE_REFRESH_TOKEN_EN,
+#   HARU_IG_TOKEN, HARU_IG_USER_ID(인스타 릴스 — 없으면 인스타 칸만 '오류'로 남고 유튜브는 그대로).
 # ★ 업로드는 되돌리기 어려운 외부 행위라 정체 잡 자동 재큐(watchdog)를 하지 않는다(중복 영상 방지).
 name: publish
 
@@ -70,6 +71,9 @@ jobs:
           YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
           YOUTUBE_REFRESH_TOKEN_KO: ${{ secrets.YOUTUBE_REFRESH_TOKEN_KO }}
           YOUTUBE_REFRESH_TOKEN_EN: ${{ secrets.YOUTUBE_REFRESH_TOKEN_EN }}
+          # 논문 → 인스타 릴스(하루지식하나 haru.jisik, 0092). 요청에 '인스타도' 표시가 있을 때만 쓴다.
+          HARU_IG_TOKEN: ${{ secrets.HARU_IG_TOKEN }}
+          HARU_IG_USER_ID: ${{ secrets.HARU_IG_USER_ID }}
         run: python -m engine.publish
 
       # ★ 저장소 정리(2026-08-24 신설). 업로드 직후가 가장 자연스러운 자리다 —

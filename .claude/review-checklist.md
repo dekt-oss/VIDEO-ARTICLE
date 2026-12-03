@@ -24,7 +24,7 @@
 - [ ] 화풍을 바꿨다면 실측 렌더로 판정하고 핸드오프 문서에 기록했다 — CLAUDE.md "지금 진행 중인 것"
 - [ ] id 목록 조회는 `.in()` 을 직접 쓰지 않고 `selectIn`(150개 청크)으로 — id 수백 개에서 헤더 오버플로로 죽는다(`web/lib/supabase/chunked.ts`)
 - [ ] webtoon 은 9:16 실측 전 운영에 쓰지 않고, 폐기된 `editorial`·`explainer` 를 되살리지 않는다 — CLAUDE.md "범위"
-- [ ] 유튜브 외 플랫폼(IG·TikTok) 발행·분석을 더하지 않는다. 명세와 충돌하는 결정은 `docs/deviation-*.md` 를 남긴다 — CLAUDE.md "범위"·"작업 진행 규칙"
+- [ ] 유튜브 외 플랫폼(IG·TikTok) 발행·분석을 더하지 않는다(예외: 논문 → 인스타 릴스, 2026-12-02 `docs/deviation-youtube-upload.md` 끝 절). 명세와 충돌하는 결정은 `docs/deviation-*.md` 를 남긴다 — CLAUDE.md "범위"·"작업 진행 규칙"
 - [ ] 외부 수집은 arXiv 요청 간 3초 + User-Agent 연락처, OpenAlex 는 `mailto` — CLAUDE.md "코딩 규약"
 - [ ] 리포트 초안 엣지(`generate-report-draft`)에 한국어 검수 축을 새로 넣지 않는다 — CLAUDE.md "코딩 규약"
 - [ ] 실사형 미리보기·렌더로 새 그림을 사는 변경은 비용을 말하고 승인받았다(화면만 바뀌면 `--reuse` 0원 검증) — CLAUDE.md "지금 진행 중인 것"

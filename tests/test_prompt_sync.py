@@ -249,6 +249,7 @@ def test_draft_token_budgets_match_python():
         "MAX_TOKENS_FACTSHEET": config.LLM_FACTSHEET_MAX_TOKENS,
         "MAX_TOKENS_SCRIPT": _python_max_tokens("scriptgen.py"),
         "MAX_TOKENS_SELFCHECK": _python_max_tokens("selfcheck.py"),
+        "MAX_TOKENS_POLISH": _python_max_tokens("script_polish.py"),
     }
     for name, want in expected.items():
         m = re.search(rf"const {name} = (\d+);", TS_DRAFT_SRC)

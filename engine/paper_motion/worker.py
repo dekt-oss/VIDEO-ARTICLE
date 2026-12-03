@@ -1,6 +1,6 @@
-"""논문 2.5D 모션 전용 큐 폴러 — 잡 1건: 핀 재검증 → 승인 대사로 TTS 새로 생성(기본 제미나이, config.MOTION_TTS_PROVIDER) → HyperFrames 렌더 → 검사 → 비공개 저장.
+"""논문 2.5D 모션 전용 큐 폴러 — 잡 1건: 핀 재검증 → 승인 대사로 무료 Edge TTS 새로 생성 → HyperFrames 렌더 → 검사 → 비공개 저장.
 
-돈·발행 경로와 분리돼 있다: LLM·그림·영상 생성 API·YouTube 를 부르지 않는다. 음성만 제미나이 TTS(2026-12-02 운영자 지시, 편당 센트 — cost_usd 에 기록).
+돈·발행 경로와 분리돼 있다: LLM·그림·영상 생성 API·YouTube 를 부르지 않는다.
 거짓 성공 금지: TTS 가 실패하면 잡이 실패한다(실험 WAV·무음으로 대신하지 않는다). 렌더 뒤 길이·프레임·소리를 다시 잰다.
 
 실행: PAPER_MOTION_WORKER_ENABLED=1 PAPER_MOTION_RPC_URL=... PAPER_MOTION_RESULT_DIR=... python -m engine.paper_motion.worker --once
@@ -107,7 +107,14 @@ def hf_command(project: Path, out: Path) -> list[str]:
 
 
 def make_voices(plan: dict[str, Any], voice_dir: Path, tts: Callable[[str, str], float]) -> list[dict[str, Any]]:
-    """승인 대사(plan scene.voice)를 TTS(motion 빌드와 같은 제공자)로 새로 합성한다. 한 장면이라도 실패·무음이면 잡 실패."""
+    """승인 대사(plan scene.voice)를 새로 합성한다. 한 장면이라도 실패·무음이면 잡 실패.
+
+    목소리: config.PAPER_MOTION_TTS_PROVIDER — "gemini" 면 논문 단독 묶음(paper_solo: 남자 Puck·1.25, 2026-12-02 운영자),
+    아니면 무료 Edge 현수. 인증·결제 오류(401·402·403)는 다시 해도 소용없어 재시도 불가로 닫는다.
+    """
+    from ..providers import gemini_tts
+    gemini = config.PAPER_MOTION_TTS_PROVIDER == "gemini"
+    preset = config.GEMINI_TTS_PRESETS["paper_solo"]
     voice_dir.mkdir(parents=True, exist_ok=True)
     record = []
     for scene in plan["scenes"]:
@@ -115,6 +122,8 @@ def make_voices(plan: dict[str, Any], voice_dir: Path, tts: Callable[[str, str],
         mp3 = voice_dir / f"{scene['id']}.mp3"
         try:
             tts(text, str(mp3))
+        except gemini_tts.GeminiTTSAuthError as exc:
+            raise JobFailure(f"TTS 인증·결제 오류({scene['id']}): {exc}", retryable=False) from exc
         except Exception as exc:  # noqa: BLE001 — 무음·실험 WAV 로 대체하지 않는다
             raise JobFailure(f"TTS 실패({scene['id']}): {exc}", retryable=True) from exc
         wav = voice_dir / f"{scene['id']}.wav"
@@ -126,10 +135,10 @@ def make_voices(plan: dict[str, Any], voice_dir: Path, tts: Callable[[str, str],
         if db < MIN_MEAN_DB:
             raise JobFailure(f"TTS 무음({scene['id']}): 평균 {db} dB", retryable=True)
         mp3.unlink()
-        gem = config.MOTION_TTS_PROVIDER == "gemini"
-        record.append({"scene": scene["id"], "engine": f"gemini:{config.GEMINI_TTS_MODEL}" if gem else "edge-tts",
-                       "voice": config.GEMINI_TTS_VOICE if gem else config.EDGE_TTS_VOICE,
-                       "speed": config.GEMINI_TTS_SPEED if gem else config.MOTION_TTS_SPEED, "text_sha256": hashlib.sha256(text.encode()).hexdigest(),
+        record.append({"scene": scene["id"],
+                       **({"engine": "gemini-tts", "model": preset["model"], "voice": preset["voice"], "speed": preset["speed"]}
+                          if gemini else {"engine": "edge-tts", "voice": config.EDGE_TTS_VOICE, "speed": config.MOTION_TTS_SPEED}),
+                       "text_sha256": hashlib.sha256(text.encode()).hexdigest(),
                        "audio_sha256": sha256_file(wav), "mean_db": db})
     return record
 
@@ -297,8 +306,8 @@ def process(job: dict[str, Any], *, worker: str, tts: Callable[[str, str], float
     work = Path(tempfile.mkdtemp(prefix=f"paper_motion_{job['id']}_"))
     try:
         rpc.call("pm_heartbeat", {"id": job["id"], "worker": worker, "token": token})
-        from ..motion import build as motion_build
-        motion_build.voice_reset()   # 이 잡의 음성 비용·피치 기준만 센다
+        from ..providers import gemini_tts
+        gemini_tts.reset()
         record = make_voices(plan, work / "voices", tts or _default_tts)
         rpc.call("pm_heartbeat", {"id": job["id"], "worker": worker, "token": token})
         project = work / "project"
@@ -323,7 +332,7 @@ def process(job: dict[str, Any], *, worker: str, tts: Callable[[str, str], float
         if db < MIN_MEAN_DB:
             raise JobFailure(f"결과 영상이 무음이다: {db} dB")
         qa.update({"duration_sec": info["duration_sec"], "nb_frames": info["nb_frames"], "mean_db": db,
-                   "cost_usd": motion_build.voice_spent_usd(), "scene_starts": [s["start"] for s in plan["scenes"]]})
+                   "cost_usd": round(gemini_tts.SPENT["usd"], 6), "scene_starts": [s["start"] for s in plan["scenes"]]})
         name = f"{job['id']}.{job['attempts']}.mp4"          # 시도별 이름: 오래된 시도가 새 결과를 덮어쓰지 못한다
         dest = place_output(out, name, token)
         return finish_upload(job["id"], worker, token, dest, name, record, qa)
@@ -336,7 +345,7 @@ GSAP_SHA = "92bb9a96476f983d212a2bc4f54c889039c1696dd4461d40a736860938570fbb"
 
 def _default_tts(text: str, out_mp3: str) -> float:
     from ..motion import build as motion_build
-    return motion_build._tts(text, out_mp3)
+    return motion_build._tts(text, out_mp3, provider=config.PAPER_MOTION_TTS_PROVIDER, preset="paper_solo")
 
 
 

@@ -137,7 +137,7 @@ const SCRIPT_POLISH_SHRINK_TOLERANCE = Number(
 const SCRIPT_POLISH_MIN_STEM_RETENTION = Number(
   Deno.env.get("SCRIPT_POLISH_MIN_STEM_RETENTION") ?? "0.45",
 );
-const MAX_TOKENS_POLISH = 4096; // = engine/script_polish.py 의 max_tokens
+const MAX_TOKENS_POLISH = 16384; // = engine/script_polish.py 의 max_tokens(config.LLM_SELFCHECK_MAX_TOKENS)
 const CONTENT_MODE_HARD_MAX_SEC = 80;
 const CONTENT_MODE_SOFT_MIN_SEC = 25;
 

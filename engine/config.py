@@ -2029,7 +2029,9 @@ ELEVENLABS_FREE_CHARS_PER_MONTH: int = 10_000
 # 가격(2026-11-28 ai.google.dev 가격표 요약): 입력 $0.50 · 출력(음성) $10 /100만 토큰 — 사케 1편(10문장) 약 $0.012.
 GEMINI_TTS_MODEL: str = os.getenv("GEMINI_TTS_MODEL", "gemini-2.5-flash-preview-tts")
 GEMINI_TTS_VOICE: str = os.getenv("GEMINI_TTS_VOICE", "Alnilam")   # 소유자 지정 2026-11-28
-GEMINI_TTS_STYLE: str = "Read this Korean line in a steady, friendly narrator voice, same pitch and energy throughout: "
+# 말투 지시 — 술째리고 시바스 EP.01(2026-12-01, 운영자: "문장마다 말투가 달라 다른 사람 같다")에서 다듬은 마지막 판.
+GEMINI_TTS_STYLE: str = ("Read this Korean line as the same friendly Korean YouTube Shorts narrator, lively and conversational with "
+                         "natural emphasis, but keep exactly the same voice, pitch range and energy as every other line: ")
 GEMINI_TTS_SPEED: float = _get_float("GEMINI_TTS_SPEED", 1.40)    # atempo. 사케 1편에서 소유자 승인 템포에 맞춘 실측값
 GEMINI_TTS_QC_LIMIT: float = 0.3      # voice_qc 점수(튄 최장 초 + 높이 벗어남). 1편 실측 정상 0.05~0.30, 튐 0.58
 GEMINI_TTS_MAX_TRIES: int = 3
@@ -2043,6 +2045,29 @@ VOICE_QC_F0_MIN_HZ: int = 70
 VOICE_QC_F0_MAX_HZ: int = 450
 VOICE_QC_VOICED_CORR: float = 0.3     # 자기상관 봉우리가 이보다 낮으면 무성음
 VOICE_QC_HIGH_RATIO: float = 1.5      # 기준 높이의 1.5배를 넘으면 '튐'
+# ── 라인별 제미나이 음성 묶음(2026-12-02 운영자: "각각 마지막으로 쓴 구글 제미나이 TTS 로", 계획서 docs/plans/2026-12-02-engine-refresh-tts-hf.md)
+#   style 이 빈 묶음은 말투 지시를 붙이지 않는다 — 3.8 TTS 는 지시문을 소리로 읽는다(하루 쇼츠 틀 실측).
+#   qc=True 면 voice_qc 로 피치 튐·높이 벗어남을 재고 최대 MAX_TRIES 번 다시 받는다. ref_hz 가 있으면 그 높이에 맞추고(없으면 첫 문장),
+#   qc_limit 이 문턱(없으면 GEMINI_TTS_QC_LIMIT). 하루 묶음은 문장마다 높이가 흔들려 "다른 사람 같다"는 판정이 나와(2026-12-03 논문 단독 B1·B2
+#   127·142Hz vs 통과한 B3·B4 151Hz) 약 ±5%(0.05)로 묶는다.
+_HARU_TTS_MODEL = "gemini-3.8-flash-tts"   # 하루지식하나 논문 쇼츠 2026-12-02 에 쓴 모델
+GEMINI_TTS_PRESETS: dict[str, dict] = {
+    # 술째리고 전부 — 11-28 운영자 지정 Alnilam·1.40, 말투는 12-01 시바스 판
+    "drinks": {"model": GEMINI_TTS_MODEL, "voice": GEMINI_TTS_VOICE, "speed": GEMINI_TTS_SPEED,
+               "style": GEMINI_TTS_STYLE, "qc": True},
+    # 하루지식하나 대화형 — 하나 박사(발랄한 여성) · 상대역 궁금이/주린이(남성)
+    "haru_host": {"model": _HARU_TTS_MODEL, "voice": "Laomedeia", "speed": 1.25, "style": "", "qc": True, "qc_limit": 0.05},
+    "haru_guest": {"model": _HARU_TTS_MODEL, "voice": "Puck", "speed": 1.25, "style": "", "qc": True, "qc_limit": 0.05,
+                   "ref_hz": 151.5},   # 운영자가 통과시킨 논문 단독 B3·B4 의 중앙 높이(152.4·150.9Hz)
+    # 리포트 모션(내레이터 1명) — 운영자: 하루 기준으로 통일 → 하나 박사 목소리
+    "report_solo": {"model": _HARU_TTS_MODEL, "voice": "Laomedeia", "speed": 1.25, "style": "", "qc": True, "qc_limit": 0.05},
+    # 논문 단독 내레이션(2.5D 등) — 운영자: "단독이면 남자 목소리" → 하루에서 마지막으로 쓴 남자 목소리
+    "paper_solo": {"model": _HARU_TTS_MODEL, "voice": "Puck", "speed": 1.25, "style": "", "qc": True, "qc_limit": 0.05,
+                   "ref_hz": 151.5},
+}
+# 라인별 공급자 스위치. 2026-12-03 운영자 듣기 확인 통과로 리포트·논문도 gemini 기본(되돌리려면 edge).
+MOTION_TTS_PROVIDER: str = os.getenv("MOTION_TTS_PROVIDER", "gemini")          # 리포트 모션
+PAPER_MOTION_TTS_PROVIDER: str = os.getenv("PAPER_MOTION_TTS_PROVIDER", "gemini")   # 논문 2.5D
 # 주류 공장 TTS(영상 렌더·사진클레이 공통). 소유자 지시 2026-11-28 로 gemini 가 기본, edge 로 되돌리려면 DRINKS_TTS=edge.
 DRINKS_TTS_PROVIDER: str = os.getenv("DRINKS_TTS", "gemini")
 # 나레이션 발음 교정(TTS 입력 치환). Edge TTS 가 영문 약어를 이상하게 읽는 것 방지.
@@ -3326,6 +3351,14 @@ YOUTUBE_ALLOWED_PRIVACY: tuple[str, ...] = ("private", "unlisted", "public")
 # 카테고리: 27=Education(교육). YouTube Data API categoryId(지역 무관 표준값).
 YOUTUBE_CATEGORY_ID: str = os.getenv("YOUTUBE_CATEGORY_ID", "27")
 YOUTUBE_MADE_FOR_KIDS: bool = _get_bool("YOUTUBE_MADE_FOR_KIDS", False)
+# 논문 렌더 → 인스타 릴스(하루지식하나 계정 haru.jisik, 2026-12-02 운영자 지시). 같은 업로드 요청에서 유튜브 다음에 올린다.
+# 토큰은 페이스북 로그인(EAA…) 토큰이라 graph.facebook.com 경로로만 통한다(2026-11-30 실측).
+PAPER_IG_TOKEN_ENV: str = "HARU_IG_TOKEN"        # GitHub 비밀 이름(값이 아니다)
+PAPER_IG_USER_ENV: str = "HARU_IG_USER_ID"
+PAPER_IG_CONNECTION: str = "facebook_login"
+IG_CAPTION_MAX: int = 2200                       # 인스타 캡션 하드 제한
+IG_CONTAINER_WAIT_SEC: int = _get_int("IG_CONTAINER_WAIT_SEC", 300)   # 릴스 영상 처리(FINISHED) 대기 상한
+IG_CONTAINER_POLL_SEC: int = 5
 # YouTube 하드 제한: 제목 100자, 설명 5000자. 초과 시 안전하게 절단.
 YOUTUBE_TITLE_MAX: int = 100
 YOUTUBE_DESC_MAX: int = 5000
@@ -4737,6 +4770,10 @@ DRINKS_DEVELOP_EXTRACT_MODEL: str = os.getenv("DRINKS_DEVELOP_EXTRACT_MODEL", "g
 DRINKS_DEVELOP_PLAN_MODEL: str = os.getenv("DRINKS_DEVELOP_PLAN_MODEL", "deepseek-v4-pro")
 DRINKS_DEVELOP_EXTRACT_MAX_TOKENS: int = 6_000
 DRINKS_DEVELOP_PLAN_MAX_TOKENS: int = 16_000
+DRINKS_JJERI_GENERATE_ENABLED: bool = _get_bool("DRINKS_JJERI_GENERATE_ENABLED", False)
+DRINKS_JJERI_ANATOMY_GENERATE_ENABLED: bool = _get_bool("DRINKS_JJERI_ANATOMY_GENERATE_ENABLED", False)
+DRINKS_JJERI_MODEL: str = "deepseek-v4-pro"
+DRINKS_JJERI_REQUEST_OVERHEAD_TOKENS: int = 256
 DRINKS_DEVELOP_CHARS_PER_TOKEN: float = 2.0          # 입력 토큰 추정(한국어·영어 섞임, 보수적으로 작게 잡아 비용을 크게 본다)
 # Europe PMC(오픈액세스 논문) — ★ 기본 꺼짐(2026-10-30): 사이트 robots.txt 가 Content-Signal ai-train=no 를 두고 ClaudeBot 을 막으며
 #   API 약관을 확인하지 못했다. 운영자가 약관을 확인한 뒤에만 켠다. 코드·테스트는 있다.
@@ -5253,11 +5290,8 @@ MOTION_VERSION: str = "motion"
 MOTION_LANGS: tuple[str, ...] = ("ko",)              # 장면 글자가 한국어라 영어 렌더는 지원하지 않는다
 MOTION_HYPERFRAMES_PKG: str = os.getenv("MOTION_HYPERFRAMES_PKG", "hyperframes@0.9.72")
 MOTION_RENDER_TIMEOUT_SEC: int = _get_int("MOTION_RENDER_TIMEOUT_SEC", 1500)
-MOTION_TTS_SPEED: float = _get_float("MOTION_TTS_SPEED", 1.2)   # 채널 기본 1.2배속(손작업 3편과 같다) — edge 일 때만
-# 모션·논문 모션 내레이션 목소리. 운영자 지시(2026-12-02): 구글(제미나이) 음성이 기본. 속도·목소리는 GEMINI_TTS_*.
-#   Edge 로 되돌리려면 MOTION_TTS_PROVIDER=edge. 편당 약 1~2센트(GEMINI_TTS_PRICE_*).
-MOTION_TTS_PROVIDER: str = os.getenv("MOTION_TTS_PROVIDER", "gemini")
-MOTION_TTS_RETRIES: int = 2                            # 컷 하나 TTS 실패 시 재시도 횟수(edge·gemini 공통, 그래도 실패면 잡 실패)
+MOTION_TTS_SPEED: float = _get_float("MOTION_TTS_SPEED", 1.2)   # 채널 기본 1.2배속(손작업 3편과 같다)
+MOTION_TTS_RETRIES: int = 2                            # 컷 하나 TTS 실패 시 재시도 횟수(그래도 실패면 잡 실패)
 MOTION_VO_LEAD_SEC: float = 0.10                       # 장면 시작 뒤 음성 시작
 MOTION_SCENE_PAD_SEC: float = 0.30                     # 장면 끝 여유
 MOTION_END_CARD_SEC: float = 7.5                       # 출처 끝 카드(읽을 시간 — hyperframes check 권고)
@@ -5270,6 +5304,97 @@ MOTION_MAX_ICONS: int = 10                             # icon_ratio 한쪽 아�
 MOTION_SILENCE_DB: str = "-35dB"                       # 자막 시각 추정용 무음 기준(silencedetect)
 MOTION_SILENCE_MIN_SEC: float = 0.15
 MOTION_END_CARD_TITLE_MAX: int = 70                    # 끝 출처 카드 리포트 제목 최대 글자
+
+# 째리의 술 수업 — voice-driven timeline (separate from report motion).
+JJERI_FIRST_LEAD = 0.2
+JJERI_LEAD = 0.15
+JJERI_GAP = 0.27
+JJERI_TAIL = 0.1
+JJERI_TAILS = {"house_rule_search": 1.3, "vote_comment": 2.0}
+JJERI_MIN_DURATION = {"pour_infuse": 4.6, "fill_and_notes": 4.3, "scarcity_compare": 3.8, "two_methods": 4.4}
+JJERI_SEARCH_DELAY = 0.9
+JJERI_TYPE_INTERVAL = 0.12
+JJERI_READ_BASE = 0.5
+JJERI_READ_PER_WORD = 0.3
+
+JJERI_VOICE = "ko-KR-HyunsuMultilingualNeural"
+JJERI_RATE = "+10%"
+JJERI_ATEMPO = 1.055
+JJERI_TTS_RETRIES = 2
+JJERI_SILENCE_DB = "-40dB"
+JJERI_SILENCE_SEC = 0.05
+JJERI_MIN_RUNTIME = 55
+JJERI_MAX_RUNTIME = 75
+JJERI_BGM_VOLUME = 0.16
+JJERI_BGM_FADE_IN = 0.3
+JJERI_BGM_FADE_OUT = 2.0
+JJERI_LOUDNORM = "loudnorm=I=-15:TP=-1.5:LRA=11"
+
+JJERI_SEARCH_CHIP_DELAY = 0.3
+JJERI_VOTE_INPUT_AT = 2.4
+JJERI_AUDIO_TARGET_RANGE = (-16.0, -14.0)
+JJERI_AUDIO_MAX_TRUE_PEAK = -1.0
+
+
+# Signal peaks measured from the bundled clips with HyperFrames 0.9.72.
+# The duration column intentionally trims the typing sound before the trailing taps.
+# Peak is the center of the strongest 5 ms energy window (430–1600 Hz,
+# 4 kHz mono) within the played portion, not the highest individual sample.
+_JJERI_CLICK = (0.0735, 0.36, 0.5)
+_JJERI_WHOOSH = (0.1615, 0.57, 0.4)
+JJERI_SFX = {
+    "click": _JJERI_CLICK, "click-soft": _JJERI_CLICK,
+    "whoosh": _JJERI_WHOOSH, "whoosh-short": _JJERI_WHOOSH,
+    "pop": (0.1215, 0.72, 0.45), "key-press": (0.0775, 0.2, 0.25),
+    "impact-bass-1": (0.0525, 2.1, 0.35),
+    "riser": (1.4245, 1.5, 0.3), "sparkle": (0.0275, 1.0, 0.35),
+}
+# Historical sound placement for exact replay of the approved golden fixtures.
+JJERI_GOLDEN_CLASS_SFX = {
+    "pop": (0.12, 0.72, 0.45), "click-soft": (0.073, 0.36, 0.5),
+    "impact-bass-1": (0.073, 2.1, 0.35), "whoosh": (0.162, 0.57, 0.4),
+    "whoosh-short": (0.162, 0.57, 0.4), "key-press": (0.076, 0.2, 0.25),
+}
+JJERI_GOLDEN_ANATOMY_SFX = {
+    **JJERI_GOLDEN_CLASS_SFX, "click": (0.05, 0.3, 0.4),
+    "impact-bass-1": (0.073, 2.1, 0.3), "riser": (1.0, 1.5, 0.3),
+    "sparkle": (0.05, 1.0, 0.35),
+}
+JJERI_OWNED_TRACK = DRINKS_MEME_OWNED_TRACK_DEFAULT
+JJERI_OWNED_SEGMENT = (10.103410, 18.308538)
+JJERI_OWNED_RATE, JJERI_OWNED_CHANNELS = 48000, 2
+JJERI_OWNED_LOOP_BEATS = 16
+JJERI_OWNED_SEAM_SECONDS = 0.004
+JJERI_ACCENT_MAX_SHIFT = 0.12
+JJERI_ACCENT_HEADROOM, JJERI_ACCENT_TAILROOM = 0.02, 0.20
+JJERI_BASS_SEARCH = (-0.035, 0.065)
+JJERI_BASS_FILTER = "highpass=f=32,lowpass=f=115"
+JJERI_SFX_FILTER = "highpass=f=430,lowpass=f=1600"
+JJERI_SFX_ANALYSIS_RATE = 4000
+JJERI_ENERGY_WINDOW = 0.005
+JJERI_ENERGY_HOP = 0.001
+JJERI_BOOM_VISIBLE_LAG = {"jar": 0.096, "sieve": 0.064, "glass": 0.073}
+JJERI_STAMP_VISIBLE_LAG = 0.086
+JJERI_STAMP_OFFSET = 0.5
+JJERI_HUD_REPLAY_STEP = 0.35
+JJERI_HUD_FRAME_LEAD = 0.001  # Set before frame seek, after the preceding frame.
+JJERI_ANATOMY_JAR_BEAT_GAP = 0.6
+JJERI_ANATOMY_MIN_WORLD = {"sieve": 5.2}
+JJERI_ANATOMY_QUIZ_TAIL = 2.2
+JJERI_ANATOMY_MIN_RUNTIME = 30
+
+JJERI_SCENE_MIN, JJERI_SCENE_MAX = 8, 14
+JJERI_CHAPTER_MIN, JJERI_CHAPTER_MAX = 5, 8
+JJERI_SUBTITLE_LINES, JJERI_SUBTITLE_CHARS = 2, 17
+JJERI_DIRECTIVE_MAX_BYTES = 65536
+JJERI_CHIP_MAX_CHARS, JJERI_CHIP_TEXT_BUDGET_EM = 52, 31
+JJERI_VIDEO_WIDTH, JJERI_VIDEO_HEIGHT, JJERI_VIDEO_FPS = 1080, 1920, 30
+JJERI_MEDIA_DURATION_TOLERANCE = 0.1
+JJERI_AUDIO_SPAN_TOLERANCE = 0.01
+JJERI_SILENCE_TAIL_TOLERANCE = 0.03
+JJERI_VOICE_HEAD_PAD, JJERI_VOICE_TAIL_PAD = 0.05, 0.08
+JJERI_VOICE_MP3_BITRATE = "96k"
+
 # ── 하이퍼프레임(HTML→영상) 렌더 + 음악 박자 싱크 — engine/hf_render.py. docs/plans/2026-11-26-hyperframes-engine.md (S1~S2)
 DRINKS_HF_ENABLED: bool = _get_bool("DRINKS_HF_ENABLED", True)  # 밈 owned_track 렌더(S3 승인 2026-11-27). 끄면 그 밈은 멈춘다(옛 경로로 몰래 바꾸지 않음)
 HF_HYPERFRAMES_PKG: str = MOTION_HYPERFRAMES_PKG  # 저장소에 하이퍼프레임 고정 버전은 하나(리포트 motion 과 같은 값). 올리면 데모를 다시 렌더해 비교

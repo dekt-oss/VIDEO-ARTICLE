@@ -18,7 +18,7 @@ on:
         description: "채점 모델(gemini-* 면 Gemini 사용)"
         default: "claude-haiku-5-5"
       draft_model:
-        description: "초안(Fact Sheet/대본) 모델. 2026-09-28 기본 gemini-3.8-flash. 자기검증은 2.5-flash 고정"
+        description: "초안(Fact Sheet/대본) 모델. (2026-11-26 부터 claude-haiku-5-5)"
         default: "claude-haiku-5-5"
       run_draft:
         description: "초안 큐(draft_requests) 처리 여부"

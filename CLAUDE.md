@@ -16,7 +16,7 @@
 ## 범위
 - **포함:** 선별(P0) · 대본/영상 지시서(P1), 그리고 아래 **승인된 예외**.
 - **제외(원래 범위):** 영상 렌더링, TTS, 멀티플랫폼 자동 발행, cron 무인 실행/클라우드 엔진 배포. **범위 밖 작업은 하지 않는다.**
-  그중 일부는 아래 **승인된 예외**로 열렸다. IG/TikTok 등 유튜브 외 플랫폼 발행·분석은 여전히 제외.
+  그중 일부는 아래 **승인된 예외**로 열렸다. 유튜브 외 플랫폼 발행은 **논문 → 인스타 릴스(하루지식하나)만** 열렸다(2026-12-02, `docs/deviation-youtube-upload.md` 끝 절). TikTok 등 나머지·리포트 인스타는 여전히 제외.
 - **승인된 예외**(각각 근거 문서가 정본):
   - 초안 클라우드 생성(엣지 `generate-draft`) — `docs/deviation-cloud-draft.md`.
     **리포트 초안은 워커(`engine/report_draft.py`, `report-draft.yml`)가 정본이고 엣지는 폴백이다** —
@@ -32,6 +32,8 @@
   - **폐기됨:** `editorial`(2026-07-28), **설명판형 `explainer`(2026-08-28)** — `docs/deviation-drop-explainer-webtoon.md`.
   - **모션그래픽 `motion`(리포트 전용, 2026-11-24)** — HyperFrames 템플릿 렌더, 그림 API 0원. LLM 은 템플릿·칸만 고르고
     칸 숫자는 Fact Sheet 단위째 검문(`engine/motion/`). 실렌더 확인: `python -m scripts.motion_preview tests/fixtures/motion_usedcar.json`. — `docs/deviation-motion-graphics.md`
+  - **음성은 라인별 제미나이 묶음**(2026-12-02) — 술째리고 Alnilam, 하루 대화형 하나 박사 Laomedeia·상대역 Puck, 리포트 단독 하나 박사, 논문 단독 Puck(남).
+    정본 `config.GEMINI_TTS_PRESETS`(12-03 듣기 확인 통과, 전부 제미나이 기본 — 되돌리기는 라인별 edge 스위치). — `docs/deviation-line-voice-presets.md`
   - 대시보드 작업 콘솔: ④⑤⑥ 이 **한 화면**(`web/components/WorkspaceClient.tsx`, 두 공장 공용).
     **돈이 나가거나 외부로 발행되는 라우트는 운영자 키 게이트**(`web/lib/apiGuard.ts`)를 거친다.
     **로그인은 없다**(0007 결정 유지). 큐 테이블은 anon 쓰기가 막혀 있어 Next 라우트가 service key 로 쓴다(`web/lib/supabase/admin.ts`).
@@ -89,7 +91,9 @@ docs/       명세·계획·리뷰·deviation 기록
 엔진·워커가 Supabase 에 쓰고, 대시보드는 클라우드 데이터를 읽는다.
 
 **기술 스택:** 엔진 Python · 대시보드 Next.js + Vercel · DB Supabase.
-LLM 모델 ID: 채점·Fact Sheet·자기검증 `claude-sonnet-4-6`, 품질이 더 필요한 대본 합성 `claude-opus-4-8`.
+LLM 모델 ID: 텍스트 LLM 전부(채점·Fact Sheet·대본·자기검증·지시서, 논문·리포트 공통) 기본값 `claude-haiku-5-5`
+(2026-11-26 운영자 결정, 정본 `config.MODEL_TEXT_DEFAULT`). 그림·영상 판정과 Gemini 전용 기능(웹 검색·영상 분석)은 Gemini,
+주류 라인(`DRINKS_*_MODEL`)은 따로 정한다. 출력 상한은 config 상수로만(하드코딩 4096 으로 리포트 초안이 전부 실패한 사고 2026-12-02).
 모델·파라미터가 헷갈리면 추측하지 말고 `claude-api` 스킬을 본다.
 
 ## 코딩 규약

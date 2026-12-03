@@ -1,6 +1,6 @@
 """모션그래픽 지시서 → HyperFrames 프로젝트 → mp4. 그림·영상 생성 API 를 부르지 않는다.
 
-흐름: 컷별 TTS(기본 제미나이, edge 면 +1.2배속) → 길이·큐 시각 → 장면 HTML·자막·효과음 → index.html
+흐름: 컷별 Edge TTS(+1.2배속) → 길이·큐 시각 → 장면 HTML·자막·효과음 → index.html
       → `npx hyperframes render` → 음량 정규화(-14 LUFS).
 손작업 원본: content_samsung_auto_2027/side_usedcar/_build/{tts,gen,scenes}.py.
 
@@ -19,14 +19,16 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-from .. import config, speech_text
+from .. import config, hf_render, speech_text
 from ..util import log
 from . import schema, templates
 
 ROOT = Path(__file__).resolve().parents[2]
 FONTS = ("Pretendard-Black.otf", "Pretendard-ExtraBold.otf", "Pretendard-Bold.otf")
 ASSET_DIR = ROOT / "assets" / "motion"
-GSAP = "https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"
+# GSAP 은 저장소 사본(3.15.0, sha 92bb9a… — 논문 2.5D·밈과 같은 파일). CDN 에 기대면 렌더가 네트워크에 묶인다(hf_render 규칙).
+GSAP = "assets/lib/gsap.min.js"
+GSAP_SRC = Path(__file__).resolve().parents[2] / "hf_templates" / "meme-beat" / "assets" / "lib" / "gsap.min.js"
 
 # 효과음: 장면 전환 3종을 돌려 쓰고, 큐마다 템플릿별 소리.
 _CUT_SFX = ("whoosh-short", "whoosh", "whoosh-cinematic")
@@ -48,29 +50,14 @@ def _dur(path: str) -> float:
     return float(out.strip() or 0.0)
 
 
-def voice_reset() -> None:
-    """편 하나 시작 — 음성 비용 누계·피치 기준을 비운다(제미나이 경로)."""
-    from ..providers import gemini_tts
-    gemini_tts.reset()
+def _tts(text: str, out_mp3: str, *, provider: str | None = None, preset: str = "report_solo") -> float:
+    """나레이션 한 컷 → mp3(48kHz). 실패하면 재시도 후 예외(잡 실패).
 
-
-def voice_spent_usd() -> float:
-    """voice_reset() 뒤로 이 프로세스가 쓴 음성 비용(USD). edge 면 0."""
-    from ..providers import gemini_tts
-    return round(gemini_tts.SPENT["usd"], 4)
-
-
-def _tts(text: str, out_mp3: str) -> float:
-    """내레이션 mp3. 기본은 제미나이 TTS(운영자 지시 2026-12-02, config.MOTION_TTS_PROVIDER), edge 면 Edge 현수 1.2배속.
-    실패하면 재시도 후 예외(잡 실패)."""
-    if config.MOTION_TTS_PROVIDER == "gemini":
-        from ..providers import gemini_tts   # 피치 튐 검사·다시 받기·실패 시 예외는 그 모듈이 한다
-        for n in range(config.MOTION_TTS_RETRIES + 1):   # 429·타임아웃 한 번에 편 전체가 실패하지 않게
-            try:
-                return gemini_tts.synthesize(text, out_mp3)
-            except Exception:  # noqa: BLE001 — 마지막 시도면 그대로 올린다(잡 실패)
-                if n == config.MOTION_TTS_RETRIES:
-                    raise
+    provider: "gemini" 면 제미나이 묶음(config.GEMINI_TTS_PRESETS[preset] — 리포트는 하나 박사 Laomedeia·1.25),
+    아니면 Edge 현수 1.2배속. 기본은 config.MOTION_TTS_PROVIDER(운영자 듣기 확인 전까지 edge).
+    """
+    if (provider or config.MOTION_TTS_PROVIDER) == "gemini":
+        return _tts_gemini(text, out_mp3, preset)
     import asyncio
     import edge_tts
 
@@ -89,6 +76,30 @@ def _tts(text: str, out_mp3: str) -> float:
         raise RuntimeError(f"모션 TTS 실패: {last}")
     p = _run(["ffmpeg", "-v", "error", "-y", "-i", raw, "-filter:a", f"atempo={config.MOTION_TTS_SPEED}",
               "-ar", "48000", out_mp3])
+    if p.returncode != 0:
+        raise RuntimeError(f"모션 TTS 변환 실패: {p.stderr[-200:]}")
+    os.remove(raw)
+    return _dur(out_mp3)
+
+
+def _tts_gemini(text: str, out_mp3: str, preset: str) -> float:
+    """제미나이 묶음 → 48kHz mp3. 속도(atempo)는 묶음이 이미 적용한다. 인증·결제 오류는 다시 부르지 않는다."""
+    from ..providers import gemini_tts
+
+    raw = out_mp3 + ".raw.wav"
+    last: Exception | None = None
+    for _ in range(config.MOTION_TTS_RETRIES + 1):
+        try:
+            gemini_tts.synthesize(text, raw, preset=preset)
+            if os.path.getsize(raw) > 0:
+                break
+        except gemini_tts.GeminiTTSAuthError:
+            raise
+        except Exception as exc:  # noqa: BLE001 — 일시 오류는 재시도
+            last = exc
+    else:
+        raise RuntimeError(f"모션 TTS 실패: {last}")
+    p = _run(["ffmpeg", "-v", "error", "-y", "-i", raw, "-ar", "48000", out_mp3])
     if p.returncode != 0:
         raise RuntimeError(f"모션 TTS 변환 실패: {p.stderr[-200:]}")
     os.remove(raw)
@@ -226,6 +237,8 @@ def build_project(directive: dict, proj: Path, meta: dict) -> dict[str, Any]:
     (proj / "assets" / "sfx").mkdir(parents=True, exist_ok=True)
     for f in FONTS:
         shutil.copy(ROOT / "assets" / "fonts" / f, proj / "assets" / "fonts" / f)
+    (proj / "assets" / "lib").mkdir(parents=True, exist_ok=True)
+    shutil.copy(GSAP_SRC, proj / "assets" / "lib" / "gsap.min.js")
     for f in (ASSET_DIR / "sfx").glob("*.mp3"):
         shutil.copy(f, proj / "assets" / "sfx" / f.name)
     shutil.copy(ASSET_DIR / "bgm.m4a", proj / "assets" / "bgm.m4a")
@@ -325,8 +338,9 @@ def render(directive: dict, work_dir: str, meta: dict, lang: str = "ko") -> dict
     info = build_project(directive, proj, meta)
     raw = proj / "raw.mp4"
     npx = shutil.which("npx") or "npx"
+    # 외부 패키지(npx)에 키·토큰·DB 주소를 넘기지 않는다 — 리포트 워커 환경에는 서비스 키가 있다(공용 차단 목록).
     p = _run([npx, "--yes", config.MOTION_HYPERFRAMES_PKG, "render", "-o", str(raw)], cwd=str(proj),
-             timeout=config.MOTION_RENDER_TIMEOUT_SEC)
+             timeout=config.MOTION_RENDER_TIMEOUT_SEC, env=hf_render._env())
     if p.returncode != 0 or not raw.exists():
         raise RuntimeError(f"hyperframes 렌더 실패(rc={p.returncode}): {(p.stderr or p.stdout)[-600:]}")
     out = work / "final.mp4"
