@@ -13,8 +13,13 @@ declare
   v_regenerate uuid := drinks_uuid(p, 'regenerate_of', false);
   v_instruction text := nullif(btrim(coalesce(drinks_text(p, 'instruction'), '')), '');
 begin
-  if v_retry is not null and v_regenerate is not null then
+  if v_retry is not null and (v_regenerate is not null or v_instruction is not null) then
     perform drinks_fail('invalid_input', '실패 재시도와 새 지시서 생성은 함께 요청할 수 없습니다');
+  end if;
+  -- 0096 실패한 수정 지시 생성을 재시도하면 그 요청의 지시·이전 판을 그대로 이어받는다(지시가 조용히 사라지지 않게).
+  if v_retry is not null then
+    select (rq.jjeri_input ->> 'regenerate_of')::uuid, rq.jjeri_input ->> 'instruction' into v_regenerate, v_instruction
+      from drink_develop_requests rq where rq.id = v_retry and rq.kind = 'jjeri' and rq.topic_id = drinks_uuid(p, 'topic_id');
   end if;
   -- 0096 사장님 수정 지시: 완료된 판을 다시 만들 때만, 500자까지.
   if v_instruction is not null and (v_regenerate is null or char_length(v_instruction) > 500) then
@@ -112,7 +117,8 @@ begin
     -- 0096 수정 지시 + 이전 판(다시 만들기 대상 요청의 결과 지시서)
     'instruction', q.jjeri_input -> 'instruction',
     'previous_episode', (select pr.result -> 'plan' -> coalesce(q.jjeri_input ->> 'format','jjeri_class')
-      from drink_develop_requests pr where pr.id = (q.jjeri_input ->> 'regenerate_of')::uuid),
+      from drink_develop_requests pr where pr.id = (q.jjeri_input ->> 'regenerate_of')::uuid
+        and pr.topic_id = q.topic_id and pr.kind = 'jjeri'),
     'format', coalesce(q.jjeri_input ->> 'format','jjeri_class'),
     'required_claim_ids', r.brief -> 'required_claims' -> 'video',
     'evidence', jsonb_build_object('approved', true, 'selected_claim_ids', r.brief -> 'selected_claim_ids',

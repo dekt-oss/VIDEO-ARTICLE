@@ -1624,9 +1624,11 @@ def run_plan(job: dict[str, Any], rpc: Rpc, lease: dict[str, Any], ledger: Ledge
 
 def jjeri_revision(ctx: dict[str, Any]) -> Optional[dict[str, Any]]:
     """사장님 수정 지시(0096) — 지시와 이전 판이 둘 다 있을 때만 다시 쓰기 요청이 된다."""
-    if ctx.get("instruction") and ctx.get("previous_episode"):
-        return {"instruction": ctx["instruction"], "previous_episode": ctx["previous_episode"]}
-    return None
+    if not ctx.get("instruction"):
+        return None
+    if not ctx.get("previous_episode"):   # 지시만 있고 이전 판이 없으면 일반 생성으로 넘기지 않는다(돈을 쓰고 지시를 버리는 길)
+        raise DevelopError("jjeri_previous_missing", "수정 지시의 이전 지시서를 찾지 못했습니다", "failed")
+    return {"instruction": ctx["instruction"], "previous_episode": ctx["previous_episode"]}
 
 
 def run_jjeri_episode(rpc, lease, ledger, deps, beat):

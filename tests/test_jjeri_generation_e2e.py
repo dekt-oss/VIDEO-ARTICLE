@@ -365,3 +365,20 @@ def test_owner_instruction_regenerates_from_previous_episode(factory):
     assert data["revision"] == {"instruction": again["instruction"], "previous_episode": episode}
     assert "revision.instruction" in prompt
     assert b.sql("select jjeri_input ->> 'instruction' as i from drink_develop_requests where id=$1", [r2])[0]["i"] == again["instruction"]
+
+
+def test_retry_of_failed_instruction_request_keeps_instruction(factory):
+    # 독립 검사 ❌: 수정 지시 생성이 실패한 뒤 [재시도]가 지시·이전 판을 버리고 처음부터 만들면 안 된다.
+    b = factory
+    form, episode, _, _ = prepared_topic(b)
+    q = b.rpc("drinks_request_jjeri_episode", form)["request_id"]
+    assert worker(b, lambda p, body: json.dumps(episode))["status"] == "succeeded"
+    again = {**form, "regenerate_of": q, "instruction": "끝을 퀴즈로"}
+    r2 = b.rpc("drinks_request_jjeri_episode", again)["request_id"]
+    assert worker(b, lambda p, body: "bad json")["status"] in ("failed", "blocked")
+    r3 = b.rpc("drinks_request_jjeri_episode", {**form, "retry_of": r2})["request_id"]
+    inp = b.sql("select jjeri_input from drink_develop_requests where id=$1", [r3])[0]["jjeri_input"]
+    assert inp["instruction"] == "끝을 퀴즈로" and inp["regenerate_of"] == q and inp["retry_of"] == r2
+    seen = []
+    assert worker(b, lambda p, body: (seen.append(json.loads(body)), json.dumps(episode))[1])["status"] == "succeeded"
+    assert seen[0]["revision"]["instruction"] == "끝을 퀴즈로"

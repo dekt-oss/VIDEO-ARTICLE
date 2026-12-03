@@ -73,6 +73,7 @@ export function JjeriEpisodePanel({ topicId, generation, anatomyEnabled }: { top
       ...(retry ? { retry_of: request.request_id } : {}),
       ...(regenerate && request ? { regenerate_of: request.request_id } : {}),
       ...(regenerate && instruction.trim() ? { instruction: instruction.trim() } : {}) }, "째리 지시서를 요청했습니다", "째리 초안 요청");
+    if (res.ok) setInstruction("");   // 같은 지시가 다음 판에 또 걸리지 않게
     if (res.ok && res.result?.existing === true) setDispatch("같은 요청이 이미 있어 이전 결과를 표시합니다.");
     else if (res.ok && res.dispatch?.triggered !== true) setDispatch("요청이 대기 중입니다. 개발 워커 실행이 필요합니다.");
   }
