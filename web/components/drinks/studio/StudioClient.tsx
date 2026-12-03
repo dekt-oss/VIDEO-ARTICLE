@@ -4,6 +4,7 @@
 //   ① 소재 ② 초안(글로 된 구성표 + 코멘트 재생성) ③ 작업 명세서 승인 ④ 제작·검수 ⑤ 인스타 등록. 근거는 뒤에서 자동 검사하고 여기 보이지 않는다.
 // ★ 화면은 서버 상태만 보여 준다. 진행률·비용·완료 표시를 지어내지 않는다. 막는 것은 전부 DB 다.
 // ★ 준비·생성 중에만 몇 초마다 새로 읽는다(router.refresh). 코멘트를 쓰는 화면은 새로 읽지 않아 입력이 사라지지 않는다.
+import WakeDevelop, { WAKE_FAILED_TEXT } from "@/components/drinks/studio/WakeDevelop";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState, type ReactNode } from "react";
@@ -86,7 +87,7 @@ export default function StudioClient({ items, problems, status, statusProblem, f
   // 사람이 고른 화면(뒤로 가기). 서버 단계가 바뀌면 서버 단계를 따른다.
   const [override, setOverride] = useState<StudioScreen | null>(null);
   const [selKey, setSelKey] = useState<string | null>(() => (selectedTopicId ? items.find((i) => i.topicId === selectedTopicId)?.key : null) ?? items[0]?.key ?? null);
-  const [msg, setMsg] = useState<{ text: string; bad?: boolean } | null>(null);
+  const [msg, setMsg] = useState<{ text: string; bad?: boolean; wake?: boolean } | null>(null);
   const [busy, setBusy] = useState(false);
   const [format, setFormat] = useState<FormatChoice>(() => lane ?? defaultFormat(items.find((i) => i.key === selKey) ?? null));
   const [checked, setChecked] = useState<string[]>([]);   // 한 번에 만들 소재들
@@ -128,7 +129,7 @@ export default function StudioClient({ items, problems, status, statusProblem, f
       setMsg({ text: act === "needs_choice" && r.result?.code === "recovery_limit" ? "자동 복구를 여러 번 했지만 끝내지 못했어요. 다른 소재를 골라 주세요."
         : act === "needs_choice" ? `다시 시작하지 못했어요: ${String(r.result?.message ?? r.result?.code ?? "")}` : "자동으로 다시 할 수 없는 상태예요. 아래 이유를 확인해 주세요.", bad: true });
     }
-    if (r.dispatch && !r.dispatch.triggered && r.result?.queued) setMsg({ text: "작업 순서에 넣었어요. 작업기가 깨어나는 대로(최대 몇 시간) 준비를 시작해요." });
+    if (r.dispatch && !r.dispatch.triggered && r.result?.queued) setMsg({ text: WAKE_FAILED_TEXT, wake: true });
     if (tid === selectedTopicId && lane === format_intent) router.refresh(); else go(tid, format_intent);
   };
 
@@ -147,8 +148,8 @@ export default function StudioClient({ items, problems, status, statusProblem, f
     setBusy(false);
     setChecked(failed.map((x) => x.key));
     const ok = list.length - failed.length;
-    const head = ok > 0 ? `${ok}개 소재의 초안을 만들기 시작했어요. 편당 몇 분 걸려요. 새로고침하면 다 된 소재에 '초안 있음'이 붙어요.${waitsForCron ? " 작업기가 깨어나는 대로(최대 몇 시간) 시작해요." : ""}` : "";
-    setMsg({ text: [head, ...failed.map((x) => x.why)].filter(Boolean).join(" "), bad: failed.length > 0 });
+    const head = ok > 0 ? `${ok}개 소재의 초안을 만들기 시작했어요. 편당 몇 분 걸려요. 새로고침하면 다 된 소재에 '초안 있음'이 붙어요.${waitsForCron ? ` ${WAKE_FAILED_TEXT}` : ""}` : "";
+    setMsg({ text: [head, ...failed.map((x) => x.why)].filter(Boolean).join(" "), bad: failed.length > 0, wake: waitsForCron });
     // 주소에 다른 소재가 열려 있으면 그 소재 화면(초안 등)으로 튀지 않게 소재 목록 주소로 간다(2026-11-12 운영자: 고른 것과 다른 초안이 떴다).
     if (selectedTopicId) go(null); else router.refresh();
   };
@@ -171,7 +172,7 @@ export default function StudioClient({ items, problems, status, statusProblem, f
         })}
       </nav>
       {statusProblem && <p className="sj-error" role="alert">소재 상태를 읽지 못했어요: {statusProblem}</p>}
-      {msg && <p className={msg.bad ? "sj-error" : "sj-message"} role={msg.bad ? "alert" : "status"}>{msg.text}</p>}
+      {msg && <p className={msg.bad ? "sj-error" : "sj-message"} role={msg.bad ? "alert" : "status"}>{msg.text}{msg.wake && <> <WakeDevelop /></>}</p>}
 
       {screen === "collect" && <div className="sj-slot">{header}</div>}
       {screen === "collect" && (

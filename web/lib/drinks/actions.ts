@@ -153,6 +153,10 @@ function isPrivateHost(host: string): boolean {
     || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127);
 }
 
+/** 첫 화면 참고 링크 상한. 근거로 실제 읽는 것은 엔진 상한(config.DRINKS_DEVELOP_MAX_SOURCES - WEB_MIN_SLOTS = 2)까지. */
+export const STUDIO_START_MAX_LINKS = 5;
+export const STUDIO_START_READ_LINKS = 2;
+
 export type UrlResult = { ok: true; url: string } | { ok: false; error: string };
 
 export function normalizeUrl(raw: string): UrlResult {
@@ -381,9 +385,22 @@ export async function runDrinksAction(exec: RpcExec, body: unknown): Promise<Act
     return { status: 400, body: { error: "원문과 지시서를 직접 대조해 주세요", code: "jjeri_human_review_required" } };
   }
 
-  if (action === "studio_start" && Array.isArray(p.sources)) {   // 0097: 사장님 참고 링크들 — 첫 화면 입력창
+  if (action === "studio_start") {   // 0097: 사장님 참고 링크들 — 첫 화면 입력창. 조용히 버리지 않고 거절한다(코덱스 ⚠️).
+    if (p.sources !== undefined && p.sources !== null && !Array.isArray(p.sources)) {
+      return { status: 400, body: { error: "참고 링크 목록 형식이 잘못됐습니다", code: "invalid_input" } };
+    }
+    const list = (p.sources as unknown[] | undefined) ?? [];
+    if (list.length > STUDIO_START_MAX_LINKS - 1) {
+      return { status: 400, body: { error: `참고 링크는 ${STUDIO_START_MAX_LINKS}개까지 넣을 수 있어요`, code: "invalid_input" } };
+    }
     const out: Record<string, unknown>[] = [];
-    for (const raw of p.sources.slice(0, 10)) {
+    for (const raw of [p.source, ...list]) {
+      if (raw === undefined || raw === null) continue;
+      const url = String((raw as { url?: unknown }).url ?? "");
+      // 근거 내려받기는 https 만 한다(engine/drinks_fetch) — http 링크는 저장돼도 읽히지 않으니 처음에 막는다.
+      if (!/^https:\/\//i.test(url.trim())) return { status: 400, body: { error: `https:// 로 시작하는 링크만 근거로 읽을 수 있어요: ${url.slice(0, 80)}`, code: "invalid_input" } };
+    }
+    for (const raw of list) {
       const s = prepareSource(raw);
       if (!s.ok) return { status: 400, body: { error: s.error, code: "invalid_input" } };
       out.push(s.source);

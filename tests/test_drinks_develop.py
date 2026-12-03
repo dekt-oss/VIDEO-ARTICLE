@@ -1175,6 +1175,10 @@ def test_owner_link_without_body_is_downloaded_and_used_as_evidence(monkeypatch)
     got, skipped = dd.gather_sources(job(), FakeRpc(sources=rows), {"request_id": "q", "lease_token": "l"}, dd.Deps(fetcher_factory=lambda h: Fetcher()))
     assert [s.url for s in got] == ["https://shop.example.jp/chivas"] and "미즈나라" in got[0].text
     assert got[0].new_source["relation_note"] == "사장님이 붙인 참고 링크(내려받음)"
+    # 같은 주소가 예전에 다른 종류(official)로 주소만 등록돼 DB 가 그 스냅숏을 재사용해도 내려받는다(코덱스 ❌ 재현)
+    official = [{**rows[0], "source_kind": "official"}]
+    got3, _ = dd.gather_sources(job(), FakeRpc(sources=official), {"request_id": "q", "lease_token": "l"}, dd.Deps(fetcher_factory=lambda h: Fetcher()))
+    assert [s.url for s in got3] == ["https://shop.example.jp/chivas"]
     # 내려받기 도구가 없으면 멈추지 않고 사유를 남긴다
     got2, skipped2 = dd.gather_sources(job(), FakeRpc(sources=rows), {"request_id": "q", "lease_token": "l"}, dd.Deps(fetcher_factory=lambda h: None))
     assert got2 == [] and any("사장님 링크를 내려받지 못함" in x["why"] for x in skipped2)
