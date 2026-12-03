@@ -1,0 +1,5 @@
+shorts/
+*.mp4
+photos/
+frames/
+__pycache__/

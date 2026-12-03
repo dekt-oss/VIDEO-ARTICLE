@@ -19,14 +19,16 @@ import subprocess
 from pathlib import Path
 from typing import Any
 
-from .. import config, speech_text
+from .. import config, hf_render, speech_text
 from ..util import log
 from . import schema, templates
 
 ROOT = Path(__file__).resolve().parents[2]
 FONTS = ("Pretendard-Black.otf", "Pretendard-ExtraBold.otf", "Pretendard-Bold.otf")
 ASSET_DIR = ROOT / "assets" / "motion"
-GSAP = "https://cdn.jsdelivr.net/npm/gsap@3.15.0/dist/gsap.min.js"
+# GSAP 은 저장소 사본(3.15.0, sha 92bb9a… — 논문 2.5D·밈과 같은 파일). CDN 에 기대면 렌더가 네트워크에 묶인다(hf_render 규칙).
+GSAP = "assets/lib/gsap.min.js"
+GSAP_SRC = Path(__file__).resolve().parents[2] / "hf_templates" / "meme-beat" / "assets" / "lib" / "gsap.min.js"
 
 # 효과음: 장면 전환 3종을 돌려 쓰고, 큐마다 템플릿별 소리.
 _CUT_SFX = ("whoosh-short", "whoosh", "whoosh-cinematic")
@@ -48,8 +50,14 @@ def _dur(path: str) -> float:
     return float(out.strip() or 0.0)
 
 
-def _tts(text: str, out_mp3: str) -> float:
-    """Edge 현수 → 1.2배속 mp3. 실패하면 재시도 후 예외(잡 실패)."""
+def _tts(text: str, out_mp3: str, *, provider: str | None = None, preset: str = "report_solo") -> float:
+    """나레이션 한 컷 → mp3(48kHz). 실패하면 재시도 후 예외(잡 실패).
+
+    provider: "gemini" 면 제미나이 묶음(config.GEMINI_TTS_PRESETS[preset] — 리포트는 하나 박사 Laomedeia·1.25),
+    아니면 Edge 현수 1.2배속. 기본은 config.MOTION_TTS_PROVIDER(운영자 듣기 확인 전까지 edge).
+    """
+    if (provider or config.MOTION_TTS_PROVIDER) == "gemini":
+        return _tts_gemini(text, out_mp3, preset)
     import asyncio
     import edge_tts
 
@@ -68,6 +76,30 @@ def _tts(text: str, out_mp3: str) -> float:
         raise RuntimeError(f"모션 TTS 실패: {last}")
     p = _run(["ffmpeg", "-v", "error", "-y", "-i", raw, "-filter:a", f"atempo={config.MOTION_TTS_SPEED}",
               "-ar", "48000", out_mp3])
+    if p.returncode != 0:
+        raise RuntimeError(f"모션 TTS 변환 실패: {p.stderr[-200:]}")
+    os.remove(raw)
+    return _dur(out_mp3)
+
+
+def _tts_gemini(text: str, out_mp3: str, preset: str) -> float:
+    """제미나이 묶음 → 48kHz mp3. 속도(atempo)는 묶음이 이미 적용한다. 인증·결제 오류는 다시 부르지 않는다."""
+    from ..providers import gemini_tts
+
+    raw = out_mp3 + ".raw.wav"
+    last: Exception | None = None
+    for _ in range(config.MOTION_TTS_RETRIES + 1):
+        try:
+            gemini_tts.synthesize(text, raw, preset=preset)
+            if os.path.getsize(raw) > 0:
+                break
+        except gemini_tts.GeminiTTSAuthError:
+            raise
+        except Exception as exc:  # noqa: BLE001 — 일시 오류는 재시도
+            last = exc
+    else:
+        raise RuntimeError(f"모션 TTS 실패: {last}")
+    p = _run(["ffmpeg", "-v", "error", "-y", "-i", raw, "-ar", "48000", out_mp3])
     if p.returncode != 0:
         raise RuntimeError(f"모션 TTS 변환 실패: {p.stderr[-200:]}")
     os.remove(raw)
@@ -205,6 +237,8 @@ def build_project(directive: dict, proj: Path, meta: dict) -> dict[str, Any]:
     (proj / "assets" / "sfx").mkdir(parents=True, exist_ok=True)
     for f in FONTS:
         shutil.copy(ROOT / "assets" / "fonts" / f, proj / "assets" / "fonts" / f)
+    (proj / "assets" / "lib").mkdir(parents=True, exist_ok=True)
+    shutil.copy(GSAP_SRC, proj / "assets" / "lib" / "gsap.min.js")
     for f in (ASSET_DIR / "sfx").glob("*.mp3"):
         shutil.copy(f, proj / "assets" / "sfx" / f.name)
     shutil.copy(ASSET_DIR / "bgm.m4a", proj / "assets" / "bgm.m4a")
@@ -304,8 +338,9 @@ def render(directive: dict, work_dir: str, meta: dict, lang: str = "ko") -> dict
     info = build_project(directive, proj, meta)
     raw = proj / "raw.mp4"
     npx = shutil.which("npx") or "npx"
+    # 외부 패키지(npx)에 키·토큰·DB 주소를 넘기지 않는다 — 리포트 워커 환경에는 서비스 키가 있다(공용 차단 목록).
     p = _run([npx, "--yes", config.MOTION_HYPERFRAMES_PKG, "render", "-o", str(raw)], cwd=str(proj),
-             timeout=config.MOTION_RENDER_TIMEOUT_SEC)
+             timeout=config.MOTION_RENDER_TIMEOUT_SEC, env=hf_render._env())
     if p.returncode != 0 or not raw.exists():
         raise RuntimeError(f"hyperframes 렌더 실패(rc={p.returncode}): {(p.stderr or p.stdout)[-600:]}")
     out = work / "final.mp4"

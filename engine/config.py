@@ -1984,7 +1984,7 @@ EDGE_TTS_RATE: str = os.getenv("EDGE_TTS_RATE", "+10%")
 # ─────────────────────────────────────────────────────────────
 # TTS 제공자 3종 (운영자 지시 2026-09-05: "구글이랑 일래븐랩스 둘 다 써보자")
 # ─────────────────────────────────────────────────────────────
-# TTS_PROVIDER = edge | google | elevenlabs | placeholder
+# TTS_PROVIDER = edge | google | elevenlabs | gemini | placeholder
 #
 # ★ 셋의 성질이 다르다. 고를 때 이 표를 본다:
 #     edge        무료·무제한 · **단어 타임스탬프 있음**(WordBoundary) → 자막 싱크 정밀
@@ -2020,6 +2020,56 @@ ELEVENLABS_MODEL: str = os.getenv("ELEVENLABS_MODEL", "eleven_multilingual_v2")
 ELEVENLABS_SPEED: float = _get_float("ELEVENLABS_SPEED", 1.1)  # 위와 같은 이유(셋이 같은 속도)
 # 무료 티어 월 상한. 넘으면 API 가 401 을 준다 — 미리 알고 폴백하려고 적어 둔다.
 ELEVENLABS_FREE_CHARS_PER_MONTH: int = 10_000
+
+# 제미나이 TTS — 소유자 지시 2026-11-28("엔진에도 제미나이 TTS 사용하는 걸로"). AI Studio 키(GEMINI_API_KEY, AQ. 형식) 그대로 쓴다.
+# ★ 구글 클라우드 TTS(Chirp 3 HD, 위 google)는 AQ. 키를 안 받는다(401 "API keys are not supported", 2026-11-28 실측).
+#   목소리 이름(Alnilam 등)은 같지만 서비스가 다르다. **단어 타임스탬프 없음** → 자막은 글자 비례로 나뉜다.
+# ★ 문장마다 따로 부르면 톤·높이가 들쭉날쭉하고 가끔 피치가 튄다(사케 1편 실측: 9번 문장 0.44초 튐) →
+#   같은 말투 지시(STYLE)를 붙이고, 숫자 검사(engine/voice_qc.py)에서 튀면 최대 MAX_TRIES 번 다시 받아 가장 나은 것을 쓴다.
+# 가격(2026-11-28 ai.google.dev 가격표 요약): 입력 $0.50 · 출력(음성) $10 /100만 토큰 — 사케 1편(10문장) 약 $0.012.
+GEMINI_TTS_MODEL: str = os.getenv("GEMINI_TTS_MODEL", "gemini-2.5-flash-preview-tts")
+GEMINI_TTS_VOICE: str = os.getenv("GEMINI_TTS_VOICE", "Alnilam")   # 소유자 지정 2026-11-28
+# 말투 지시 — 술째리고 시바스 EP.01(2026-12-01, 운영자: "문장마다 말투가 달라 다른 사람 같다")에서 다듬은 마지막 판.
+GEMINI_TTS_STYLE: str = ("Read this Korean line as the same friendly Korean YouTube Shorts narrator, lively and conversational with "
+                         "natural emphasis, but keep exactly the same voice, pitch range and energy as every other line: ")
+GEMINI_TTS_SPEED: float = _get_float("GEMINI_TTS_SPEED", 1.40)    # atempo. 사케 1편에서 소유자 승인 템포에 맞춘 실측값
+GEMINI_TTS_QC_LIMIT: float = 0.3      # voice_qc 점수(튄 최장 초 + 높이 벗어남). 1편 실측 정상 0.05~0.30, 튐 0.58
+GEMINI_TTS_MAX_TRIES: int = 3
+GEMINI_TTS_PRICE_IN_PER_M: float = 0.50
+GEMINI_TTS_PRICE_OUT_PER_M: float = 10.0
+GEMINI_TTS_SAMPLE_RATE: int = 24000   # 응답은 audio/L16 24kHz 모노
+GEMINI_TTS_REF_HZ_FALLBACK: float = 120.0   # 첫 문장에서 높이를 못 재면 쓰는 기준(사케 1편 Alnilam 실측 중앙 114~128Hz)
+# voice_qc(engine/voice_qc.py) 숫자 — 사케 1편 10문장 실측으로 정함(정상 점수 0.05~0.30, 튄 문장 0.58)
+VOICE_QC_SILENCE_RMS: float = 0.02    # 이보다 작은 창은 무음으로 본다
+VOICE_QC_F0_MIN_HZ: int = 70
+VOICE_QC_F0_MAX_HZ: int = 450
+VOICE_QC_VOICED_CORR: float = 0.3     # 자기상관 봉우리가 이보다 낮으면 무성음
+VOICE_QC_HIGH_RATIO: float = 1.5      # 기준 높이의 1.5배를 넘으면 '튐'
+# ── 라인별 제미나이 음성 묶음(2026-12-02 운영자: "각각 마지막으로 쓴 구글 제미나이 TTS 로", 계획서 docs/plans/2026-12-02-engine-refresh-tts-hf.md)
+#   style 이 빈 묶음은 말투 지시를 붙이지 않는다 — 3.8 TTS 는 지시문을 소리로 읽는다(하루 쇼츠 틀 실측).
+#   qc=True 면 voice_qc 로 피치 튐·높이 벗어남을 재고 최대 MAX_TRIES 번 다시 받는다. ref_hz 가 있으면 그 높이에 맞추고(없으면 첫 문장),
+#   qc_limit 이 문턱(없으면 GEMINI_TTS_QC_LIMIT). 하루 묶음은 문장마다 높이가 흔들려 "다른 사람 같다"는 판정이 나와(2026-12-03 논문 단독 B1·B2
+#   127·142Hz vs 통과한 B3·B4 151Hz) 약 ±5%(0.05)로 묶는다.
+_HARU_TTS_MODEL = "gemini-3.8-flash-tts"   # 하루지식하나 논문 쇼츠 2026-12-02 에 쓴 모델
+GEMINI_TTS_PRESETS: dict[str, dict] = {
+    # 술째리고 전부 — 11-28 운영자 지정 Alnilam·1.40, 말투는 12-01 시바스 판
+    "drinks": {"model": GEMINI_TTS_MODEL, "voice": GEMINI_TTS_VOICE, "speed": GEMINI_TTS_SPEED,
+               "style": GEMINI_TTS_STYLE, "qc": True},
+    # 하루지식하나 대화형 — 하나 박사(발랄한 여성) · 상대역 궁금이/주린이(남성)
+    "haru_host": {"model": _HARU_TTS_MODEL, "voice": "Laomedeia", "speed": 1.25, "style": "", "qc": True, "qc_limit": 0.05},
+    "haru_guest": {"model": _HARU_TTS_MODEL, "voice": "Puck", "speed": 1.25, "style": "", "qc": True, "qc_limit": 0.05,
+                   "ref_hz": 151.5},   # 운영자가 통과시킨 논문 단독 B3·B4 의 중앙 높이(152.4·150.9Hz)
+    # 리포트 모션(내레이터 1명) — 운영자: 하루 기준으로 통일 → 하나 박사 목소리
+    "report_solo": {"model": _HARU_TTS_MODEL, "voice": "Laomedeia", "speed": 1.25, "style": "", "qc": True, "qc_limit": 0.05},
+    # 논문 단독 내레이션(2.5D 등) — 운영자: "단독이면 남자 목소리" → 하루에서 마지막으로 쓴 남자 목소리
+    "paper_solo": {"model": _HARU_TTS_MODEL, "voice": "Puck", "speed": 1.25, "style": "", "qc": True, "qc_limit": 0.05,
+                   "ref_hz": 151.5},
+}
+# 라인별 공급자 스위치. 2026-12-03 운영자 듣기 확인 통과로 리포트·논문도 gemini 기본(되돌리려면 edge).
+MOTION_TTS_PROVIDER: str = os.getenv("MOTION_TTS_PROVIDER", "gemini")          # 리포트 모션
+PAPER_MOTION_TTS_PROVIDER: str = os.getenv("PAPER_MOTION_TTS_PROVIDER", "gemini")   # 논문 2.5D
+# 주류 공장 TTS(영상 렌더·사진클레이 공통). 소유자 지시 2026-11-28 로 gemini 가 기본, edge 로 되돌리려면 DRINKS_TTS=edge.
+DRINKS_TTS_PROVIDER: str = os.getenv("DRINKS_TTS", "gemini")
 # 나레이션 발음 교정(TTS 입력 치환). Edge TTS 가 영문 약어를 이상하게 읽는 것 방지.
 # 자막도 이 치환된 텍스트(=실제 발음)를 따라간다. 대소문자 무시 치환.
 TTS_PRONUNCIATION: dict[str, str] = {
@@ -4720,6 +4770,10 @@ DRINKS_DEVELOP_EXTRACT_MODEL: str = os.getenv("DRINKS_DEVELOP_EXTRACT_MODEL", "g
 DRINKS_DEVELOP_PLAN_MODEL: str = os.getenv("DRINKS_DEVELOP_PLAN_MODEL", "deepseek-v4-pro")
 DRINKS_DEVELOP_EXTRACT_MAX_TOKENS: int = 6_000
 DRINKS_DEVELOP_PLAN_MAX_TOKENS: int = 16_000
+DRINKS_JJERI_GENERATE_ENABLED: bool = _get_bool("DRINKS_JJERI_GENERATE_ENABLED", False)
+DRINKS_JJERI_ANATOMY_GENERATE_ENABLED: bool = _get_bool("DRINKS_JJERI_ANATOMY_GENERATE_ENABLED", False)
+DRINKS_JJERI_MODEL: str = "deepseek-v4-pro"
+DRINKS_JJERI_REQUEST_OVERHEAD_TOKENS: int = 256
 DRINKS_DEVELOP_CHARS_PER_TOKEN: float = 2.0          # 입력 토큰 추정(한국어·영어 섞임, 보수적으로 작게 잡아 비용을 크게 본다)
 # Europe PMC(오픈액세스 논문) — ★ 기본 꺼짐(2026-10-30): 사이트 robots.txt 가 Content-Signal ai-train=no 를 두고 ClaudeBot 을 막으며
 #   API 약관을 확인하지 못했다. 운영자가 약관을 확인한 뒤에만 켠다. 코드·테스트는 있다.
@@ -5250,6 +5304,97 @@ MOTION_MAX_ICONS: int = 10                             # icon_ratio 한쪽 아�
 MOTION_SILENCE_DB: str = "-35dB"                       # 자막 시각 추정용 무음 기준(silencedetect)
 MOTION_SILENCE_MIN_SEC: float = 0.15
 MOTION_END_CARD_TITLE_MAX: int = 70                    # 끝 출처 카드 리포트 제목 최대 글자
+
+# 째리의 술 수업 — voice-driven timeline (separate from report motion).
+JJERI_FIRST_LEAD = 0.2
+JJERI_LEAD = 0.15
+JJERI_GAP = 0.27
+JJERI_TAIL = 0.1
+JJERI_TAILS = {"house_rule_search": 1.3, "vote_comment": 2.0}
+JJERI_MIN_DURATION = {"pour_infuse": 4.6, "fill_and_notes": 4.3, "scarcity_compare": 3.8, "two_methods": 4.4}
+JJERI_SEARCH_DELAY = 0.9
+JJERI_TYPE_INTERVAL = 0.12
+JJERI_READ_BASE = 0.5
+JJERI_READ_PER_WORD = 0.3
+
+JJERI_VOICE = "ko-KR-HyunsuMultilingualNeural"
+JJERI_RATE = "+10%"
+JJERI_ATEMPO = 1.055
+JJERI_TTS_RETRIES = 2
+JJERI_SILENCE_DB = "-40dB"
+JJERI_SILENCE_SEC = 0.05
+JJERI_MIN_RUNTIME = 55
+JJERI_MAX_RUNTIME = 75
+JJERI_BGM_VOLUME = 0.16
+JJERI_BGM_FADE_IN = 0.3
+JJERI_BGM_FADE_OUT = 2.0
+JJERI_LOUDNORM = "loudnorm=I=-15:TP=-1.5:LRA=11"
+
+JJERI_SEARCH_CHIP_DELAY = 0.3
+JJERI_VOTE_INPUT_AT = 2.4
+JJERI_AUDIO_TARGET_RANGE = (-16.0, -14.0)
+JJERI_AUDIO_MAX_TRUE_PEAK = -1.0
+
+
+# Signal peaks measured from the bundled clips with HyperFrames 0.9.72.
+# The duration column intentionally trims the typing sound before the trailing taps.
+# Peak is the center of the strongest 5 ms energy window (430–1600 Hz,
+# 4 kHz mono) within the played portion, not the highest individual sample.
+_JJERI_CLICK = (0.0735, 0.36, 0.5)
+_JJERI_WHOOSH = (0.1615, 0.57, 0.4)
+JJERI_SFX = {
+    "click": _JJERI_CLICK, "click-soft": _JJERI_CLICK,
+    "whoosh": _JJERI_WHOOSH, "whoosh-short": _JJERI_WHOOSH,
+    "pop": (0.1215, 0.72, 0.45), "key-press": (0.0775, 0.2, 0.25),
+    "impact-bass-1": (0.0525, 2.1, 0.35),
+    "riser": (1.4245, 1.5, 0.3), "sparkle": (0.0275, 1.0, 0.35),
+}
+# Historical sound placement for exact replay of the approved golden fixtures.
+JJERI_GOLDEN_CLASS_SFX = {
+    "pop": (0.12, 0.72, 0.45), "click-soft": (0.073, 0.36, 0.5),
+    "impact-bass-1": (0.073, 2.1, 0.35), "whoosh": (0.162, 0.57, 0.4),
+    "whoosh-short": (0.162, 0.57, 0.4), "key-press": (0.076, 0.2, 0.25),
+}
+JJERI_GOLDEN_ANATOMY_SFX = {
+    **JJERI_GOLDEN_CLASS_SFX, "click": (0.05, 0.3, 0.4),
+    "impact-bass-1": (0.073, 2.1, 0.3), "riser": (1.0, 1.5, 0.3),
+    "sparkle": (0.05, 1.0, 0.35),
+}
+JJERI_OWNED_TRACK = DRINKS_MEME_OWNED_TRACK_DEFAULT
+JJERI_OWNED_SEGMENT = (10.103410, 18.308538)
+JJERI_OWNED_RATE, JJERI_OWNED_CHANNELS = 48000, 2
+JJERI_OWNED_LOOP_BEATS = 16
+JJERI_OWNED_SEAM_SECONDS = 0.004
+JJERI_ACCENT_MAX_SHIFT = 0.12
+JJERI_ACCENT_HEADROOM, JJERI_ACCENT_TAILROOM = 0.02, 0.20
+JJERI_BASS_SEARCH = (-0.035, 0.065)
+JJERI_BASS_FILTER = "highpass=f=32,lowpass=f=115"
+JJERI_SFX_FILTER = "highpass=f=430,lowpass=f=1600"
+JJERI_SFX_ANALYSIS_RATE = 4000
+JJERI_ENERGY_WINDOW = 0.005
+JJERI_ENERGY_HOP = 0.001
+JJERI_BOOM_VISIBLE_LAG = {"jar": 0.096, "sieve": 0.064, "glass": 0.073}
+JJERI_STAMP_VISIBLE_LAG = 0.086
+JJERI_STAMP_OFFSET = 0.5
+JJERI_HUD_REPLAY_STEP = 0.35
+JJERI_HUD_FRAME_LEAD = 0.001  # Set before frame seek, after the preceding frame.
+JJERI_ANATOMY_JAR_BEAT_GAP = 0.6
+JJERI_ANATOMY_MIN_WORLD = {"sieve": 5.2}
+JJERI_ANATOMY_QUIZ_TAIL = 2.2
+JJERI_ANATOMY_MIN_RUNTIME = 30
+
+JJERI_SCENE_MIN, JJERI_SCENE_MAX = 8, 14
+JJERI_CHAPTER_MIN, JJERI_CHAPTER_MAX = 5, 8
+JJERI_SUBTITLE_LINES, JJERI_SUBTITLE_CHARS = 2, 17
+JJERI_DIRECTIVE_MAX_BYTES = 65536
+JJERI_CHIP_MAX_CHARS, JJERI_CHIP_TEXT_BUDGET_EM = 52, 31
+JJERI_VIDEO_WIDTH, JJERI_VIDEO_HEIGHT, JJERI_VIDEO_FPS = 1080, 1920, 30
+JJERI_MEDIA_DURATION_TOLERANCE = 0.1
+JJERI_AUDIO_SPAN_TOLERANCE = 0.01
+JJERI_SILENCE_TAIL_TOLERANCE = 0.03
+JJERI_VOICE_HEAD_PAD, JJERI_VOICE_TAIL_PAD = 0.05, 0.08
+JJERI_VOICE_MP3_BITRATE = "96k"
+
 # ── 하이퍼프레임(HTML→영상) 렌더 + 음악 박자 싱크 — engine/hf_render.py. docs/plans/2026-11-26-hyperframes-engine.md (S1~S2)
 DRINKS_HF_ENABLED: bool = _get_bool("DRINKS_HF_ENABLED", True)  # 밈 owned_track 렌더(S3 승인 2026-11-27). 끄면 그 밈은 멈춘다(옛 경로로 몰래 바꾸지 않음)
 HF_HYPERFRAMES_PKG: str = MOTION_HYPERFRAMES_PKG  # 저장소에 하이퍼프레임 고정 버전은 하나(리포트 motion 과 같은 값). 올리면 데모를 다시 렌더해 비교
