@@ -192,3 +192,14 @@ section .sj-message, section .sj-error { margin: 12px 0 0 !important; }
 .sj-edit-box { display: grid; gap: 10px; }
 .sj-rescue { display: grid; gap: 8px; justify-items: start; background: var(--sj-warm); border-radius: 9px; padding: 14px 16px; margin: 12px 0; }
 .sj-rescue p { margin: 0; }
+
+/* 2026-12-03 첫 화면 입력창(QuickStart) — 사장님이 주제를 넣는 곳이 메인 */
+.sj-quick { display: grid; gap: 10px; padding: 20px var(--sj-pad); border-bottom: 1px solid var(--sj-line); background: var(--sj-paper); }
+.sj-quick textarea { width: 100%; padding: 12px 14px; border: 1px solid var(--sj-line); border-radius: 10px; background: transparent; color: var(--sj-ink); font-size: 17px; line-height: 1.5; resize: vertical; }
+.sj-quick details textarea { font-size: 14px; }
+.sj-quick details { display: grid; gap: 8px; }
+.sj-chips { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.sj-chip { min-height: 36px; padding: 0 14px; border: 1px solid var(--sj-line); border-radius: 999px; background: transparent; color: var(--sj-ink); font-size: 14px; }
+.sj-chip:hover { border-color: var(--sj-green); }
+.sj-chip[data-on="true"] { background: var(--sj-green); border-color: var(--sj-green); color: var(--sj-on); font-weight: 700; }
+.sj-quick .sj-btn.sj-main { justify-self: start; }

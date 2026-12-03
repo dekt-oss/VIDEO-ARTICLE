@@ -7,7 +7,7 @@ import StudioClient, { type StudioCollectItem, type StudioProduction, type Studi
 import { HeldTab, MineSection, STUDIO_TABS, StudioTabNav, type StudioTab } from "@/components/drinks/studio/StudioTabs";
 import ManualEntry from "@/components/drinks/topics/ManualEntry";
 import { JjeriEpisodePanel, type JjeriGeneration } from "@/components/drinks/JjeriEpisodePanel";
-import MemeCardsTab from "@/components/drinks/topics/MemeCardsTab";
+import QuickStart from "@/components/drinks/studio/QuickStart";
 import WeeklyBudgetCard from "@/components/drinks/topics/WeeklyBudgetCard";
 import { seoulDateOf, todayInSeoul } from "@/lib/date";
 import { pickDefaults, weekOptions } from "@/lib/drinks/pickModal";
@@ -35,7 +35,7 @@ function pathLabel(path: string | null): string | null {
 
 const isTest = (title: string) => title.startsWith("[테스트]");
 
-export default async function StudioPage(props: { searchParams: Promise<{ topic?: string; tab?: string; page?: string; lane?: string }> }) {
+export default async function StudioPage(props: { searchParams: Promise<{ topic?: string; tab?: string; page?: string; lane?: string; show?: string }> }) {
   const sp = await props.searchParams;
   const db = createAdminClient();
   if (!db) return <main className="container"><p className="banner-warn">서버에 SUPABASE_SERVICE_KEY 가 없어 읽을 수 없습니다.</p></main>;
@@ -48,7 +48,6 @@ export default async function StudioPage(props: { searchParams: Promise<{ topic?
         <div className="dk-head"><p className="dk-eyebrow">CONTENT STUDIO</p><h1 className="dk-h1">{STUDIO_TABS[tab]}</h1></div>
         <StudioTabNav tab={tab} />
         {tab === "mine" && <MineSection />}
-        {tab === "memes" && <MemeCardsTab />}
         {tab === "held" && <HeldTab page={Math.max(1, Number(sp.page) || 1)} />}
       </main>
     );
@@ -57,9 +56,9 @@ export default async function StudioPage(props: { searchParams: Promise<{ topic?
   // 이번 주 한도 줄을 먼저 확보한다(없으면 DB 가 만든다).
   const wb = await loadWeeklyBudget();
   // 이미 있는 소재(제외·중복 처리 포함) — 같은 이야기를 후보로 다시 올리지 않는다. 시험 소재는 세지 않는다.
-  const known = await db.from("drink_topics").select("id, title, question, status, categories, discovery_platforms, updated_at")
+  const known = await db.from("drink_topics").select("id, title, question, status, categories, discovery_platforms, updated_at, series")
     .order("updated_at", { ascending: false }).range(0, 999);
-  const knownRows = (known.data ?? []) as { id: string; title: string; question: string; status: string; categories: string[] | null; discovery_platforms: string[] | null }[];
+  const knownRows = (known.data ?? []) as { id: string; title: string; question: string; status: string; categories: string[] | null; discovery_platforms: string[] | null; series?: string | null }[];
   const mineRows = knownRows.filter((t) => ["researching", "ready", "selected"].includes(t.status) && !isTest(t.title)).slice(0, 15);
   const mineIds = mineRows.map((t) => t.id);
   const [cands, lastRes, planRes, statusRes] = await Promise.all([
@@ -113,6 +112,11 @@ export default async function StudioPage(props: { searchParams: Promise<{ topic?
       kind: "", origin: "", angle: null, inProgress: true, payload: {} });
   }
 
+  // 2026-12-03 운영자: "내가 주제를 제시하는 게 메인, 수집은 서브" — 첫 화면은 입력창 + 진행 중만. 수집 후보는 ?show=candidates 에서.
+  const showCandidates = sp.show === "candidates";
+  const candidateCount = items.filter((i) => !i.inProgress).length;
+  const listItems = topicId || showCandidates ? items : items.filter((i) => i.inProgress);
+
   // 소재마다 시작한 유형·초안이 있는 유형. ① 화면이 어느 소재든 유형을 고르게 하고, 고른 유형에 맞는 일(열기·만들기·더하기)을 정한다.
   const picks = await selectIn<{ topic_id: string; format_intent: string }>(items.flatMap((i) => (i.topicId ? [i.topicId] : [])),
     (ids) => db.from("drink_topic_format_picks").select("topic_id, format_intent").in("topic_id", ids), "drink_topic_format_picks.topic_id");
@@ -165,11 +169,16 @@ export default async function StudioPage(props: { searchParams: Promise<{ topic?
     <main className="container container--dw">
       {jjeri?.error && <p className="banner-warn">째리 지시서 상태를 조회하지 못했습니다. 생성용 DB 적용 상태를 확인하세요.</p>}
       {topicId && generation && <JjeriEpisodePanel key={`${topicId}-${generation.request?.request_id ?? "new"}`} topicId={topicId} generation={generation}
+        defaultFormat={knownRows.find((t) => t.id === topicId)?.series === "anatomy" ? "jjeri_anatomy" : "jjeri_class"}
         anatomyEnabled={process.env.DRINKS_JJERI_ANATOMY_GENERATE_ENABLED !== "0"} />}
-      <StudioClient items={items} problems={problems} status={status} statusProblem={statusProblem} files={files} resultProblem={resultProblem}
+      <StudioClient items={listItems} problems={problems} status={status} statusProblem={statusProblem} files={files} resultProblem={resultProblem}
         selectedTopicId={topicId} today={todayInSeoul()} lane={lane} production={production} publish={publish} summary={summary}
         pickContext={{ week: weekOptions(todayInSeoul(), 1)[0].value, budgetId: wb.state === "ok" ? wb.data?.budget_id ?? null : null }}
-        header={<><StudioTabNav tab={null} /><WeeklyBudgetCard budget={wb.state === "ok" ? wb.data : null} error={wb.state === "error" ? wb.message : undefined} /></>}
+        header={<><StudioTabNav tab={null} />{!topicId && !showCandidates && <QuickStart />}
+          <WeeklyBudgetCard budget={wb.state === "ok" ? wb.data : null} error={wb.state === "error" ? wb.message : undefined} />
+          {!topicId && <p className="muted" style={{ fontSize: 13 }}>{showCandidates
+            ? <><b>수집 후보(참고)</b> — 매일 모은 질문입니다. <a href="/drinks/studio">← 만들기로</a></>
+            : <>{"진행 중인 내 작업만 보여요. "}<a href="/drinks/studio?show=candidates">수집 후보 {candidateCount}개 보기 ▸</a></>}</p>}</>}
         footer={<ManualEntry />} />
     </main>
   );

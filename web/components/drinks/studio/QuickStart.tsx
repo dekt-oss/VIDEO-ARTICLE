@@ -1,0 +1,89 @@
+"use client";
+// 술 스튜디오 첫 화면 맨 위 — "오늘 뭐 만들까요?"(2026-12-03 운영자: "내가 주제를 제시하는 게 메인, 수집은 서브").
+// 한 줄 주제 + 분류(①~④) + 형태(설명형·대화형) + 주종 → 소재 등록(0097 series·presentation) → 근거 자동 수집·초안까지 한 번에(studio_prepare).
+// 참고 링크는 근거 출처로 함께 붙는다. 메모(가격·판매처·조회일 등)는 소재의 '각도' 칸에 남아 초안 작성에 쓰인다.
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+
+import { CATEGORY_LABEL, type Category } from "@/lib/drinks/model";
+import { EMPTY_SOURCE, sourcePayload } from "@/components/drinks/SourceFields";
+import { useDrinksAction } from "@/components/drinks/useDrinksAction";
+
+import { SERIES_LABEL, SERIES_HINT, PRESENTATION_LABEL, guessCategories, type Series, type Presentation } from "@/lib/drinks/quickStart";
+
+export default function QuickStart() {
+  const [line, setLine] = useState("");
+  const [series, setSeries] = useState<Series>("story");
+  const [presentation, setPresentation] = useState<Presentation>("explain");
+  const [cats, setCats] = useState<Category[] | null>(null);   // null = 자동 추정을 따른다
+  const [links, setLinks] = useState("");
+  const [memo, setMemo] = useState("");
+  const [dup, setDup] = useState(false);
+  const { run, busy } = useDrinksAction();
+  const router = useRouter();
+  const chosen = cats ?? guessCategories(line);
+  const urls = links.split(/\s+/).map((u) => u.trim()).filter(Boolean);
+  const canSubmit = line.trim().length > 1 && chosen.length > 0 && !busy;
+
+  async function start() {
+    if (!canSubmit) return;
+    const title = line.trim();
+    const created = await run("create_topic", {
+      title, question: title, categories: chosen, lane: "evergreen", question_kind: "general",
+      series, presentation, ...(memo.trim() ? { angle: memo.trim().slice(0, 500) } : {}),
+      ...(dup ? { confirm_not_duplicate: true } : {}),
+      source: urls[0] ? sourcePayload({ ...EMPTY_SOURCE, url: urls[0] }) : null,
+    }, "주제를 등록했습니다", "주제 등록");
+    if (!created.ok) {
+      if (created.code === "duplicate_suggested") setDup(true);
+      return;
+    }
+    const topicId = created.result?.topic_id as string | undefined;
+    if (!topicId) return;
+    for (const url of urls.slice(1)) {
+      await run("add_source", { topic_id: topicId, source: sourcePayload({ ...EMPTY_SOURCE, url }) }, "참고 링크를 붙였습니다", "참고 링크");
+    }
+    // 근거 자동 수집 → 초안까지 이어서(이번 주 AI 초안 한도 안). 대본은 다음 화면에서 먼저 보고 고친다.
+    await run("studio_prepare", { topic_id: topicId, format_intent: "explainer" }, "근거 모으기와 초안을 시작했습니다", "초안 시작");
+    router.push(`/drinks/studio?topic=${topicId}&lane=explainer`);
+  }
+
+  return (
+    <section className="sj-quick" aria-labelledby="quick-heading">
+      <h2 id="quick-heading">오늘 뭐 만들까요?</h2>
+      <textarea rows={2} value={line} maxLength={200} placeholder="예: 시바스 18 미즈나라는 왜 일본이 훨씬 쌀까"
+        onChange={(e) => { setLine(e.target.value); setDup(false); }} aria-label="주제" />
+      <div className="sj-chips" role="radiogroup" aria-label="분류">
+        {(Object.keys(SERIES_LABEL) as Series[]).map((k) => (
+          <button key={k} type="button" className="sj-chip" role="radio" aria-checked={series === k} data-on={series === k}
+            onClick={() => setSeries(k)}>{SERIES_LABEL[k]}</button>
+        ))}
+      </div>
+      <p className="sj-muted" style={{ fontSize: 13, margin: "4px 0" }}>{SERIES_HINT[series]}</p>
+      <div className="sj-chips" role="radiogroup" aria-label="형태">
+        {(Object.keys(PRESENTATION_LABEL) as Presentation[]).map((k) => (
+          <button key={k} type="button" className="sj-chip" role="radio" aria-checked={presentation === k} data-on={presentation === k}
+            onClick={() => setPresentation(k)}>{PRESENTATION_LABEL[k]}</button>
+        ))}
+        <span className="sj-muted" style={{ marginLeft: 8 }}>주종</span>
+        {(Object.keys(CATEGORY_LABEL) as Category[]).map((c) => (
+          <button key={c} type="button" className="sj-chip" aria-pressed={chosen.includes(c)} data-on={chosen.includes(c)}
+            onClick={() => setCats(chosen.includes(c) ? chosen.filter((x) => x !== c) : [...chosen, c])}>{CATEGORY_LABEL[c]}</button>
+        ))}
+      </div>
+      <details>
+        <summary className="sj-muted">참고 링크·가격·메모 (선택)</summary>
+        <label className="sj-field">참고 링크(줄마다 하나) — 근거 출처로 붙습니다
+          <textarea rows={2} value={links} onChange={(e) => setLinks(e.target.value)} placeholder="https://…" /></label>
+        <label className="sj-field">메모 — 가격·판매처·조회일, 꼭 넣을 이야기 등
+          <textarea rows={2} value={memo} maxLength={500} onChange={(e) => setMemo(e.target.value)} /></label>
+      </details>
+      {dup && <p className="sj-warnline">비슷한 소재가 이미 있습니다. 그래도 새로 만들려면 한 번 더 누르세요.</p>}
+      {chosen.length === 0 && line.trim() && <p className="sj-muted">주종을 하나 이상 골라 주세요.</p>}
+      <button type="button" className="sj-btn sj-main" disabled={!canSubmit} onClick={start}>
+        {busy ? "시작하는 중…" : "대본 만들기 →"}
+      </button>
+      <p className="sj-muted" style={{ fontSize: 12 }}>근거는 엔진이 공식 출처·기사에서 찾아 원문과 대조합니다. 대본은 다음 화면에서 먼저 보고 고칩니다(이번 주 AI 초안 한도 안).</p>
+    </section>
+  );
+}

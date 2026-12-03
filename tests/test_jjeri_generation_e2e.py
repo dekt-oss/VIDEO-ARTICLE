@@ -382,3 +382,19 @@ def test_retry_of_failed_instruction_request_keeps_instruction(factory):
     seen = []
     assert worker(b, lambda p, body: (seen.append(json.loads(body)), json.dumps(episode))[1])["status"] == "succeeded"
     assert seen[0]["revision"]["instruction"] == "끝을 퀴즈로"
+
+
+def test_owner_topic_carries_series_and_presentation(factory):
+    # 0097 스튜디오 개편: 사장님이 첫 화면에서 넣는 주제에 분류·형태가 붙는다. 옛 호출(두 칸 없음)도 그대로 된다.
+    b = factory
+    base = {"title": "시바스 18 미즈나라는 왜 일본이 쌀까", "question": "시바스 18 미즈나라는 왜 일본이 쌀까",
+            "categories": ["whisky"], "lane": "evergreen", "question_kind": "general"}
+    t = b.rpc("drinks_create_topic", {**base, "series": "price_lab", "presentation": "dialogue"})["topic_id"]
+    row = b.sql("select series, presentation from drink_topics where id=$1", [t])[0]
+    assert row == {"series": "price_lab", "presentation": "dialogue"}
+    old = b.rpc("drinks_create_topic", {**base, "title": "옛 호출", "question": "옛 호출 질문"})["topic_id"]
+    assert b.sql("select series from drink_topics where id=$1", [old])[0]["series"] is None
+    for bad in ({"series": "meme"}, {"presentation": "song"}):
+        with pytest.raises(DbError) as err:
+            b.rpc("drinks_create_topic", {**base, "title": f"x{bad}", "question": f"q{bad}", **bad})
+        assert err.value.code == "invalid_input"
