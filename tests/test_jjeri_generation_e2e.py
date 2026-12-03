@@ -413,7 +413,7 @@ def test_studio_start_registers_triages_links_and_prepares_in_one_go(factory):
     assert row["status"] != "inbox" and row["series"] == "story"
     n = b.sql("select count(*) as n from drink_topic_sources where topic_id=$1", [t])[0]["n"]
     assert n == 2
-    assert "prepare" in r and r["prepare"].get("action") in ("picked", "queued", "none", "prepare") or r["prepare"]
+    assert r["prepare"]["action"] == "picked" and r["queued"] is True   # 근거 요청이 이번 주 한도로 큐에 들어갔다
     # 잘못된 값이면 아무것도 남지 않는다(한 트랜잭션)
     before = b.sql("select count(*) as n from drink_topics")[0]["n"]
     with pytest.raises(DbError):

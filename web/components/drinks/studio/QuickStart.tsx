@@ -19,7 +19,6 @@ export default function QuickStart() {
   const [links, setLinks] = useState("");
   const [memo, setMemo] = useState("");
   const [dup, setDup] = useState(false);
-  const [note, setNote] = useState<string | null>(null);
   const { run, busy } = useDrinksAction();
   const router = useRouter();
   const chosen = cats ?? guessCategories(line);
@@ -43,7 +42,6 @@ export default function QuickStart() {
     }
     const topicId = r.result?.topic_id as string | undefined;
     if (!topicId) return;
-    if (r.dispatch && r.dispatch.triggered !== true) setNote("요청은 큐에 들어갔지만 작업기를 바로 깨우지 못했어요 — 몇 분 안에 시작돼요.");
     router.push(`/drinks/studio?topic=${topicId}&lane=explainer`);
   }
 
@@ -81,7 +79,6 @@ export default function QuickStart() {
           <textarea rows={2} value={memo} maxLength={500} onChange={(e) => setMemo(e.target.value)} /></label>
       </details>
       {dup && <p className="sj-warnline">비슷한 소재가 이미 있습니다. 그래도 새로 만들려면 한 번 더 누르세요.</p>}
-      {note && <p className="sj-muted">{note}</p>}
       {chosen.length === 0 && line.trim() && <p className="sj-muted">주종을 하나 이상 골라 주세요.</p>}
       <button type="button" className="sj-btn sj-main" disabled={!canSubmit} onClick={start}>
         {busy ? "시작하는 중…" : "대본 만들기 →"}
