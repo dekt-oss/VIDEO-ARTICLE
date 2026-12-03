@@ -7,8 +7,8 @@
 |---|---|---|---|
 | `drinks` | 술째리고 전부(릴스·클레이·설명형·째리 수업·해부) | 2.5-flash-preview-tts · Alnilam · 1.40, 같은 말투 지시 + 피치 검사 | **켜짐**(11-28 운영자 지정, `DRINKS_TTS=edge` 로 되돌림) |
 | `haru_host` / `haru_guest` | 하루지식하나 대화형 쇼츠(`assets/templates/haru-shorts`) | 3.8-flash-tts · Laomedeia / Puck · 1.25, 말투 지시 없음 | 켜짐(틀 기본, `TTS_ENGINE=edge` 로 시험) |
-| `report_solo` | 리포트 모션(`engine/motion`) | 3.8-flash-tts · Laomedeia · 1.25 | **꺼짐** — 듣기 확인 뒤 `MOTION_TTS_PROVIDER=gemini`(저장소 변수) |
-| `paper_solo` | 논문 단독 내레이션(논문 2.5D) | 3.8-flash-tts · Puck(남) · 1.25 | **꺼짐** — 듣기 확인 + 장면 칸 길이 확인 뒤 `PAPER_MOTION_TTS_PROVIDER=gemini` |
+| `report_solo` | 리포트 모션(`engine/motion`) | 3.8-flash-tts · Laomedeia · 1.25, 높이 ±5% | **켜짐**(12-03 듣기 확인 통과, `MOTION_TTS_PROVIDER=edge` 로 되돌림) |
+| `paper_solo` | 논문 단독 내레이션(논문 2.5D) | 3.8-flash-tts · Puck(남) · 1.25, 높이 151.5Hz ±5% | **켜짐**(12-03 통과, 시범 대사 4장면 칸 안, `PAPER_MOTION_TTS_PROVIDER=edge` 로 되돌림) |
 
 - 인증·결제 오류(401·402·403)는 `GeminiTTSAuthError` — 째리·리포트·논문 모두 재시도하지 않는다(논문 2.5D 는 재시도 불가 실패).
 - 비용은 응답 토큰 × 단가로 잰다: 술째리고·째리는 drinks 비용 기록, 논문 2.5D 는 결과 `qa.cost_usd`.

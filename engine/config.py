@@ -2065,9 +2065,9 @@ GEMINI_TTS_PRESETS: dict[str, dict] = {
     "paper_solo": {"model": _HARU_TTS_MODEL, "voice": "Puck", "speed": 1.25, "style": "", "qc": True, "qc_limit": 0.05,
                    "ref_hz": 151.5},
 }
-# 라인별 공급자 스위치. 새 묶음(리포트·논문)은 운영자가 듣고 통과시킨 뒤 기본을 gemini 로 바꾼다(Codex 계획 리뷰 1번).
-MOTION_TTS_PROVIDER: str = os.getenv("MOTION_TTS_PROVIDER", "edge")          # 리포트 모션
-PAPER_MOTION_TTS_PROVIDER: str = os.getenv("PAPER_MOTION_TTS_PROVIDER", "edge")   # 논문 2.5D
+# 라인별 공급자 스위치. 2026-12-03 운영자 듣기 확인 통과로 리포트·논문도 gemini 기본(되돌리려면 edge).
+MOTION_TTS_PROVIDER: str = os.getenv("MOTION_TTS_PROVIDER", "gemini")          # 리포트 모션
+PAPER_MOTION_TTS_PROVIDER: str = os.getenv("PAPER_MOTION_TTS_PROVIDER", "gemini")   # 논문 2.5D
 # 주류 공장 TTS(영상 렌더·사진클레이 공통). 소유자 지시 2026-11-28 로 gemini 가 기본, edge 로 되돌리려면 DRINKS_TTS=edge.
 DRINKS_TTS_PROVIDER: str = os.getenv("DRINKS_TTS", "gemini")
 # 나레이션 발음 교정(TTS 입력 치환). Edge TTS 가 영문 약어를 이상하게 읽는 것 방지.

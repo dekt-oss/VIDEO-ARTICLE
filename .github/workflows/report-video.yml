@@ -120,7 +120,7 @@ jobs:
           ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
           IMAGE_PROVIDER: ${{ vars.IMAGE_PROVIDER || 'gemini' }}
           TTS_PROVIDER: ${{ vars.TTS_PROVIDER || 'edge' }}
-          # 리포트 모션 목소리: gemini 면 하루 기준 하나 박사(Laomedeia·1.25, config.GEMINI_TTS_PRESETS["report_solo"]). 듣기 확인 뒤 저장소 변수로 켠다.
-          MOTION_TTS_PROVIDER: ${{ vars.MOTION_TTS_PROVIDER || 'edge' }}
+          # 리포트 모션 목소리: 하루 기준 하나 박사(Laomedeia·1.25, config.GEMINI_TTS_PRESETS["report_solo"]). Edge 로 되돌리려면 저장소 변수 edge.
+          MOTION_TTS_PROVIDER: ${{ vars.MOTION_TTS_PROVIDER || 'gemini' }}
           VIDEO_PROVIDER: ${{ vars.VIDEO_PROVIDER || 'veo' }}
         run: python -m engine.report_render

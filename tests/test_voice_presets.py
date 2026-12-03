@@ -26,9 +26,9 @@ def test_presets_match_owner_table():
     assert P["paper_solo"]["ref_hz"] == P["haru_guest"]["ref_hz"] == 151.5   # 운영자가 통과시킨 B3·B4 높이
 
 
-def test_new_lines_stay_edge_until_listening_check():
-    # Codex 계획 리뷰 1번: 운영자가 듣고 통과시키기 전에는 리포트·논문 기본이 Edge
-    assert config.MOTION_TTS_PROVIDER == "edge" and config.PAPER_MOTION_TTS_PROVIDER == "edge"
+def test_new_lines_default_to_gemini_after_listening_check():
+    # 2026-12-03 운영자 듣기 확인 통과 → 리포트·논문 단독도 제미나이 기본
+    assert config.MOTION_TTS_PROVIDER == "gemini" and config.PAPER_MOTION_TTS_PROVIDER == "gemini"
 
 
 def _fake_call(seen):
