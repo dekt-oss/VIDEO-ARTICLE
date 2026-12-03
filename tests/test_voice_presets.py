@@ -142,3 +142,20 @@ def test_report_motion_job_records_actual_voice_cost(monkeypatch):
     monkeypatch.setattr(report_render.report_db, "update_report_directive_status", lambda *a, **k: None)
     report_render._process_motion_job("j", "d", {}, "ko")
     assert costs[0] == 0.0 and costs[-1] == 0.0123
+
+
+def test_wav_response_from_38_model_is_accepted(monkeypatch):
+    # 2026-12-03 듣기 확인 실측: 3.8 TTS 는 audio/wav 로 준다(2.5 는 audio/L16). 둘 다 PCM 으로 받는다.
+    import base64, io, json, wave
+    buf = io.BytesIO()
+    with wave.open(buf, "wb") as w:
+        w.setnchannels(1); w.setsampwidth(2); w.setframerate(24000); w.writeframes(b"\x01\x00" * 10)
+    body = json.dumps({"candidates": [{"content": {"parts": [{"inlineData": {"mimeType": "audio/wav",
+                       "data": base64.b64encode(buf.getvalue()).decode()}}]}}]}).encode()
+
+    class R(io.BytesIO):
+        def __enter__(self): return self
+        def __exit__(self, *a): return False
+    monkeypatch.setattr(gemini_tts, "_key", lambda: "k")
+    monkeypatch.setattr(gemini_tts.urllib.request, "urlopen", lambda *a, **k: R(body))
+    assert gemini_tts._call("x", "Puck", HARU, "") == b"\x01\x00" * 10

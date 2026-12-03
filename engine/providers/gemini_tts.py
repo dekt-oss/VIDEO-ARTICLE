@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 import base64
+import io
 import json
 import os
 import re
@@ -18,6 +19,7 @@ import subprocess
 import tempfile
 import urllib.error
 import urllib.request
+import wave
 
 from .. import config, voice_qc
 
@@ -63,9 +65,16 @@ def _call(text: str, voice: str, model: str | None = None, style: str | None = N
                      + u.get("candidatesTokenCount", 0) * config.GEMINI_TTS_PRICE_OUT_PER_M) / 1e6
     SPENT["calls"] += 1
     part = r["candidates"][0]["content"]["parts"][0]["inlineData"]
-    if not str(part.get("mimeType", "")).startswith("audio/L16"):
-        raise RuntimeError(f"gemini TTS 예상 밖 형식: {part.get('mimeType')}")
-    return base64.b64decode(part["data"])
+    mime = str(part.get("mimeType", ""))
+    data = base64.b64decode(part["data"])
+    if mime.startswith("audio/L16"):
+        return data
+    if "wav" in mime:   # 3.8 TTS 는 WAV 로 준다(2026-12-03 듣기 확인 실측) — 같은 24kHz 모노 16비트일 때만 PCM 으로 푼다
+        with wave.open(io.BytesIO(data)) as w:
+            if (w.getnchannels(), w.getsampwidth(), w.getframerate()) != (1, 2, config.GEMINI_TTS_SAMPLE_RATE):
+                raise RuntimeError(f"gemini TTS WAV 형식이 예상과 다름: {w.getnchannels()}ch {w.getframerate()}Hz")
+            return w.readframes(w.getnframes())
+    raise RuntimeError(f"gemini TTS 예상 밖 형식: {mime}")
 
 
 def _pcm_to_wav(pcm: bytes, path: str) -> None:
