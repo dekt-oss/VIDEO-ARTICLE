@@ -311,3 +311,26 @@ def test_jjeri_provider_status_does_not_overlap_calls_or_holds(factory, monkeypa
         assert holds[0]["actual_usd"] == holds[0]["est_usd"]
     else:
         assert holds[0]["actual_usd"] is None
+
+
+def test_anthropic_success_path_fence_and_usage(monkeypatch):
+    # 2026-12-03 독립 검사: Anthropic 은 JSON 을 강제하지 않는다 — 울타리를 벗겨 소비자(json.loads)가 그대로 읽게, 사용량은 원장에.
+    import json
+    from dataclasses import replace
+    from engine import llm
+
+    seen = []
+
+    def respond(request):
+        seen.append(json.loads(request.content))
+        return httpx.Response(200, json={"content": [{"type": "text", "text": '```json\n{"format": "jjeri_class"}\n```'}],
+                                         "stop_reason": "end_turn", "usage": {"input_tokens": 10, "output_tokens": 5}})
+    client = httpx.Client
+    monkeypatch.setattr(llm.httpx, "Client", lambda **kw: client(transport=httpx.MockTransport(respond), **kw))
+    monkeypatch.setattr(llm.config, "SECRETS", replace(llm.config.SECRETS, anthropic_api_key="mock"))
+    usage = []
+    monkeypatch.setattr(llm, "_record_text_usage", lambda m, u: usage.append((m, u)))
+    out = develop.llm_write_jjeri("sys", "user")
+    assert json.loads(out) == {"format": "jjeri_class"}
+    assert len(seen) == 1 and seen[0]["model"] == develop.config.DRINKS_JJERI_MODEL
+    assert usage == [(develop.config.DRINKS_JJERI_MODEL, {"input_tokens": 10, "output_tokens": 5})]

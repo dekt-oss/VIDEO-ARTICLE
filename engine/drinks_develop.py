@@ -424,8 +424,21 @@ def llm_write_jjeri(prompt: str, user: str) -> str:
 
     llm.set_text_purpose("drinks_develop_jjeri")
     # 한 번만 보낸다(재시도·대체 공급자 없음 — 비용 보류 1건 = 호출 1건). 모델은 Haiku 5.5(2026-12-03).
-    return llm._anthropic_submit(model=config.DRINKS_JJERI_MODEL, system=prompt, user=user,
+    text = llm._anthropic_submit(model=config.DRINKS_JJERI_MODEL, system=prompt, user=user,
                                  max_tokens=config.DRINKS_DEVELOP_PLAN_MAX_TOKENS)
+    return strip_json_fence(text)
+
+
+def strip_json_fence(text: str) -> str:
+    """```json … ``` 울타리·앞뒤 군말을 벗겨 JSON 본문만. 옛 DeepSeek 경로의 JSON 강제(response_format)가 Anthropic 에는 없다 —
+    소비자(jjeri directive·anatomy evidence)는 날 json.loads 라 울타리 하나로 유료 교정 호출이 한 번 더 나간다(2026-12-03 독립 검사)."""
+    s = text.strip()
+    if s.startswith("```"):
+        s = s.split("\n", 1)[1] if "\n" in s else s[3:]
+        if s.rstrip().endswith("```"):
+            s = s.rstrip()[:-3]
+    a, b = s.find("{"), s.rfind("}")
+    return s[a:b + 1] if 0 <= a < b else s.strip()
 
 
 @dataclass
@@ -1630,7 +1643,7 @@ def run_jjeri_episode(rpc, lease, ledger, deps, beat):
                               single_submission=True)
         except httpx.HTTPStatusError as exc:
             if payment_required(exc):
-                raise DevelopError("jjeri_provider_payment_required", "째리 생성용 DeepSeek 계정의 결제 상태를 확인하세요", "failed") from exc
+                raise DevelopError("jjeri_provider_payment_required", "째리 생성용 AI(Anthropic) 계정의 결제 상태를 확인하세요", "failed") from exc
             if exc.response.status_code == 429 or _provider_server_error(exc):
                 raise DevelopError("jjeri_provider_unavailable", "모델이 응답하지 않았습니다. 원장 금액을 확인하고 재시도 여부를 결정하세요", "failed") from exc
             raise
@@ -1706,7 +1719,7 @@ def process_job(job: dict[str, Any], rpc: Rpc, deps: Deps) -> dict[str, Any]:
         try:
             if payment_required(exc):   # 대체 모델까지 결제 거절 — "일시적 문제"가 아니다. 충전 전에는 다시 해도 같다
                 return finish("failed", error_code="provider_payment_required",
-                              error_message="초안 AI 계정 잔액이 없습니다(DeepSeek, 대체 Gemini 모두 결제 거절) — 충전 뒤 다시 준비하세요",
+                              error_message="초안 AI 계정 잔액이 없습니다(결제 거절) — 충전 뒤 다시 준비하세요",
                               result={"cost": {"spent_usd": round(ledger.spent, 4), "calls": ledger.calls}})
             return finish("failed", error_code="worker_error", error_message=f"워커 예외: {type(exc).__name__}",
                           result={"cost": {"spent_usd": round(ledger.spent, 4), "calls": ledger.calls}})

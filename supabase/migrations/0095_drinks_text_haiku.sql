@@ -2,7 +2,7 @@
 -- 계기: 주류 엔진의 글쓰기 모델이 DeepSeek(키 없음)·Gemini 2.5 Flash(11-23 부터 텍스트 402)라 11-18 이후 엔진이 돌지 않았다.
 --   텍스트 LLM 기본은 이미 Haiku 5.5(2026-11-26 운영자 결정, config.MODEL_TEXT_DEFAULT) — 주류만 남아 있었다.
 -- 바뀌는 것: drinks_develop_price 에 claude-haiku-5-5(입력 $0.10·출력 $0.50 /M, config.TEXT_PRICING) 추가,
---   drinks_develop_estimate_params 의 extract/plan 모델을 haiku 로. fallback_model 은 그대로 둔다(예상이 실제보다 작아지지 않게 — 보수적).
+--   drinks_develop_estimate_params 의 extract/plan/fallback 모델을 haiku 로(엔진 estimate_usd 와 같은 금액).
 -- 되돌리기: 0083 의 drinks_develop_estimate_params 와 0075 의 drinks_develop_price 를 다시 실행한다.
 
 create or replace function drinks_develop_price(p_model text) returns jsonb language sql immutable set search_path = public, pg_temp as $$
@@ -19,7 +19,7 @@ create or replace function drinks_develop_estimate_params() returns jsonb langua
   select jsonb_build_object(
     'extract_model', 'claude-haiku-5-5',       -- DRINKS_DEVELOP_EXTRACT_MODEL 기본값(= MODEL_TEXT_DEFAULT)
     'plan_model', 'claude-haiku-5-5',          -- DRINKS_DEVELOP_PLAN_MODEL 기본값(카드뉴스 DRINKS_CARD_PLAN_MODEL 도 같다)
-    'fallback_model', 'deepseek-v4-pro',       -- LLM_PAYMENT_FALLBACK_MODEL
+    'fallback_model', 'claude-haiku-5-5',      -- Claude 경로엔 결제 대체가 없다(engine estimate_usd 는 gemini·deepseek 에만 대체 단가) — 같은 돈을 말하게
     'max_sources', 4,                          -- DRINKS_DEVELOP_MAX_SOURCES (근거 = 출처당 호출 1회)
     'source_max_chars', 40000,                 -- DRINKS_DEVELOP_SOURCE_MAX_CHARS
     'extract_max_tokens', 6000,                -- DRINKS_DEVELOP_EXTRACT_MAX_TOKENS

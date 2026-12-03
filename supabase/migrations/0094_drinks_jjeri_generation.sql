@@ -1,6 +1,6 @@
 -- 0094 째리 지시서 생성 요청(2026-12-03 supabase/local/jjeri_generation.sql 후보에 번호 부여). 0093 다음에 적용.
--- Candidate; compare the operational registry and rebase the shared start function before numbering.
--- Apply after the separate jjeri_class.sql candidate. Rehearsal basis: main 93ce7882 through 0091.
+-- 리허설 기준: main 0091 까지. 다시 정의하는 공유 함수는 적용 직전 운영 본문과 대조(2026-12-03 13개 함수 대조 기록은 PR #218).
+-- 되돌리기: 생성 스위치 끔 → kind='jjeri' 대기·실행 요청 0건 확인 → 0057·0067·0072·0076·0082·0084·0087 의 원본 본문 재실행.
 begin;
 
 alter table drink_develop_requests drop constraint drink_develop_requests_kind_check;

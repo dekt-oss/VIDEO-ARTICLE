@@ -1,9 +1,7 @@
 -- 0093 째리 수업·해부 렌더 형식(2026-12-03 supabase/local/jjeri_class.sql 후보에 번호 부여).
 -- 운영 DB 대조: 0050~0091 주류 마이그레이션이 모두 반영된 상태(등록부에 이름이 빠진 0087~0089 는 함수 본문 대조로 확인).
--- Preserve Jjeri guards if later migrations redefine drinks_request_render,
--- drinks_validate_plan, or drinks_register_asset. Check the live registry before numbering.
--- Candidate migration. Assign a migration number after checking the remote registry.
--- Rehearse against the local Postgres schema through 0091 before applying it elsewhere.
+-- 나중 마이그레이션이 drinks_request_render·drinks_validate_plan·drinks_register_asset 를 다시 정의하면 째리 가드(래퍼)를 보존할 것.
+-- 되돌리기: docs/deviation-jjeri-class-motion.md "되돌릴 때" 절(스위치 끔 → 째리 잡 0건 확인 → 래퍼 drop·rename 복구·원본 본문 재실행; 째리 행이 생긴 뒤엔 제약 복구가 실패하므로 행 정리 먼저).
 begin;
 
 alter table drink_production_jobs drop constraint drink_production_jobs_renderer_check;
