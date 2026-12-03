@@ -771,7 +771,7 @@ def gather_sources(job: dict[str, Any], rpc: Rpc, lease: dict[str, Any], deps: D
                 if src is not None:
                     usable.append(src)
                     continue
-                skipped.append({"title": label, "why": f"사장님 링크를 내려받지 못함 — {note}"})
+                skipped.append({"title": label, "why": f"본문이 없고 주소를 내려받지 못함(사장님 링크) — {note}"})
                 continue
             skipped.append({"title": label, "why": "본문이 없고 주소만 등록돼 있음 — 원문을 붙여넣어야 읽을 수 있음"})
             continue

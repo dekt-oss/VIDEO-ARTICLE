@@ -53,7 +53,8 @@ def test_drinks_code_never_reaches_render_or_publish_paths():
     #   승인·예약까지 끝낸 요청만 바로 올리게 깨운다. 워커는 계정 연결·발행 스위치·승인·시각을 DB(drinks_pub_block)로 다시 잰다.
     # 2026-11-18: 예약 깨우기(drinks-publish-at.yml) — 크론이 하루 서너 번만 돌아 예약이 빠질 수 있었다. 예약 시각까지 기다렸다가
     #   발행 워커를 부를 뿐 아무것도 올리지 않는다(게시 여부는 DB). 비밀을 쓰지 않는다.
-    assert calls == ['"drinks-collect.yml", null', '"drinks-produce.yml", null', '"drinks-explainer-buy.yml", null', '"drinks-publish.yml", null',
+    # 2026-12-04: [작업기 다시 깨우기](wake_develop) — 이미 큐에 있는 근거·대본 요청을 다시 깨우기만 한다(새 요청·돈 없음, 코덱스 ❌).
+    assert calls == ['"drinks-develop.yml", null', '"drinks-collect.yml", null', '"drinks-produce.yml", null', '"drinks-explainer-buy.yml", null', '"drinks-publish.yml", null',
                      '"drinks-publish-at.yml", null, { at: new Date(go.publish_at',
                      '"drinks-meme.yml", null',
                      '"drinks-apify.yml", null', '"drinks-develop.yml", null'], \

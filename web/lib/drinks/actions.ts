@@ -105,6 +105,7 @@ export const DRINKS_ACTIONS = {
   work_items: "drinks_work_items",
   // 콘텐츠 스튜디오(0076, docs/deviation-drinks-studio.md): 소재 고르기 → 초안 다듬기 → 버전·생성. 규칙은 전부 DB 함수다.
   studio_prepare: "drinks_studio_prepare",
+  set_publish_targets: "drinks_set_publish_targets",   // 0098 표현방법·올릴 곳(소재마다)
   studio_start: "drinks_studio_start",   // 0097 첫 화면 [대본 만들기] — 등록·분류·링크·초안 한 번에
   studio_status: "drinks_studio_status",
   studio_save_draft: "drinks_studio_save_draft",

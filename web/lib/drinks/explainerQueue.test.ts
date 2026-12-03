@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 
-import { canJudge, canSelect, clayStage, kstMinute, neededKinds, nextStep, slotCosts, usableApproval, type ExplainerCandidate, type ExplainerSlot, type ExplainerStatus } from "./explainerQueue.ts";
+import { canJudge, canSelect, clayStage, kstMinute, motionPartLabel, motionStage, neededKinds, nextStep, slotCosts, usableApproval, type ExplainerCandidate, type ExplainerSlot, type ExplainerStatus } from "./explainerQueue.ts";
 
 const cand = (over: Partial<ExplainerCandidate> = {}): ExplainerCandidate => ({
   candidate_id: "P:A1#c1", k: 1, status: "stored", cost_usd: 0.81, auto_verdict: "pass", human_verdict: null, auto_report: null, asset: null, attempts: [], ...over,
@@ -87,4 +87,14 @@ test("시각 표기는 지역 설정과 무관하다(hydration)", () => {
   assert.equal(kstMinute("2026-11-09T00:00:00Z"), "2026-11-09 09:00");
   assert.equal(kstMinute(null), "-");
   assert.equal(kstMinute("엉뚱한 값"), "-");
+});
+
+test("0098 모션그래픽: 살 것이 없고, 지시서 직후 [영상 만들기], 부품은 운영자 말로", () => {
+  assert.deepEqual(neededKinds("motion"), []);
+  assert.equal(motionStage("directive_ready", null).canAssemble, true);
+  assert.equal(motionStage("rehearsal", { renderer: "explainer_render", status: "running" }).canAssemble, false);
+  assert.equal(motionStage("auto_qa_fail", null, "자동 검사 불합격").stopped, true);
+  assert.equal(motionStage("auto_qa_pass", null).step, 3);
+  assert.equal(motionPartLabel({ part: "number", value: "1852", unit: "년" }), "숫자 카드 · 1852년");
+  assert.equal(motionPartLabel({ part: "terms", terms: ["기모토", "6호 효모"] }), "용어 카드 · 기모토, 6호 효모");
 });

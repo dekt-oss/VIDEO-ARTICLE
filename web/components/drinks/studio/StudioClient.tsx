@@ -13,7 +13,7 @@ import ExplainerProduction from "@/components/drinks/ExplainerProduction";
 import { CHECKS, REEL_CHECKS } from "@/components/drinks/ProductionControls";
 import { RequestActions } from "@/components/drinks/PublishControls";
 import { autoCaption } from "@/lib/drinks/caption";
-import { CLAY_PROVIDER, MAKE_METHOD_LABEL, clayStage, PROCESS_CHECKS, QUALITY_CHECKS, canJudge, kstMinute, neededKinds, nextStep, usableApproval, type ExplainerStatus, type MakeMethod } from "@/lib/drinks/explainerQueue";
+import { CLAY_PROVIDER, MOTION_PROVIDER, motionPartLabel, motionStage, clayStage, PROCESS_CHECKS, QUALITY_CHECKS, canJudge, kstMinute, neededKinds, nextStep, usableApproval, type ExplainerStatus } from "@/lib/drinks/explainerQueue";
 import { blockerLabel } from "@/lib/drinks/model";
 import { relativeDayLabel } from "@/lib/date";
 import { PICK_FORMATS, PICK_FORMAT_HINT, PICK_FORMAT_LABEL } from "@/lib/drinks/pickModal";
@@ -42,12 +42,18 @@ export interface StudioProduction {
   outputReview: { id: string; version: number; status: string; hasReel: boolean } | null;
 }
 export interface StudioPublish {
-  accounts: { id: string; label: string; postTypes: string[] }[];
+  accounts: { id: string; label: string; postTypes: string[]; platform: string }[];
   aiLabel: string | null;
   /** 소재의 술 종류(캡션 해시태그) */
   categories?: string[];
-  request: { id: string; version: number; status: string; approval_digest: string | null; caption: string | null; publish_at: string | null; external_url: string | null } | null;
+  request: StudioPubRequest | null;
+  /** 이 제작안의 게시 요청 전부(계정마다 하나 — 인스타·유튜브) */
+  requests?: StudioPubRequest[];
 }
+export type StudioPubRequest = { id: string; version: number; status: string; approval_digest: string | null; caption: string | null; publish_at: string | null; external_url: string | null; account_id?: string };
+export type PublishTarget = "instagram" | "youtube";
+export interface StudioOutput { presentation: "explain" | "dialogue"; targets: PublishTarget[] }
+const TARGET_LABEL: Record<PublishTarget, string> = { instagram: "인스타 릴스", youtube: "유튜브 쇼츠" };
 
 type Post = { ok: boolean; status: number; result?: Record<string, unknown>; error?: string; code?: string; detail?: unknown; dispatch?: { triggered: boolean } };
 async function post(action: string, payload: Record<string, unknown>): Promise<Post> {
@@ -68,7 +74,7 @@ const LOGICAL: Record<StudioScreen, (typeof STEPS)[number]["id"]> = {
 };
 const POLL_MS = 5000;
 
-export default function StudioClient({ items, problems, status, statusProblem, files, resultProblem, selectedTopicId, today, lane, production, publish, pickContext, summary, header, footer, listMode = "candidates" }: {
+export default function StudioClient({ items, problems, status, statusProblem, files, resultProblem, selectedTopicId, today, lane, production, publish, pickContext, summary, header, footer, listMode = "candidates", output = null }: {
   items: StudioCollectItem[]; problems: string[]; status: StudioStatus | null; statusProblem: string | null;
   files: StudioResultFile[]; resultProblem: string | null; selectedTopicId: string | null;
   /** 서버가 정한 오늘(KST) — 자정 무렵 서버·브라우저의 "오늘/어제"가 갈리지 않게 */
@@ -80,6 +86,8 @@ export default function StudioClient({ items, problems, status, statusProblem, f
   summary?: string; header?: ReactNode; footer?: ReactNode;
   /** 2026-12-03: "mine" = 첫 화면(진행 중인 내 작업만), "candidates" = 수집 후보 보기 */
   listMode?: "mine" | "candidates";
+  /** 고른 소재의 표현방법·올릴 곳(0097·0098) */
+  output?: StudioOutput | null;
 }) {
   const router = useRouter();
   const phase = studioPhase(status, { lane, episodeState: production?.explainer?.episode?.state ?? null, outputStatus: production?.outputReview?.status ?? null });
@@ -197,14 +205,14 @@ export default function StudioClient({ items, problems, status, statusProblem, f
         onRetry={() => { const it = status ? items.find((i) => i.topicId === status.topic.id) : null; if (it) prepare(it); }} />}
       {screen === "choice" && status && <Choice phase={phase} status={status} busy={busy} onBack={() => setOverride("collect")}
         onRetry={() => { const it = items.find((i) => i.topicId === status.topic.id); if (it) prepare(it); }} />}
-      {screen === "draft" && plan && <Draft key={`${plan.plan_revision_id}-${plan.version}`} plan={plan} onBack={() => setOverride("collect")} onRefresh={() => router.refresh()} />}
+      {screen === "draft" && plan && <Draft key={`${plan.plan_revision_id}-${plan.version}`} plan={plan} topicId={status?.topic.id ?? selectedTopicId} output={output} onBack={() => setOverride("collect")} onRefresh={() => router.refresh()} />}
       {screen === "spec" && status && plan && <Spec status={status} plan={plan} production={production} onBack={() => setOverride("draft")} onRefresh={() => router.refresh()} />}
       {screen === "generating" && plan?.format === "video" && production?.explainer && <VideoMaking plan={plan} production={production} onRefresh={() => router.refresh()} />}
       {(screen === "result" || (screen === "generating" && plan?.format !== "video")) && status && plan && (
         <Results status={status} plan={plan} files={files} problem={resultProblem} generating={screen === "generating"} production={production}
           onEdit={() => setOverride("draft")} onRefresh={() => router.refresh()} />
       )}
-      {screen === "publish" && status && plan && <Publish status={status} plan={plan} files={files} publish={publish} production={production} onDone={() => go(null)} onRefresh={() => router.refresh()} />}
+      {screen === "publish" && status && plan && <Publish status={status} plan={plan} files={files} publish={publish} production={production} targets={output?.targets ?? ["instagram", "youtube"]} onDone={() => go(null)} onRefresh={() => router.refresh()} />}
 
       <footer className="sj-footer"><span>술째리고 · 콘텐츠 스튜디오</span>{status && <span><Link href={`/drinks/work/${status.topic.id}?detail=1${plan ? `&lane=${plan.format === "video" ? "explainer" : "card"}` : ""}`}>자세히 보기(근거·이력)</Link></span>}</footer>
     </div>
@@ -232,10 +240,11 @@ function Collect({ listMode, summary, today, items, problems, selKey, onSelect, 
   };
   const formats = (badges: StudioCollectItem | null) => (
     <fieldset className="sj-format-list"><legend className="sj-label">어떤 유형으로 만들까요?</legend>
-      {PICK_FORMATS.map((f) => (
+      {/* 밈은 2026-12-03 내림(P6) — 옛 밈 보드는 남지만 스튜디오에서 새로 시작하지 않는다. 릴스는 모션그래픽(0098). */}
+      {PICK_FORMATS.filter((f) => f !== "meme").map((f) => (
         <label key={f} className="sj-format">
           <input type="radio" name="sj-collect-format" checked={format === f} disabled={busy} onChange={() => onFormat(f)} />
-          <span className="sj-format-copy"><strong>{PICK_FORMAT_LABEL[f]}</strong>
+          <span className="sj-format-copy"><strong>{f === "explainer" ? "릴스(모션그래픽)" : PICK_FORMAT_LABEL[f]}</strong>
             {badges?.drafts.includes(f) ? <span className="sj-label"> · 초안 있음</span> : badges?.started.includes(f) ? <span className="sj-label"> · 시작함</span> : null}
             <p>{PICK_FORMAT_HINT[f]}</p></span>
         </label>
@@ -466,21 +475,31 @@ function CommentBox({ plan, label, note, onRefresh }: { plan: StudioPlan; label:
   );
 }
 
-// ── 릴스 만드는 방식: 사진클레이(점토 그림 + 자막, 0079) / 영상 클립 ─────────────────
-const MAKE_HINT: Record<MakeMethod, string> = {
-  clay: "장면마다 점토 그림 1장 + 자막 + 목소리. 그림 장당 약 $0.04",
-  omni: "장면마다 AI 영상 클립. 장면당 수백 원부터",
-};
-function MakeChoice({ value, onChange, disabled }: { value: MakeMethod; onChange: (v: MakeMethod) => void; disabled?: boolean }) {
+// ── 표현방법 · 올릴 곳(2026-12-04 운영자: "세부 엔진이 아니라 표현방법과 결과물 업로드 장소 정도 골라야") ─────────────
+// 만드는 방식은 고르지 않는다 — 새 편은 모두 모션그래픽(0098). 옛 사진클레이·영상 클립 편은 그 방식 그대로 열린다.
+function OutputChoice({ value, onChange, disabled }: { value: StudioOutput; onChange: (v: StudioOutput) => void; disabled?: boolean }) {
+  const toggle = (t: PublishTarget) => {
+    const next = value.targets.includes(t) ? value.targets.filter((x) => x !== t) : [...value.targets, t];
+    if (next.length) onChange({ ...value, targets: next });
+  };
   return (
     <fieldset className="sj-make" disabled={disabled}>
-      <legend>만드는 방식</legend>
-      {(["clay", "omni"] as const).map((m) => (
-        <label key={m} className={value === m ? "is-on" : undefined}>
-          <input type="radio" name="sj-make" value={m} checked={value === m} onChange={() => onChange(m)} />
-          <b>{MAKE_METHOD_LABEL[m]}</b><span>{MAKE_HINT[m]}</span>
-        </label>
-      ))}
+      <legend>모션그래픽으로 만들어요</legend>
+      <div className="sj-chips" role="radiogroup" aria-label="표현방법">
+        <span className="sj-muted">표현방법</span>
+        {(["explain", "dialogue"] as const).map((k) => (
+          <button key={k} type="button" className="sj-chip" role="radio" aria-checked={value.presentation === k} data-on={value.presentation === k}
+            onClick={() => onChange({ ...value, presentation: k })}>{k === "explain" ? "설명형" : "대화형"}</button>
+        ))}
+      </div>
+      {value.presentation === "dialogue" && <p className="sj-note">대화형은 째리 상대역(캐릭터·목소리)을 정하는 중이라, 지금은 설명형으로 만들고 표시만 남겨요.</p>}
+      <div className="sj-chips" role="group" aria-label="올릴 곳">
+        <span className="sj-muted">올릴 곳</span>
+        {(["instagram", "youtube"] as const).map((t) => (
+          <button key={t} type="button" className="sj-chip" aria-pressed={value.targets.includes(t)} data-on={value.targets.includes(t)} onClick={() => toggle(t)}>{TARGET_LABEL[t]}</button>
+        ))}
+      </div>
+      <p className="sj-note">게시는 완성본을 보고 [게시]를 누를 때만 해요. 음성 값(몇 센트) 말고는 돈이 들지 않아요.</p>
     </fieldset>
   );
 }
@@ -548,7 +567,7 @@ function SceneList({ plan, rows, editable, onRefresh, onDirty }: { plan: StudioP
 }
 
 // ── ② 초안: 어떤 화면에 무엇이 나오는지 글로 ─────────────────────────────────────
-function Draft({ plan, onBack, onRefresh }: { plan: StudioPlan; onBack: () => void; onRefresh: () => void }) {
+function Draft({ plan, topicId, output, onBack, onRefresh }: { plan: StudioPlan; topicId: string | null; output: StudioOutput | null; onBack: () => void; onRefresh: () => void }) {
   const video = plan.format === "video";
   const draft = plan.plan_status === "draft";
   const rows = draftRows(plan);
@@ -556,10 +575,14 @@ function Draft({ plan, onBack, onRefresh }: { plan: StudioPlan; onBack: () => vo
   const nums = plan.unverified_numbers ?? [];
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  const [make, setMake] = useState<MakeMethod>("clay");
+  const [out, setOut] = useState<StudioOutput>(output ?? { presentation: "explain", targets: ["instagram", "youtube"] });
   const [editing, setEditing] = useState(false);
   const approve = async () => {
     setBusy(true); setProblem(null);
+    if (video && topicId) {
+      const o = await post("set_publish_targets", { topic_id: topicId, targets: out.targets, presentation: out.presentation });
+      if (!o.ok) { setBusy(false); setProblem(o.error ?? "올릴 곳을 저장하지 못했어요."); return; }
+    }
     const r = await post("studio_approve_draft", { plan_revision_id: plan.plan_revision_id, expected_plan_version: plan.version });
     if (!r.ok) {
       setBusy(false);
@@ -568,7 +591,7 @@ function Draft({ plan, onBack, onRefresh }: { plan: StudioPlan; onBack: () => vo
       return;
     }
     // 릴스는 승인과 함께 작업 명세서를 만든다(0원). 실패해도 승인은 끝났고 명세서 화면에서 다시 요청한다.
-    if (video) await post("explainer_request_plan", { plan_revision_id: plan.plan_revision_id, provider: make });
+    if (video) await post("explainer_request_plan", { plan_revision_id: plan.plan_revision_id, provider: MOTION_PROVIDER });
     setBusy(false);
     onRefresh();
   };
@@ -582,7 +605,7 @@ function Draft({ plan, onBack, onRefresh }: { plan: StudioPlan; onBack: () => vo
       <SceneList plan={plan} rows={rows} editable={draft} onRefresh={onRefresh} onDirty={setEditing} />
       {nums.length > 0 && <p className="sj-warnline" role="alert">근거 자료에 없는 숫자가 있어요({nums.join(", ")}). 그 장면을 [고치기]로 바로 고치거나, 아래에 수정 방향을 적어 주세요.</p>}
       {draft && <CommentBox plan={plan} label="수정 방향 (AI 가 대본 전체를 다시 써요)" note="한 장면만 바꿀 거면 위의 [고치기]가 빨라요. 다시 쓰기는 이번 주 AI 초안 한도에서 나가요." onRefresh={onRefresh} />}
-      {draft && video && <MakeChoice value={make} onChange={setMake} disabled={busy} />}
+      {draft && video && <OutputChoice value={out} onChange={setOut} disabled={busy} />}
       {problem && <p className="sj-error" role="alert">{problem}</p>}
       <div className="sj-actions">
         <button type="button" className="sj-btn sj-quiet" onClick={onBack}>← 다른 소재 보기</button>
@@ -625,8 +648,8 @@ function Spec({ status, plan, production, onBack, onRefresh }: { status: StudioS
   const cap = d ? Math.min(10, d.estimate.suggested_cap_usd) : 0;
   const provider = ex?.episode?.provider ?? null;
   const isClay = provider === CLAY_PROVIDER;
+  const isMotion = provider === MOTION_PROVIDER || (!provider && plan.format === "video");
   const open = ex ? usableApproval(ex.approvals, provider) : null;
-  const [make, setMake] = useState<MakeMethod>("clay");
   const buyVideo = async () => {
     if (!d) return;
     setBusy(true); setProblem(null);
@@ -641,10 +664,17 @@ function Spec({ status, plan, production, onBack, onRefresh }: { status: StudioS
     if (!r.ok) { fail(r, "제작을 요청하지 못했어요."); return; }
     setBusy(false); onRefresh();
   };
-  const requestPlan = async (switchTo?: MakeMethod) => {
+  const requestPlan = async (switchTo?: string) => {
     setBusy(true); setProblem(null);
-    const r = await post("explainer_request_plan", { plan_revision_id: plan.plan_revision_id, ...(switchTo ? { provider: switchTo } : ex?.episode ? {} : { provider: make }) });
+    const r = await post("explainer_request_plan", { plan_revision_id: plan.plan_revision_id, ...(switchTo ? { provider: switchTo } : ex?.episode ? {} : { provider: MOTION_PROVIDER }) });
     if (!r.ok) { fail(r, "명세서를 요청하지 못했어요."); return; }
+    setBusy(false); onRefresh();
+  };
+  // 모션그래픽: 살 것이 없다 — 지시서를 보고 바로 만든다(0098 조립 요청이 지시서 직후 상태를 받는다).
+  const makeMotion = async () => {
+    setBusy(true); setProblem(null);
+    const r = await post("explainer_request_assemble", { plan_revision_id: plan.plan_revision_id });
+    if (!r.ok) { fail(r, "영상 만들기를 요청하지 못했어요."); return; }
     setBusy(false); onRefresh();
   };
   const cost = cardCost(plan);
@@ -660,8 +690,8 @@ function Spec({ status, plan, production, onBack, onRefresh }: { status: StudioS
     <section aria-labelledby="sj-spec-h">
       <div className="sj-intro">
         <div><p className="sj-kicker">WORK SPEC</p><h1 id="sj-spec-h">{waiting ? "작업 명세서를 만들고 있어요." : "이 명세서대로 제작할까요?"}</h1>
-          <p>{waiting ? "내레이션 길이를 재서 장면별 지시와 금액을 계산해요. 돈은 나가지 않아요." : "실제 제작에 그대로 들어가는 지시예요. 승인하면 제작을 시작해요."}</p></div>
-        <span className="sj-versiontag">{card ? "카드뉴스" : isClay ? "릴스 · 사진클레이" : "릴스"} 명세서</span>
+          <p>{waiting ? (isMotion ? "장면마다 화면 부품과 자막을 정해요. 돈은 나가지 않아요." : "내레이션 길이를 재서 장면별 지시와 금액을 계산해요. 돈은 나가지 않아요.") : isMotion ? "장면마다 이렇게 보여요. [영상 만들기]를 누르면 째리 목소리를 입혀 만들어요." : "실제 제작에 그대로 들어가는 지시예요. 승인하면 제작을 시작해요."}</p></div>
+        <span className="sj-versiontag">{card ? "카드뉴스" : isClay ? "릴스 · 사진클레이" : isMotion ? "릴스 · 모션그래픽" : "릴스"} 명세서</span>
       </div>
       {card && (
         <div className="sj-spec"><table>
@@ -681,7 +711,15 @@ function Spec({ status, plan, production, onBack, onRefresh }: { status: StudioS
           ))}</tbody>
         </table></div>
       )}
-      {d && !isClay && (
+      {d && isMotion && (
+        <div className="sj-spec"><table>
+          <thead><tr><th>#</th><th>화면</th><th>말풍선 자막</th></tr></thead>
+          <tbody>{d.slots.map((s) => (
+            <tr key={s.n}><td>{s.n}</td><td>{motionPartLabel(s.part)}</td><td>{(s.beats ?? [s.narration]).map((l, i) => <p key={i}>{l}</p>)}</td></tr>
+          ))}</tbody>
+        </table></div>
+      )}
+      {d && !isClay && !isMotion && (
         <div className="sj-spec"><table>
           <thead><tr><th>#</th><th>유형·길이</th><th>내레이션</th><th>시작 그림 지시</th><th>움직임 지시</th><th>금액</th></tr></thead>
           <tbody>{d.slots.map((s) => (
@@ -690,11 +728,11 @@ function Spec({ status, plan, production, onBack, onRefresh }: { status: StudioS
           ))}</tbody>
         </table></div>
       )}
-      {d && <p className="sj-note">완성 길이 {(d.final_ms / 1000).toFixed(1)}초 · 예상 ${d.estimate.estimate_usd.toFixed(2)}{isClay ? `(그림 ${d.slots.length}장)` : `(그림 $${d.estimate.images_usd.toFixed(2)} + 영상 $${d.estimate.clips_usd.toFixed(2)})`} · 실패 재시도 예비 ${d.estimate.reserve_usd.toFixed(2)}{d.unverified.length > 0 ? ` · 미검증: ${d.unverified.join(", ")}` : ""}</p>}
-      {waiting && !production?.activeJob && !ex?.episode && <MakeChoice value={make} onChange={setMake} disabled={busy} />}
+      {d && isMotion && <p className="sj-note">예상 길이 약 {Math.round(d.final_ms / 1000)}초(글자 수 어림 — 실제 길이는 목소리를 입힐 때 정해져요) · 그림 구매 없음 · 음성 몇 센트</p>}
+      {d && !isMotion && <p className="sj-note">완성 길이 {(d.final_ms / 1000).toFixed(1)}초 · 예상 ${d.estimate.estimate_usd.toFixed(2)}{isClay ? `(그림 ${d.slots.length}장)` : `(그림 $${d.estimate.images_usd.toFixed(2)} + 영상 $${d.estimate.clips_usd.toFixed(2)})`} · 실패 재시도 예비 ${d.estimate.reserve_usd.toFixed(2)}{d.unverified.length > 0 ? ` · 미검증: ${d.unverified.join(", ")}` : ""}</p>}
       {failedPlan && (
         <div className="sj-rescue" role="alert">
-          {provider !== CLAY_PROVIDER ? <>
+          {provider !== CLAY_PROVIDER && provider !== MOTION_PROVIDER ? <>
             <p><b>영상 클립 방식의 검사에 걸려 지시서를 만들지 못했어요.</b> {planErrorText(ex?.episode?.last_code, ex?.episode?.last_message)}</p>
             <p><b>이렇게 고칠게요:</b> 사진클레이 방식으로 바꿔 지시서를 다시 만들어요. 돈은 들지 않아요.</p>
             <button type="button" className="sj-btn sj-main" disabled={busy} onClick={() => requestPlan(CLAY_PROVIDER)}>{busy ? "요청 중…" : "사진클레이로 다시 만들기 (0원)"}</button>
@@ -717,7 +755,9 @@ function Spec({ status, plan, production, onBack, onRefresh }: { status: StudioS
         <button type="button" className="sj-btn sj-quiet" onClick={onBack}>← 초안 다시 보기</button>
         {card && <div><span className="sj-note">{cost.text}. 게시는 하지 않아요.</span>
           <button type="button" className="sj-btn sj-main" disabled={busy || editing || cost.usd === null} onClick={generateCard}>{busy ? "요청 중…" : editing ? lockText : `승인하고 제작${cost.usd ? ` · $${cost.usd.toFixed(2)}` : ""}`} <span aria-hidden="true">→</span></button></div>}
-        {d && <div><span className="sj-note">누르면 이 금액을 상한으로 결재해요. 이 안에서만 사고, 게시는 하지 않아요.</span>
+        {d && isMotion && <div><span className="sj-note">그림을 사지 않아요. 게시는 하지 않아요.</span>
+          <button type="button" className="sj-btn sj-main" disabled={busy || editing} onClick={makeMotion}>{busy ? "요청 중…" : editing ? lockText : "영상 만들기"} <span aria-hidden="true">→</span></button></div>}
+        {d && !isMotion && <div><span className="sj-note">누르면 이 금액을 상한으로 결재해요. 이 안에서만 사고, 게시는 하지 않아요.</span>
           <button type="button" className="sj-btn sj-main" disabled={busy || editing} onClick={buyVideo}>{busy ? "요청 중…" : editing ? lockText : `승인하고 제작 · 상한 $${cap.toFixed(2)}`} <span aria-hidden="true">→</span></button></div>}
       </div>
     </section>
@@ -746,8 +786,8 @@ function VideoMaking({ plan, production, onRefresh }: { plan: StudioPlan; produc
     setBusy(false); onRefresh();
   };
   const waitingWorker = production.activeJob?.renderer === "explainer_buy" && production.activeJob.status === "queued";
-  if (ex.episode?.provider === CLAY_PROVIDER) {
-    return <ClayMaking plan={plan} production={production} onRefresh={onRefresh} />;
+  if (ex.episode?.provider === CLAY_PROVIDER || ex.episode?.provider === MOTION_PROVIDER) {
+    return <ClayMaking plan={plan} production={production} onRefresh={onRefresh} motion={ex.episode?.provider === MOTION_PROVIDER} />;
   }
   return (
     <section aria-labelledby="sj-make-h">
@@ -769,10 +809,11 @@ function VideoMaking({ plan, production, onRefresh }: { plan: StudioPlan; produc
 
 // ── ④ 제작 중(사진클레이): 그림 그리기 → 영상 조립 → 검수, 지금 어디인지 ─────────────────
 const CLAY_STEPS = ["그림 그리기", "영상 조립", "검수"] as const;
-function ClayMaking({ plan, production, onRefresh }: { plan: StudioPlan; production: StudioProduction; onRefresh: () => void }) {
+const MOTION_STEPS = ["화면 구성", "영상 만들기", "검수"] as const;
+function ClayMaking({ plan, production, onRefresh, motion = false }: { plan: StudioPlan; production: StudioProduction; onRefresh: () => void; motion?: boolean }) {
   const ex = production.explainer!;
   const job = production.activeJob;
-  const st = clayStage(ex.episode?.state, job, ex.episode?.last_message);
+  const st = (motion ? motionStage : clayStage)(ex.episode?.state, job, ex.episode?.last_message);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
   const assemble = async () => {
@@ -785,11 +826,11 @@ function ClayMaking({ plan, production, onRefresh }: { plan: StudioPlan; product
   return (
     <section aria-labelledby="sj-make-h">
       <div className="sj-intro">
-        <div><p className="sj-kicker">MAKING · 사진클레이</p><h1 id="sj-make-h">{st.title}</h1>
+        <div><p className="sj-kicker">MAKING · {motion ? "모션그래픽" : "사진클레이"}</p><h1 id="sj-make-h">{st.title}</h1>
           <p role="status" aria-live="polite">{st.note}</p></div>
       </div>
       <ol className="sj-progress" aria-label="진행 단계">
-        {CLAY_STEPS.map((label, i) => {
+        {(motion ? MOTION_STEPS : CLAY_STEPS).map((label, i) => {
           const n = i + 1;
           const now = n === st.step;
           return (
@@ -800,7 +841,7 @@ function ClayMaking({ plan, production, onRefresh }: { plan: StudioPlan; product
         })}
       </ol>
       {st.canAssemble && !job && (
-        <div className="sj-row"><button type="button" className="sj-btn sj-main" disabled={busy} onClick={assemble}>{busy ? "요청 중…" : "영상 조립하기 (0원)"}</button></div>
+        <div className="sj-row"><button type="button" className="sj-btn sj-main" disabled={busy} onClick={assemble}>{busy ? "요청 중…" : motion ? "영상 만들기" : "영상 조립하기 (0원)"}</button></div>
       )}
       {problem && <p className="sj-error" role="alert">{problem}</p>}
       <details className="sj-more"><summary>자세히 보기 (장면별 지시서·비용)</summary>
@@ -880,19 +921,26 @@ function Results({ status, plan, files, problem, generating, production, onEdit,
 }
 
 // ── ⑤ 인스타 등록: 캡션·시각을 보고 한 번에 ─────────────────────────────────────
-function Publish({ status, plan, files, publish, production, onDone, onRefresh }: {
-  status: StudioStatus; plan: StudioPlan; files: StudioResultFile[]; publish: StudioPublish | null; production: StudioProduction | null; onDone: () => void; onRefresh: () => void;
+function Publish({ status, plan, files, publish, production, targets, onDone, onRefresh }: {
+  status: StudioStatus; plan: StudioPlan; files: StudioResultFile[]; publish: StudioPublish | null; production: StudioProduction | null; targets: PublishTarget[]; onDone: () => void; onRefresh: () => void;
 }) {
   const reel = plan.format === "video";
   const postType = reel ? "reel" : "carousel";
-  const usable = (publish?.accounts ?? []).filter((a) => a.postTypes.includes(postType));
-  const req = publish?.request ?? null;
+  // 올릴 곳(0098)에 고른 플랫폼의 계정만. 카드뉴스는 인스타만 받는다.
+  const wanted: PublishTarget[] = reel ? targets : ["instagram"];
+  const usable = (publish?.accounts ?? []).filter((a) => a.postTypes.includes(postType) && wanted.includes(a.platform as PublishTarget));
+  const missing = wanted.filter((t) => !usable.some((a) => a.platform === t));
+  const reqs = publish?.requests ?? (publish?.request ? [publish.request] : []);
+  // 아직 안 올린 곳부터 연다
+  const [acc, setAcc] = useState((usable.find((a) => !reqs.some((r) => r.account_id === a.id)) ?? usable[0])?.id ?? "");
+  const req = reqs.find((r) => r.account_id === acc) ?? (publish?.requests ? null : publish?.request ?? null);
+  const accPlatform = usable.find((a) => a.id === acc)?.platform as PublishTarget | undefined;
+  const where = accPlatform ? TARGET_LABEL[accPlatform] : "인스타";
   // 캡션 자동 채움(2026-11-18 운영자 "부실하다·술째리고 홍보"): 릴스는 첫 장면 질문 + 마지막 장면 답, 카드는 표지 제목 + 핵심 결론.
   const scenes = plan.plan_json.scenes ?? [];
   const lead = reel ? scenes[0]?.narration ?? status.topic.question : plan.plan_json.pages?.[0]?.heading?.replace(/\[|\]/g, "") ?? status.topic.title;
   const answer = reel ? scenes[scenes.length - 1]?.narration ?? status.review?.core_takeaway : status.review?.core_takeaway;
   const [caption, setCaption] = useState(req?.caption ?? autoCaption({ title: lead, takeaway: answer, categories: publish?.categories ?? [] }));
-  const [acc, setAcc] = useState(usable[0]?.id ?? "");
   const [when, setWhen] = useState("");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
@@ -906,7 +954,7 @@ function Publish({ status, plan, files, publish, production, onDone, onRefresh }
   const register = async (now: boolean) => {
     const accLabel = usable.find((a) => a.id === acc)?.label ?? "";
     const at = now ? new Date() : new Date(`${when}:00+09:00`);
-    if (!window.confirm(`인스타에 공개 게시합니다.\n\n계정: ${accLabel}\n시각: ${now ? "지금 바로" : `${when.replace("T", " ")} (한국) 예약`}\n캡션: ${caption}\n\n진행할까요?`)) return;
+    if (!window.confirm(`${where}에 공개 게시합니다.\n\n계정: ${accLabel}\n시각: ${now ? "지금 바로" : `${when.replace("T", " ")} (한국) 예약`}\n캡션: ${caption}\n\n진행할까요?`)) return;
     setBusy(true); setProblem(null);
     let id = req?.id ?? "", version = req?.version ?? 0;
     if (!req) {
@@ -926,15 +974,20 @@ function Publish({ status, plan, files, publish, production, onDone, onRefresh }
   return (
     <section aria-labelledby="sj-pub-h">
       <div className="sj-intro">
-        <div><p className="sj-kicker">PUBLISH</p><h1 id="sj-pub-h">{req?.status === "published" ? "인스타에 게시됐어요." : req?.status === "scheduled" ? "등록했어요. 예약 시각에 게시돼요." : "인스타에 등록할까요?"}</h1>
+        <div><p className="sj-kicker">PUBLISH</p><h1 id="sj-pub-h">{req?.status === "published" ? `${where}에 게시됐어요.` : req?.status === "scheduled" ? `${where}에 등록했어요. 예약 시각에 게시돼요.` : `${where}에 등록할까요?`}</h1>
           <p>{req?.status === "scheduled" ? `예약 ${kstMinute(req.publish_at)} (한국). 게시 작업기가 도는 때에 맞춰 늦어질 수 있어요.` : "캡션과 시각만 확인하면 돼요."}</p></div>
       </div>
       {!publish && <p className="sj-error" role="alert">게시 정보를 읽지 못했어요. 새로고침해 주세요.</p>}
       {files.filter((f) => f.mime.startsWith("video/")).map((v) => v.url && <video key={v.position} src={v.url} controls preload="metadata" className="sj-video" aria-label="세로 영상" />)}
       {req?.external_url && <p><a className="sj-btn" href={req.external_url} target="_blank" rel="noreferrer">게시물 보기</a></p>}
+      {reel && wanted.length > 1 && <p className="sj-note">올릴 곳: {usable.map((a) => {
+        const r = reqs.find((x) => x.account_id === a.id);
+        return `${TARGET_LABEL[a.platform as PublishTarget] ?? a.platform} ${r ? (r.status === "published" ? "게시됨" : r.status === "scheduled" ? "예약됨" : "작성 중") : "아직"}`;
+      }).join(" · ")} — 아래 계정을 바꿔 한 곳씩 등록해요.</p>}
+      {missing.length > 0 && <p className="sj-warnline" role="alert">{missing.map((t) => TARGET_LABEL[t]).join("·")}에 올릴 수 있는 계정이 꺼져 있거나 없어요. <Link href="/drinks/publish">발행 화면</Link>에서 계정을 확인해 주세요.</p>}
       {canRegister && publish && (
         <div className="sj-editor">
-          {usable.length === 0 ? <p className="sj-warnline" role="alert">{reel ? "릴스" : "카드뉴스"}를 올릴 수 있는 계정이 없어요. <Link href="/drinks/publish">발행 화면</Link>에서 계정을 확인해 주세요.</p> : usable.length > 1 && (
+          {usable.length === 0 ? null : usable.length > 1 && (
             <label className="sj-field">계정<select value={acc} onChange={(e) => setAcc(e.target.value)}>{usable.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}</select></label>
           )}
           <label className="sj-field">캡션<textarea value={caption} rows={5} readOnly={Boolean(req)} onChange={(e) => setCaption(e.target.value)} /></label>
