@@ -102,11 +102,11 @@ def synthesize(text: str, out_path: str, voice: str | None = None, speed: float 
             if not p["qc"]:
                 best_path = cand
                 break
-            ref = _REF.setdefault(voice, voice_qc.stats(cand, 1)[0] or config.GEMINI_TTS_REF_HZ_FALLBACK)
+            ref = p.get("ref_hz") or _REF.setdefault(voice, voice_qc.stats(cand, 1)[0] or config.GEMINI_TTS_REF_HZ_FALLBACK)
             sc = voice_qc.score(cand, ref)
             if sc < best:
                 best_path, best = cand, sc
-            if best <= config.GEMINI_TTS_QC_LIMIT:
+            if best <= p.get("qc_limit", config.GEMINI_TTS_QC_LIMIT):
                 break
         argv = ["ffmpeg", "-y", "-v", "error", "-i", best_path]
         if 0.5 <= speed <= 2.0 and abs(speed - 1.0) > 0.01:   # ffmpeg atempo 가 받는 범위

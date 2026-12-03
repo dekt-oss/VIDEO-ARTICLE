@@ -21,7 +21,9 @@ def test_presets_match_owner_table():
     for k, voice in (("haru_host", "Laomedeia"), ("haru_guest", "Puck"),
                      ("report_solo", "Laomedeia"),            # 리포트 = 하루 기준(하나 박사)
                      ("paper_solo", "Puck")):                 # 논문 단독 = 남자 목소리
-        assert (P[k]["model"], P[k]["voice"], P[k]["speed"], P[k]["style"], P[k]["qc"]) == (HARU, voice, 1.25, "", False), k
+        assert (P[k]["model"], P[k]["voice"], P[k]["speed"], P[k]["style"], P[k]["qc"]) == (HARU, voice, 1.25, "", True), k
+        assert P[k]["qc_limit"] == 0.05, k                 # 한 사람 목소리로 묶기(2026-12-03 B1·B2 판정)
+    assert P["paper_solo"]["ref_hz"] == P["haru_guest"]["ref_hz"] == 151.5   # 운영자가 통과시킨 B3·B4 높이
 
 
 def test_new_lines_stay_edge_until_listening_check():
@@ -42,8 +44,9 @@ def test_synthesize_sends_preset_model_voice_and_style(tmp_path, monkeypatch):
     monkeypatch.setattr(gemini_tts, "_pcm_to_wav", lambda pcm, p: Path(p).write_bytes(b"RIFF"))
     ran = []
     monkeypatch.setattr(gemini_tts.subprocess, "run", lambda argv, **k: ran.append(argv) or type("R", (), {"stdout": "1.0"})())
+    monkeypatch.setattr(gemini_tts.voice_qc, "score", lambda path, ref: 0.0)   # 높이가 맞으면 한 번에 끝
     gemini_tts.synthesize("안녕", str(tmp_path / "a.wav"), preset="paper_solo")
-    assert seen == [("안녕", "Puck", HARU, "")]               # 3.8 은 말투 지시 없이, 검사 없이 한 번
+    assert seen == [("안녕", "Puck", HARU, "")]               # 3.8 은 말투 지시 없이
     assert any("atempo=1.2500" in " ".join(a) for a in ran)
 
 
@@ -159,3 +162,15 @@ def test_wav_response_from_38_model_is_accepted(monkeypatch):
     monkeypatch.setattr(gemini_tts, "_key", lambda: "k")
     monkeypatch.setattr(gemini_tts.urllib.request, "urlopen", lambda *a, **k: R(body))
     assert gemini_tts._call("x", "Puck", HARU, "") == b"\x01\x00" * 10
+
+
+def test_pitch_drift_retakes_toward_owner_approved_height(tmp_path, monkeypatch):
+    # 높이가 기준(151.5Hz)에서 5% 넘게 벗어나면 다시 받고, 가장 가까운 테이크를 쓴다(최대 MAX_TRIES).
+    seen, refs = [], []
+    monkeypatch.setattr(gemini_tts, "_call", _fake_call(seen))
+    monkeypatch.setattr(gemini_tts, "_pcm_to_wav", lambda pcm, p: Path(p).write_bytes(b"RIFF"))
+    monkeypatch.setattr(gemini_tts.subprocess, "run", lambda argv, **k: type("R", (), {"stdout": "1.0"})())
+    scores = iter([0.17, 0.06, 0.01])                          # 127Hz → 142Hz → 151Hz 꼴
+    monkeypatch.setattr(gemini_tts.voice_qc, "score", lambda path, ref: refs.append(ref) or next(scores))
+    gemini_tts.synthesize("가", str(tmp_path / "a.wav"), preset="paper_solo")
+    assert len(seen) == 3 and set(refs) == {151.5}

@@ -2047,19 +2047,23 @@ VOICE_QC_VOICED_CORR: float = 0.3     # 자기상관 봉우리가 이보다 낮�
 VOICE_QC_HIGH_RATIO: float = 1.5      # 기준 높이의 1.5배를 넘으면 '튐'
 # ── 라인별 제미나이 음성 묶음(2026-12-02 운영자: "각각 마지막으로 쓴 구글 제미나이 TTS 로", 계획서 docs/plans/2026-12-02-engine-refresh-tts-hf.md)
 #   style 이 빈 묶음은 말투 지시를 붙이지 않는다 — 3.8 TTS 는 지시문을 소리로 읽는다(하루 쇼츠 틀 실측).
-#   qc=True 면 voice_qc 로 피치 튐을 재고 최대 MAX_TRIES 번 다시 받는다(술째리고 Alnilam 실측으로 맞춘 문턱이라 술 묶음에만).
+#   qc=True 면 voice_qc 로 피치 튐·높이 벗어남을 재고 최대 MAX_TRIES 번 다시 받는다. ref_hz 가 있으면 그 높이에 맞추고(없으면 첫 문장),
+#   qc_limit 이 문턱(없으면 GEMINI_TTS_QC_LIMIT). 하루 묶음은 문장마다 높이가 흔들려 "다른 사람 같다"는 판정이 나와(2026-12-03 논문 단독 B1·B2
+#   127·142Hz vs 통과한 B3·B4 151Hz) 약 ±5%(0.05)로 묶는다.
 _HARU_TTS_MODEL = "gemini-3.8-flash-tts"   # 하루지식하나 논문 쇼츠 2026-12-02 에 쓴 모델
 GEMINI_TTS_PRESETS: dict[str, dict] = {
     # 술째리고 전부 — 11-28 운영자 지정 Alnilam·1.40, 말투는 12-01 시바스 판
     "drinks": {"model": GEMINI_TTS_MODEL, "voice": GEMINI_TTS_VOICE, "speed": GEMINI_TTS_SPEED,
                "style": GEMINI_TTS_STYLE, "qc": True},
     # 하루지식하나 대화형 — 하나 박사(발랄한 여성) · 상대역 궁금이/주린이(남성)
-    "haru_host": {"model": _HARU_TTS_MODEL, "voice": "Laomedeia", "speed": 1.25, "style": "", "qc": False},
-    "haru_guest": {"model": _HARU_TTS_MODEL, "voice": "Puck", "speed": 1.25, "style": "", "qc": False},
+    "haru_host": {"model": _HARU_TTS_MODEL, "voice": "Laomedeia", "speed": 1.25, "style": "", "qc": True, "qc_limit": 0.05},
+    "haru_guest": {"model": _HARU_TTS_MODEL, "voice": "Puck", "speed": 1.25, "style": "", "qc": True, "qc_limit": 0.05,
+                   "ref_hz": 151.5},   # 운영자가 통과시킨 논문 단독 B3·B4 의 중앙 높이(152.4·150.9Hz)
     # 리포트 모션(내레이터 1명) — 운영자: 하루 기준으로 통일 → 하나 박사 목소리
-    "report_solo": {"model": _HARU_TTS_MODEL, "voice": "Laomedeia", "speed": 1.25, "style": "", "qc": False},
+    "report_solo": {"model": _HARU_TTS_MODEL, "voice": "Laomedeia", "speed": 1.25, "style": "", "qc": True, "qc_limit": 0.05},
     # 논문 단독 내레이션(2.5D 등) — 운영자: "단독이면 남자 목소리" → 하루에서 마지막으로 쓴 남자 목소리
-    "paper_solo": {"model": _HARU_TTS_MODEL, "voice": "Puck", "speed": 1.25, "style": "", "qc": False},
+    "paper_solo": {"model": _HARU_TTS_MODEL, "voice": "Puck", "speed": 1.25, "style": "", "qc": True, "qc_limit": 0.05,
+                   "ref_hz": 151.5},
 }
 # 라인별 공급자 스위치. 새 묶음(리포트·논문)은 운영자가 듣고 통과시킨 뒤 기본을 gemini 로 바꾼다(Codex 계획 리뷰 1번).
 MOTION_TTS_PROVIDER: str = os.getenv("MOTION_TTS_PROVIDER", "edge")          # 리포트 모션
