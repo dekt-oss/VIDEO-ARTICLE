@@ -187,5 +187,6 @@ def test_report_engine_default_matches_screen_default():
     import re
     src = (Path(__file__).resolve().parents[1] / "web" / "lib" / "versions.ts").read_text(encoding="utf-8")
     meta = re.search(r"ALL_REPORT_VERSION_META: VersionMeta\[\] = \[(.*?)\n\];", src, re.S).group(1)
-    first_unpaused = [k for k in re.findall(r'key: "(\w+)"', meta) if k != "comic"][0]
+    paused = re.findall(r'"(\w+)"', re.search(r"PAUSED_VERSIONS: VersionType\[\] = \[(.*?)\]", src).group(1))
+    first_unpaused = [k for k in re.findall(r'key: "(\w+)"', meta) if k not in paused][0]
     assert config.REPORT_DEFAULT_VERSION == first_unpaused
