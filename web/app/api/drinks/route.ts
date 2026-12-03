@@ -27,12 +27,12 @@ export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
   const action = (body as { action?: unknown } | null)?.action;
   if ((action === "request_jjeri_episode" || action === "approve_jjeri_episode")
-      && process.env.DRINKS_JJERI_GENERATE_ENABLED !== "1") {
+      && process.env.DRINKS_JJERI_GENERATE_ENABLED === "0") {
     return NextResponse.json({ error: "째리 지시서 생성이 꺼져 있습니다.", code: "jjeri_generation_disabled" }, { status: 503 });
   }
   if (action === "request_jjeri_episode"
       && (body as { payload?: { format?: unknown } } | null)?.payload?.format === "jjeri_anatomy"
-      && process.env.DRINKS_JJERI_ANATOMY_GENERATE_ENABLED !== "1") {
+      && process.env.DRINKS_JJERI_ANATOMY_GENERATE_ENABLED === "0") {
     return NextResponse.json({ error: "째리 해부 지시서 생성이 꺼져 있습니다.", code: "jjeri_anatomy_generation_disabled" }, { status: 503 });
   }
   if ((action === "request_jjeri_render" || action === "request_jjeri_anatomy_render") && process.env.DRINKS_JJERI_ENABLED === "0") {

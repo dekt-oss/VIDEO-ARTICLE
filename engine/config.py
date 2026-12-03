@@ -184,6 +184,8 @@ BATCH_MAX_AGE_DAYS: int = _get_int("BATCH_MAX_AGE_DAYS", 21)
 #   그림·영상 판정(CONTINUITY_QA_MODEL)·Gemini 전용 기능(웹 검색·영상 분석)은 Gemini 그대로다.
 #   ★ 주류 라인(DRINKS_*_MODEL)은 이번에 바꾸지 않았다 — 비용 예상이 DB 함수에 묶여 있어 마이그레이션이 따른다.
 MODEL_TEXT_DEFAULT: str = os.getenv("MODEL_TEXT_DEFAULT", "claude-haiku-5-5")
+ANTHROPIC_BASE: str = "https://api.anthropic.com"   # llm._anthropic_submit(한 번 호출 경로)
+ANTHROPIC_API_VERSION: str = "2023-06-01"
 MODEL_SCORING: str = os.getenv("MODEL_SCORING", MODEL_TEXT_DEFAULT)       # 5축 채점
 # ★★ 2026-09-28 운영자 결정 — Fact Sheet·대본은 **gemini-3.8-flash**(입력 $1.50/출력 $7.50 /M, 2.5-flash 의 5배).
 #   4막 대본이 이제 화면을 정하므로 편당 +$0.10 이 값어치가 있다. 채점·자기검증은 2.5-flash 유지 —
@@ -4766,13 +4768,13 @@ DRINKS_DEVELOP_SOURCE_MAX_CHARS: int = 40_000        # 출처 1개에서 모델�
 DRINKS_DEVELOP_QUOTE_MIN_CHARS: int = 20             # 원문 인용 최소 길이(짧은 낱말 하나가 '일치'로 통과하지 못하게)
 DRINKS_DEVELOP_QUOTE_MAX_CHARS: int = 500
 DRINKS_DEVELOP_MAX_REWRITES: int = 1                 # 검사에 막혔을 때 다시 쓰는 횟수 — 한 번만, 그래도 막히면 멈춘다
-DRINKS_DEVELOP_EXTRACT_MODEL: str = os.getenv("DRINKS_DEVELOP_EXTRACT_MODEL", "gemini-2.5-flash")
-DRINKS_DEVELOP_PLAN_MODEL: str = os.getenv("DRINKS_DEVELOP_PLAN_MODEL", "deepseek-v4-pro")
+DRINKS_DEVELOP_EXTRACT_MODEL: str = os.getenv("DRINKS_DEVELOP_EXTRACT_MODEL", MODEL_TEXT_DEFAULT)   # 2026-12-03 Haiku(0095 와 맞춤)
+DRINKS_DEVELOP_PLAN_MODEL: str = os.getenv("DRINKS_DEVELOP_PLAN_MODEL", MODEL_TEXT_DEFAULT)
 DRINKS_DEVELOP_EXTRACT_MAX_TOKENS: int = 6_000
 DRINKS_DEVELOP_PLAN_MAX_TOKENS: int = 16_000
-DRINKS_JJERI_GENERATE_ENABLED: bool = _get_bool("DRINKS_JJERI_GENERATE_ENABLED", False)
-DRINKS_JJERI_ANATOMY_GENERATE_ENABLED: bool = _get_bool("DRINKS_JJERI_ANATOMY_GENERATE_ENABLED", False)
-DRINKS_JJERI_MODEL: str = "deepseek-v4-pro"
+DRINKS_JJERI_GENERATE_ENABLED: bool = _get_bool("DRINKS_JJERI_GENERATE_ENABLED", True)   # 2026-12-03 제작 개편: 기본 켬, 0 으로 끔
+DRINKS_JJERI_ANATOMY_GENERATE_ENABLED: bool = _get_bool("DRINKS_JJERI_ANATOMY_GENERATE_ENABLED", True)
+DRINKS_JJERI_MODEL: str = MODEL_TEXT_DEFAULT   # 째리 지시서(2026-12-03 DeepSeek → Haiku — 운영자: DeepSeek 쓰지 않음)
 DRINKS_JJERI_REQUEST_OVERHEAD_TOKENS: int = 256
 DRINKS_DEVELOP_CHARS_PER_TOKEN: float = 2.0          # 입력 토큰 추정(한국어·영어 섞임, 보수적으로 작게 잡아 비용을 크게 본다)
 # Europe PMC(오픈액세스 논문) — ★ 기본 꺼짐(2026-10-30): 사이트 robots.txt 가 Content-Signal ai-train=no 를 두고 ClaudeBot 을 막으며

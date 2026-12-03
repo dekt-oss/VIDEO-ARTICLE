@@ -158,14 +158,14 @@ export default async function StudioPage(props: { searchParams: Promise<{ topic?
     }
   }
 
-  const jjeri = topicId && lane !== "card" && process.env.DRINKS_JJERI_GENERATE_ENABLED === "1"
+  const jjeri = topicId && lane !== "card" && process.env.DRINKS_JJERI_GENERATE_ENABLED !== "0"
     ? await db.rpc("drinks_jjeri_generation_status", { p: { topic_id: topicId } }) : null;
   const generation = jjeri?.data as JjeriGeneration | null;
   return (
     <main className="container container--dw">
       {jjeri?.error && <p className="banner-warn">째리 지시서 상태를 조회하지 못했습니다. 생성용 DB 적용 상태를 확인하세요.</p>}
       {topicId && generation && <JjeriEpisodePanel key={`${topicId}-${generation.request?.request_id ?? "new"}`} topicId={topicId} generation={generation}
-        anatomyEnabled={process.env.DRINKS_JJERI_ANATOMY_GENERATE_ENABLED === "1"} />}
+        anatomyEnabled={process.env.DRINKS_JJERI_ANATOMY_GENERATE_ENABLED !== "0"} />}
       <StudioClient items={items} problems={problems} status={status} statusProblem={statusProblem} files={files} resultProblem={resultProblem}
         selectedTopicId={topicId} today={todayInSeoul()} lane={lane} production={production} publish={publish} summary={summary}
         pickContext={{ week: weekOptions(todayInSeoul(), 1)[0].value, budgetId: wb.state === "ok" ? wb.data?.budget_id ?? null : null }}

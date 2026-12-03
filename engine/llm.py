@@ -310,6 +310,32 @@ def _deepseek_submit(*, model: str, system: str, user: str, max_tokens: int, ret
     return text
 
 
+def _anthropic_submit(*, model: str, system: str, user: str, max_tokens: int) -> str:
+    """Anthropic Messages API 를 **한 번만** 부른다(SDK 자동 재시도 없음). 실패는 httpx 예외 그대로 올린다.
+
+    ★ 왜 SDK(_create)가 아닌가: SDK 는 429·5xx 를 스스로 두 번 더 보낸다. 주류 째리 지시서는 "비용 보류 1건 = 호출 1건"이고
+      상태 코드로 보류를 풀지(429)·정산할지(5xx) 가른다(drinks_develop) — 그 계약이 DeepSeek 한 번 호출(_deepseek_submit)과 같아야 한다.
+    """
+    if config.ANTHROPIC_DISABLED:
+        raise AnthropicDisabledError("Anthropic 경로가 막혀 있다(ANTHROPIC_DISABLED=true).")
+    config.SECRETS.require("anthropic_api_key")
+    body = {"model": model, "max_tokens": max_tokens, "system": system,
+            "messages": [{"role": "user", "content": user}]}
+    headers = {"x-api-key": config.SECRETS.anthropic_api_key, "anthropic-version": config.ANTHROPIC_API_VERSION,
+               "content-type": "application/json"}
+    with httpx.Client(timeout=config.LLM_HTTP_TIMEOUT_SEC) as client:
+        resp = client.post(f"{config.ANTHROPIC_BASE}/v1/messages", headers=headers, json=body)
+        resp.raise_for_status()
+        data = resp.json()
+    _record_text_usage(model, data.get("usage") or {})   # 잘린 호출도 돈은 나간다 — 절단 검사보다 먼저
+    text = "".join(str(b.get("text") or "") for b in (data.get("content") or []) if b.get("type") == "text")
+    if data.get("stop_reason") == "max_tokens":
+        raise OutputTruncatedError(f"출력이 max_tokens({max_tokens})에서 잘렸다 — 상한을 올려야 한다 (model={model})", partial=text)
+    if not text.strip():
+        raise JSONParseError(f"Anthropic 응답이 비어 있다 (stop_reason={data.get('stop_reason')})")
+    return text
+
+
 @retry(
     reraise=True,
     stop=stop_after_attempt(config.HTTP_MAX_RETRIES),

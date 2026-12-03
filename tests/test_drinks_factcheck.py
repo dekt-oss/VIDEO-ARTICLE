@@ -283,7 +283,7 @@ def test_rehearsal_fixture_is_what_the_worker_sends_today():
 
 
 SQL_75 = (base.ROOT / "supabase" / "migrations" / "0075_drinks_auto_factcheck.sql").read_text(encoding="utf-8")
-SQL_83 = (base.ROOT / "supabase" / "migrations" / "0083_drinks_claim_cap_estimate.sql").read_text(encoding="utf-8")   # 가정값의 최신 정의
+SQL_83 = (base.ROOT / "supabase" / "migrations" / "0095_drinks_text_haiku.sql").read_text(encoding="utf-8")   # 가정값의 최신 정의(0083 → 0095 Haiku)
 
 
 def test_migration_0075_estimate_counts_the_factcheck_call_with_engine_constants():
