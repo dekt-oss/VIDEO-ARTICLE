@@ -334,3 +334,34 @@ def test_anthropic_success_path_fence_and_usage(monkeypatch):
     assert json.loads(out) == {"format": "jjeri_class"}
     assert len(seen) == 1 and seen[0]["model"] == develop.config.DRINKS_JJERI_MODEL
     assert usage == [(develop.config.DRINKS_JJERI_MODEL, {"input_tokens": 10, "output_tokens": 5})]
+
+
+def test_owner_instruction_regenerates_from_previous_episode(factory):
+    # 0096: 대본을 먼저 보고 "이렇게 고쳐" — 같은 승인 근거로 이전 판 + 지시를 모델에 준다. 지시만 따로는 못 보낸다.
+    b = factory
+    form, episode, _, _ = prepared_topic(b)
+    with pytest.raises(DbError) as err:
+        b.rpc("drinks_request_jjeri_episode", {**form, "instruction": "더 짧게"})
+    assert err.value.code == "invalid_input"
+    q = b.rpc("drinks_request_jjeri_episode", form)["request_id"]
+    prompts = []
+
+    def first(prompt, body):
+        prompts.append(prompt)
+        return json.dumps(episode)
+    assert worker(b, first)["status"] == "succeeded"
+    assert "해요체" in prompts[0]                       # 사장님 대본 규칙이 프롬프트에 붙는다
+    with pytest.raises(DbError):
+        b.rpc("drinks_request_jjeri_episode", {**form, "regenerate_of": q, "instruction": "가" * 501})
+    again = {**form, "regenerate_of": q, "instruction": "3번 장면은 빼고 끝을 편 가르기 질문으로"}
+    r2 = b.rpc("drinks_request_jjeri_episode", again)["request_id"]
+    seen = []
+
+    def second(prompt, body):
+        seen.append((prompt, json.loads(body)))
+        return json.dumps(episode)
+    assert worker(b, second)["status"] == "succeeded"
+    prompt, data = seen[0]
+    assert data["revision"] == {"instruction": again["instruction"], "previous_episode": episode}
+    assert "revision.instruction" in prompt
+    assert b.sql("select jjeri_input ->> 'instruction' as i from drink_develop_requests where id=$1", [r2])[0]["i"] == again["instruction"]

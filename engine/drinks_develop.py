@@ -1622,6 +1622,13 @@ def run_plan(job: dict[str, Any], rpc: Rpc, lease: dict[str, Any], ledger: Ledge
 # 워커 루프
 # ─────────────────────────────────────────────────────────────
 
+def jjeri_revision(ctx: dict[str, Any]) -> Optional[dict[str, Any]]:
+    """사장님 수정 지시(0096) — 지시와 이전 판이 둘 다 있을 때만 다시 쓰기 요청이 된다."""
+    if ctx.get("instruction") and ctx.get("previous_episode"):
+        return {"instruction": ctx["instruction"], "previous_episode": ctx["previous_episode"]}
+    return None
+
+
 def run_jjeri_episode(rpc, lease, ledger, deps, beat):
     import httpx
     from .motion.jjeri_class.directive import generate_episode, project_plan
@@ -1653,11 +1660,12 @@ def run_jjeri_episode(rpc, lease, ledger, deps, beat):
             from .jjeri_anatomy.evidence import generate, project_plan as project_anatomy
             if not deps.jjeri_anatomy_enabled:
                 raise DevelopError("jjeri_disabled", "째리 해부 생성 워커가 꺼져 있습니다", "failed")
-            raw = generate(ctx["evidence"], ctx["topic"], respond, required_claim_ids=ctx["required_claim_ids"])
+            raw = generate(ctx["evidence"], ctx["topic"], respond, required_claim_ids=ctx["required_claim_ids"],
+                           revision=jjeri_revision(ctx))
             plan = project_anatomy(raw)
         else:
             raw = generate_episode(ctx["evidence"], topic=ctx["topic"], lesson=ctx["lesson"], respond=respond,
-                                   required_claim_ids=ctx["required_claim_ids"])
+                                   required_claim_ids=ctx["required_claim_ids"], revision=jjeri_revision(ctx))
             plan = project_plan(raw)
     except EvidenceError as exc:
         raise DevelopError(exc.code, str(exc), "blocked") from exc
