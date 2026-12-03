@@ -1,0 +1,4 @@
+# 지문(sha)으로 고정한 자산은 줄바꿈을 바꾸지 않는다 — Windows 체크아웃(core.autocrlf)이 CRLF 로 바꾸면 sha 가 달라진다(2026-12-03).
+*.min.js -text
+hf_templates/** -text
+assets/templates/**/lib/** -text
