@@ -90,8 +90,9 @@ jobs:
           echo "건너뛴 테스트: ${skipped:-0}건"
           # 13 = 기존 11 + 여유 1 + 주류 순환 e2e(이 잡엔 web 의존성이 없어 모듈째 1건 건너뜀 — web 잡이 따로 돌린다)
           # 14 = 13 + 5단계 게시 루프 리허설 1건(2026-11-02, tests/test_drinks_stage5_publish_loop.py — PGlite 가 필요해 web 잡이 돌린다)
-          if [ "${skipped:-0}" -gt 14 ]; then
-            echo "::error::건너뛴 테스트가 ${skipped}건이다(기준 14). 폰트·의존성 누락으로 검사가 헐거워졌다."
+          # 16 = 14 + 째리 순환 e2e 2건(2026-12-03 jjeri-hyperframes-formats 머지, tests/test_drinks_loop_e2e.py — PGlite 라 web 잡이 돌린다)
+          if [ "${skipped:-0}" -gt 16 ]; then
+            echo "::error::건너뛴 테스트가 ${skipped}건이다(기준 16). 폰트·의존성 누락으로 검사가 헐거워졌다."
             exit 1
           fi
 

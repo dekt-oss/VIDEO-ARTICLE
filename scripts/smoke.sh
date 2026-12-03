@@ -15,16 +15,16 @@ run_pytest() {
   return "${PIPESTATUS[0]}"
 }
 
-# CI 의 "조용히 건너뛴 테스트" 가드 — 기준 14건(tests.yml 과 같은 값, 바꾸면 같이 바꾼다)
+# CI 의 "조용히 건너뛴 테스트" 가드 — 기준 16건(tests.yml 과 같은 값, 바꾸면 같이 바꾼다)
 guard_skipped() {
   local skipped
   skipped=$(grep -oE '[0-9]+ skipped' "$PYTEST_OUT" | grep -oE '^[0-9]+' | tail -1)
   echo "   건너뛴 테스트: ${skipped:-0}건"
-  [ "${skipped:-0}" -le 14 ]
+  [ "${skipped:-0}" -le 16 ]
 }
 
 step "pytest" run_pytest
-step "건너뛴 테스트 가드(≤14)" guard_skipped
+step "건너뛴 테스트 가드(≤16)" guard_skipped
 
 # 웹 잡: 순수 모듈 테스트 → 주류 순환 e2e(PGlite) → 타입 검사 → lint
 step "web node --test" bash -c 'cd web && node --test lib/*.test.ts lib/work/*.test.ts lib/drinks/*.test.ts lib/drinks/work/*.test.ts components/drinks/topics/*.test.ts components/drinks/work/*.test.ts'
