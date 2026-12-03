@@ -149,8 +149,19 @@ jobs:
         if: ${{ !cancelled() && steps.check.outputs.has_rdirective == 'true' }}
         run: python -m engine.report_directive
 
+      # 모션그래픽 렌더용 Node + HyperFrames(report-video.yml 과 같은 고정 버전) — 크론이 집은 모션 잡도 돌게.
+      - uses: actions/setup-node@820762786026740c76f36085b0efc47a31fe5020  # v7
+        if: ${{ !cancelled() && steps.check.outputs.has_rrender == 'true' }}
+        with:
+          node-version: "22"
+      - name: Prepare HyperFrames (motion)
+        if: ${{ !cancelled() && steps.check.outputs.has_rrender == 'true' }}
+        run: npx --yes hyperframes@0.9.72 --version || echo "hyperframes 사전 설치 실패 — 모션 잡만 실패한다"
+
       - name: 리포트 렌더 큐
         if: ${{ !cancelled() && steps.check.outputs.has_rrender == 'true' }}
+        env:
+          MOTION_TTS_PROVIDER: ${{ vars.MOTION_TTS_PROVIDER || 'gemini' }}
         run: python -m engine.report_render
 
       - name: 리포트 업로드 큐
