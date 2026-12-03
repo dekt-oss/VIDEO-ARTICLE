@@ -1,3 +1,5 @@
+-- 0093 째리 수업·해부 렌더 형식(2026-12-03 supabase/local/jjeri_class.sql 후보에 번호 부여).
+-- 운영 DB 대조: 0050~0091 주류 마이그레이션이 모두 반영된 상태(등록부에 이름이 빠진 0087~0089 는 함수 본문 대조로 확인).
 -- Preserve Jjeri guards if later migrations redefine drinks_request_render,
 -- drinks_validate_plan, or drinks_register_asset. Check the live registry before numbering.
 -- Candidate migration. Assign a migration number after checking the remote registry.

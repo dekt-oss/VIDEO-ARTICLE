@@ -1,3 +1,4 @@
+-- 0094 째리 지시서 생성 요청(2026-12-03 supabase/local/jjeri_generation.sql 후보에 번호 부여). 0093 다음에 적용.
 -- Candidate; compare the operational registry and rebase the shared start function before numbering.
 -- Apply after the separate jjeri_class.sql candidate. Rehearsal basis: main 93ce7882 through 0091.
 begin;

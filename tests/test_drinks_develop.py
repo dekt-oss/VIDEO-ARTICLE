@@ -330,7 +330,7 @@ def test_cancel_stops_before_the_next_step():
 
 def test_estimates_are_positive_upper_bounds_and_unknown_models_are_refused():
     e = dd.estimate_usd(config.DRINKS_DEVELOP_PLAN_MODEL, 8000, config.DRINKS_DEVELOP_PLAN_MAX_TOKENS)
-    assert 0.03 < e < config.DRINKS_DEVELOP_MAX_USD_PER_REQUEST
+    assert 0.005 < e < config.DRINKS_DEVELOP_MAX_USD_PER_REQUEST   # Haiku 5.5(2026-12-03) — 상한 예상이 0 이 아니고 요청 상한 안
     # gemini 는 결제 실패 시 deepseek 로 갈아타므로, 더 비싼 쪽 단가로 센다
     g = dd.estimate_usd("gemini-2.5-flash", 40000, config.DRINKS_DEVELOP_EXTRACT_MAX_TOKENS)
     only_gemini = (40000 / config.DRINKS_DEVELOP_CHARS_PER_TOKEN) * 0.30e-6 + config.DRINKS_DEVELOP_EXTRACT_MAX_TOKENS * 2.5e-6
@@ -1144,3 +1144,16 @@ def test_web_source_kind_uses_domain_suffix_not_substring():
     assert dd.web_source_kind("www.snu.ac.kr") == "expert"
     for fake in ("foo.gov.example.com", "pmc.example.com", "gov.kr.shop.com", "edu-whisky.com"):
         assert dd.web_source_kind(fake) == "media", fake
+
+
+def test_migration_0095_haiku_matches_engine_config():
+    """2026-12-03: 주류 글쓰기 모델이 Haiku 5.5 — DB 예상 비용(0095)의 모델·단가가 엔진과 같다(어긋나면 화면이 다른 돈을 말한다)."""
+    sql = (ROOT / "supabase" / "migrations" / "0095_drinks_text_haiku.sql").read_text(encoding="utf-8")
+    params = sql.split("create or replace function drinks_develop_estimate_params()")[1].split("$$;")[0]
+    assert f"'extract_model', '{config.DRINKS_DEVELOP_EXTRACT_MODEL}'" in params
+    assert f"'plan_model', '{config.DRINKS_DEVELOP_PLAN_MODEL}'" in params
+    assert config.DRINKS_DEVELOP_PLAN_MODEL == config.DRINKS_JJERI_MODEL == config.MODEL_TEXT_DEFAULT
+    prices = sql.split("create or replace function drinks_develop_price(")[1].split("$$;")[0]
+    p = config.TEXT_PRICING[config.MODEL_TEXT_DEFAULT]
+    inp, out = round(p["text_input_per_token"] * 1e6, 2), round(p["text_output_per_token"] * 1e6, 2)
+    assert re.search(rf"when '{re.escape(config.MODEL_TEXT_DEFAULT)}'\s+then jsonb_build_object\('in', {inp:.2f} / 1e6, 'out', {out:.2f} / 1e6\)", prices)

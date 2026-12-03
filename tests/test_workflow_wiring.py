@@ -89,10 +89,10 @@ def test_every_paper_directive_path_carries_the_directive_model_key():
     "DRINKS_JJERI_GENERATE_ENABLED",
     "DRINKS_JJERI_ANATOMY_GENERATE_ENABLED",
 ])
-def test_drinks_develop_job_uses_repository_flag_defaulting_to_off(key):
+def test_drinks_develop_job_uses_repository_flag_defaulting_to_on(key):   # 2026-12-03 제작 개편: 기본 켬, 저장소 변수 0 으로 끔
     doc = yaml.safe_load((WF / "drinks-develop.yml").read_text(encoding="utf-8"))
     job = doc["jobs"]["develop"]
-    assert job["env"].get(key) == "${{ vars." + key + " || '0' }}"
+    assert job["env"].get(key) == "${{ vars." + key + " || '1' }}"
     worker = [step for step in job["steps"] if "engine.drinks_develop" in _RUN.findall(step.get("run", ""))]
     assert len(worker) == 1
     assert key not in worker[0].get("env", {})

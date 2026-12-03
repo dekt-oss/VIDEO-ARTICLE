@@ -276,7 +276,7 @@ def test_jjeri_provider_transport_is_submitted_at_most_once(monkeypatch):
         calls.append(kwargs)
         raise httpx.ReadTimeout("mock timeout")
 
-    monkeypatch.setattr(llm, "_deepseek_submit", timeout)
+    monkeypatch.setattr(llm, "_anthropic_submit", timeout)
     with pytest.raises(httpx.ReadTimeout):
         develop.llm_write_jjeri("mock system", "mock user")
     assert len(calls) == 1
@@ -300,7 +300,7 @@ def test_jjeri_provider_status_does_not_overlap_calls_or_holds(factory, monkeypa
     def configure_transport(**kwargs):
         return client(transport=httpx.MockTransport(respond), **kwargs)
 
-    monkeypatch.setattr(llm.config, "SECRETS", replace(llm.config.SECRETS, deepseek_api_key="mock"))
+    monkeypatch.setattr(llm.config, "SECRETS", replace(llm.config.SECRETS, anthropic_api_key="mock"))
     monkeypatch.setattr(llm.httpx, "Client", configure_transport)
     result = worker(b, develop.llm_write_jjeri)
     assert result["error_code"] == "jjeri_provider_unavailable"

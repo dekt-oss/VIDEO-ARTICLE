@@ -423,8 +423,9 @@ def llm_write_jjeri(prompt: str, user: str) -> str:
     from . import llm
 
     llm.set_text_purpose("drinks_develop_jjeri")
-    return llm._deepseek_submit(model=config.DRINKS_JJERI_MODEL, system=prompt, user=user,
-                               max_tokens=config.DRINKS_DEVELOP_PLAN_MAX_TOKENS)
+    # 한 번만 보낸다(재시도·대체 공급자 없음 — 비용 보류 1건 = 호출 1건). 모델은 Haiku 5.5(2026-12-03).
+    return llm._anthropic_submit(model=config.DRINKS_JJERI_MODEL, system=prompt, user=user,
+                                 max_tokens=config.DRINKS_DEVELOP_PLAN_MAX_TOKENS)
 
 
 @dataclass
