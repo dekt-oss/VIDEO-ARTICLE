@@ -647,6 +647,8 @@ def _run_render_motion(job: dict[str, Any], rpc: Rpc, storage: Any, work: str, c
     tts = (lambda text, path: deps.tts_fn(text, str(path))) if deps.tts_fn else None
     try:
         rendered = story.render(episode, os.path.join(work, "render"), tts=tts)
+    except (ValueError, RuntimeError) as exc:   # 길이 범위 밖·렌더 준비 실패 — 이유를 남기고 [영상 만들기]로 다시 할 수 있게(독립 검사 ⚠️)
+        raise _Stop("failed", "auto_qa_fail", f"영상을 만들지 못했어요: {exc}"[:1500], "auto_qa_fail") from exc
     finally:
         _record_tts_spend(job, rpc, config.DRINKS_TTS_PROVIDER, int(directive.get("edit_cuts") or 0), "모션그래픽 렌더 내레이션", deps.tts_fn is not None)
     out = rendered["mp4"]

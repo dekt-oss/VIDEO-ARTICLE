@@ -167,7 +167,9 @@ export default async function StudioPage(props: { searchParams: Promise<{ topic?
   }
 
   // 째리 지시서(술 수업·해부 전용 엔진)는 그 분류로 넣은 소재에만 — 그 밖은 아래 한 길(대본 → 모션그래픽)만 보인다(2026-12-04).
-  const jjeriSeries = ["class", "anatomy"].includes(knownRows.find((t) => t.id === topicId)?.series ?? "");
+  // 분류가 없는 옛 소재(0097 전)는 예전처럼 보인다 — 진행 중인 째리 지시서로 들어갈 길을 지우지 않는다(독립 검사 ⚠️).
+  const topicSeries = knownRows.find((t) => t.id === topicId)?.series ?? null;
+  const jjeriSeries = topicSeries === null || ["class", "anatomy"].includes(topicSeries);
   const jjeri = topicId && jjeriSeries && lane !== "card" && process.env.DRINKS_JJERI_GENERATE_ENABLED !== "0"
     ? await db.rpc("drinks_jjeri_generation_status", { p: { topic_id: topicId } }) : null;
   const generation = jjeri?.data as JjeriGeneration | null;

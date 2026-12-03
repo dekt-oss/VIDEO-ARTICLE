@@ -5349,6 +5349,9 @@ DRINKS_STORY_CHAPTER_CHARS: int = 12                 # 위 장 제목 칸(80px) 
 DRINKS_STORY_TITLE_LINE_CHARS: int = 9                # 제목 카드 한 줄 글자 수(92px · 900px 폭)
 DRINKS_STORY_STRONG_UNITS: tuple[str, ...] = ("원", "엔", "달러", "%", "퍼센트", "도")   # 용어가 있어도 숫자 카드가 이기는 단위(연도 포함)
 DRINKS_STORY_COUNT_MIN: int = 20                     # 이보다 작은 숫자(6호·3가지)는 올라가는 효과 없이 바로 보인다
+DRINKS_STORY_COUNT_SEC: float = 0.6                  # 숫자가 올라가는 시간(초)
+DRINKS_STORY_YEAR_COUNT_FROM: int = 40              # 연도는 이만큼 앞에서부터 올라간다(1852 → 1812부터)
+DRINKS_STORY_TERM_MAX_CHARS: int = 14               # 용어 칩 한 개 글자 수 상한(64px 칩이 무대 폭에 들어가는 길이)
 DRINKS_STORY_COUNT_STEPS: int = 12                    # 숫자 카드 올라가는 단계 수
 DRINKS_STORY_RUNTIME: tuple[float, float] = (10.0, 180.0)   # 초. 위 = 릴스·쇼츠 최대 3분
 DRINKS_STORY_CHARS_PER_SEC: float = 7.5               # 지시서 단계 길이 어림(실측은 렌더 때 TTS)

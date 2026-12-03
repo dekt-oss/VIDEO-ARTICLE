@@ -164,3 +164,37 @@ def test_migration_0098_contract():
     assert "perform drinks_fail('nothing_to_buy'" in sql
     assert "grant execute on function drinks_set_publish_targets(jsonb) to service_role" in sql
     assert "from public, anon, authenticated" in sql
+
+
+@pytest.mark.parametrize("narration,part", [
+    ("16세기에 처음 나왔어요.", {"part": "still"}),          # '16세' 아님
+    ("6개월 숙성해요.", {"part": "still"}),                  # '6개' 아님
+    ("3원칙이 있어요.", {"part": "still"}),                  # '3원' 아님
+    ("2도정 쌀이에요.", {"part": "still"}),
+    ("1852년부터 이어졌어요.", {"part": "number", "value": "1852", "unit": "년"}),
+    ("15%의 알코올이에요.", {"part": "number", "value": "15", "unit": "%"}),
+    ("누룩이라는 곰팡이를 써요.", {"part": "terms", "terms": ["누룩"]}),
+    ("야마하이라는 방식이에요.", {"part": "terms", "terms": ["야마하이"]}),
+])
+def test_cards_keep_the_meaning_of_the_script(narration, part):
+    """글자가 대본에 있어도 뜻이 바뀌면 안 된다(독립 검사 ❌3)."""
+    assert story.pick_part(1, 3, narration, []) == part
+
+
+def test_overlays_come_in_every_shape_and_never_as_single_letters():
+    assert story.overlay_texts("아라마사 1852") == ["아라마사 1852"]
+    assert story.overlay_texts('["기모토", "6호 효모"]') == ["기모토", "6호 효모"]
+    assert story.overlay_texts([{"text": None}, {"text": "기모토"}, None, ""]) == ["기모토"]
+    slots = story.directive_slots([{"narration": "처음"}, {"narration": "그냥 맛있어요.", "overlays": "기모토"}, {"narration": "끝"}])
+    assert slots[1]["part"] == {"part": "terms", "terms": ["기모토"]}
+
+
+def test_render_failure_keeps_the_reason_and_allows_retry(monkeypatch):
+    monkeypatch.setattr(q.script_check, "check", lambda spec: type("R", (), {"blocks": []})())
+    d = q.build_motion_directive(_job("explainer_plan"))
+    monkeypatch.setattr(story, "render", lambda *a, **k: (_ for _ in ()).throw(ValueError("duration_invalid: 200s")))
+    rpc = Rpc(d)
+    q.process_explainer_job(_job("explainer_render"), rpc, Storage(), deps=q.Deps(tts_fn=_tone))
+    fin = [p for fn, p in rpc.calls if fn in ("drinks_finish_render", "drinks_explainer_finish_job")]
+    assert fin and "duration_invalid" in str(fin[-1])
+    assert any(fn == "drinks_record_cost" and p["cost"]["kind"] == "tts" for fn, p in rpc.calls), "실패해도 음성 비용은 남긴다"

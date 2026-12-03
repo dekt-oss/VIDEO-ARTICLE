@@ -944,6 +944,13 @@ function Publish({ status, plan, files, publish, production, targets, onDone, on
   const [when, setWhen] = useState("");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  // 계정을 바꾸면 그 계정의 발행안 캡션·시각으로(없으면 자동 캡션·새 시각) — 확인창과 실제로 올라가는 글이 어긋나지 않게(독립 검사 ⚠️).
+  const switchAccount = (id: string) => {
+    const r = reqs.find((x) => x.account_id === id) ?? null;
+    setAcc(id); setProblem(null);
+    setCaption(r?.caption ?? autoCaption({ title: lead, takeaway: answer, categories: publish?.categories ?? [] }));
+    setWhen(r?.publish_at ? new Date(Date.parse(r.publish_at) + 9 * 3_600_000).toISOString().slice(0, 16) : defaultPublishAt(Date.now(), PUBLISH_WINDOW));
+  };
   // 예약 시각 초기값: 이미 적어 둔 발행안이면 그 시각(덮어쓰지 않는다), 없으면 15분 뒤.
   useEffect(() => { setWhen((w) => w || (req?.publish_at ? new Date(Date.parse(req.publish_at) + 9 * 3_600_000).toISOString().slice(0, 16) : defaultPublishAt(Date.now(), PUBLISH_WINDOW))); }, [req?.publish_at]);
   const stop = (r: Post, fallback: string) => { setBusy(false); setProblem(r.error ?? fallback); onRefresh(); };
@@ -983,13 +990,13 @@ function Publish({ status, plan, files, publish, production, targets, onDone, on
       {reel && wanted.length > 1 && <p className="sj-note">올릴 곳: {usable.map((a) => {
         const r = reqs.find((x) => x.account_id === a.id);
         return `${TARGET_LABEL[a.platform as PublishTarget] ?? a.platform} ${r ? (r.status === "published" ? "게시됨" : r.status === "scheduled" ? "예약됨" : "작성 중") : "아직"}`;
-      }).join(" · ")} — 아래 계정을 바꿔 한 곳씩 등록해요.</p>}
+      }).join(" · ")} — [올릴 계정]을 바꿔 한 곳씩 등록해요.</p>}
       {missing.length > 0 && <p className="sj-warnline" role="alert">{missing.map((t) => TARGET_LABEL[t]).join("·")}에 올릴 수 있는 계정이 꺼져 있거나 없어요. <Link href="/drinks/publish">발행 화면</Link>에서 계정을 확인해 주세요.</p>}
+      {usable.length > 1 && (
+        <label className="sj-field">올릴 계정<select value={acc} disabled={busy} onChange={(e) => switchAccount(e.target.value)}>{usable.map((a) => <option key={a.id} value={a.id}>{TARGET_LABEL[a.platform as PublishTarget] ?? a.platform} · {a.label}</option>)}</select></label>
+      )}
       {canRegister && publish && (
         <div className="sj-editor">
-          {usable.length === 0 ? null : usable.length > 1 && (
-            <label className="sj-field">계정<select value={acc} onChange={(e) => setAcc(e.target.value)}>{usable.map((a) => <option key={a.id} value={a.id}>{a.label}</option>)}</select></label>
-          )}
           <label className="sj-field">캡션<textarea value={caption} rows={5} readOnly={Boolean(req)} onChange={(e) => setCaption(e.target.value)} /></label>
           <label className="sj-field">{pickTime ? "예약 시각(한국 · [예약 게시]에만 씀)" : "게시 시각(한국 · 이미 정한 시각)"}<input type="datetime-local" value={when} readOnly={!pickTime} onChange={(e) => setWhen(e.target.value)} /></label>
           {windowProblem && <p className="sj-warnline" role="alert">{windowProblem}</p>}

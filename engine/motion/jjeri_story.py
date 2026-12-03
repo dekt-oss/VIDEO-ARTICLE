@@ -24,8 +24,10 @@ from engine.motion.jjeri_class.timeline import build_timeline
 
 CATEGORY_LABEL = {"sake": "사케", "whisky": "위스키", "traditional": "전통주", "wine": "와인", "beer": "맥주"}
 SERIES_LABEL = {"price_lab": "술값연구소", "story": "명가·명품 이야기", "class": "술 수업", "anatomy": "술 해부"}
-_NUMBER = re.compile(r"(\d[\d,]*(?:\.\d+)?)\s*(년대|년|원|엔|달러|퍼센트|%|도|호|배|병|가지|개|위|살|세|대|ml|mL|L)(?![가-힣A-Za-z])?")
-_TERM = re.compile(r"([가-힣A-Za-z0-9·]{2,12}?)(?:이)?라는")
+# 단위 뒤에는 끝·띄어쓰기·문장부호·조사만 온다 — '16세기'·'6개월'·'3원칙'·'2도정' 을 '16세'·'6개'·'3원'·'2도' 로 읽지 않는다(독립 검사 ❌3).
+_AFTER_UNIT = r"(?=$|[\s,.?!…·)'\"’”」』]|(?:부터|까지|째|쯤|만에|만|짜리|동안|간|전|후|이나|이에요|이죠|입니다|예요|이|가|은|는|을|를|의|에|도|로)(?![가-힣]{2}))"
+_NUMBER = re.compile(r"(\d[\d,]*(?:\.\d+)?)\s*(년대|년|원|엔|달러|퍼센트|%|도|호|배|병|가지|개|위|살|세|대|ml|mL|L)" + _AFTER_UNIT)
+_TERM = re.compile(r"([가-힣A-Za-z0-9·]{2,12})(?=라는)")
 _QUOTED = re.compile(r"['\"‘“「『]([^'\"’”」』]{2,14})['\"’”」』]")
 
 
@@ -39,6 +41,34 @@ def split_beats(narration: str, limit: int = config.DRINKS_STORY_BEAT_CHARS) -> 
         for p in pieces:
             out.extend(_even_split(p, limit))
     return out
+
+
+def _has_batchim(ch: str) -> bool:
+    return "가" <= ch <= "힣" and (ord(ch) - 0xAC00) % 28 != 0
+
+
+def _strip_copula(term: str) -> str:
+    """'누룩이라는' → 누룩(받침 + 이라는), '야마하이라는' → 야마하이(받침 없는 말 + 라는)."""
+    return term[:-1] if len(term) > 2 and term.endswith("이") and _has_batchim(term[-2]) else term
+
+
+def overlay_texts(raw: Any) -> list[str]:
+    """장면 글자칸은 목록·문자열·JSON 문자열·{text} 로 온다(web/lib/drinks/studio.ts overlayTexts 와 같은 뜻). 빈 값은 버린다."""
+    if raw is None:
+        return []
+    if isinstance(raw, str):
+        t = raw.strip()
+        if t.startswith(("[", "{")):
+            try:
+                return overlay_texts(json.loads(t))
+            except ValueError:
+                pass
+        return [t] if t else []
+    if isinstance(raw, dict):
+        return overlay_texts(raw.get("text"))
+    if isinstance(raw, (list, tuple)):
+        return [x for item in raw for x in overlay_texts(item)]
+    return []
 
 
 def _even_split(text: str, limit: int) -> list[str]:
@@ -60,8 +90,8 @@ def pick_part(i: int, n: int, narration: str, overlays: list[str]) -> dict[str, 
         return {"part": "hook"}
     if i == n - 1 and n > 2:
         return {"part": "end"}
-    terms = [t.strip() for t in overlays if t and t.strip() and len(t.strip()) <= 14]
-    terms += [t for t in _QUOTED.findall(narration) + _TERM.findall(narration) if t not in terms]
+    terms = [t.strip() for t in overlays if t and t.strip() and len(t.strip()) <= config.DRINKS_STORY_TERM_MAX_CHARS]
+    terms += [t for t in _QUOTED.findall(narration) + [_strip_copula(x) for x in _TERM.findall(narration)] if t not in terms]
     m = _NUMBER.search(narration)
     if m and (m.group(2).startswith("년") or m.group(2) in config.DRINKS_STORY_STRONG_UNITS or not terms):
         return {"part": "number", "value": m.group(1), "unit": m.group(2)}
@@ -92,7 +122,7 @@ def directive_slots(scenes: list[dict[str, Any]]) -> list[dict[str, Any]]:
         narration = " ".join(str(sc.get("narration") or "").split())
         if not narration:
             raise ValueError(f"{i + 1}번 장면에 나레이션이 없습니다")
-        overlays = [str(o.get("text") if isinstance(o, dict) else o) for o in (sc.get("overlays") or [])]
+        overlays = overlay_texts(sc.get("overlays"))
         slots.append({"n": i + 1, "narration": narration, "beats": split_beats(narration), "part": pick_part(i, n, narration, overlays)})
     return slots
 
@@ -144,12 +174,12 @@ def story_number(item, b):
     events = [C.pop("#@scene@-n", 0.1)]
     if digits.isdigit() and len(digits) <= 6 and int(digits) >= config.DRINKS_STORY_COUNT_MIN:
         target = int(digits)
-        start = target - 40 if s["unit"].startswith("년") and target > 1000 else 0
+        start = target - config.DRINKS_STORY_YEAR_COUNT_FROM if s["unit"].startswith("년") and target > 1000 else 0
         steps = config.DRINKS_STORY_COUNT_STEPS
         for k in range(steps + 1):   # 결정적 렌더 — onUpdate 대신 정해진 시각에 글자를 바꾼다
             v = round(start + (target - start) * k / steps)
             shown = f"{v:,}" if "," in raw else str(v)
-            events.append(f'tl.set("#@scene@-n", {{ innerText: "{shown}" }}, {round(0.1 + 0.6 * k / steps, 3)});')
+            events.append(f'tl.set("#@scene@-n", {{ innerText: "{shown}" }}, {round(0.1 + config.DRINKS_STORY_COUNT_SEC * k / steps, 3)});')
     return body, events, ["#@scene@-n"], _CSS, [("pop", 0.1)], None
 
 
@@ -168,7 +198,7 @@ def story_still(item, b):
 
 
 def story_end(item, b):
-    body = f'<div id="@scene@-f" class="st-follow">술째리고 팔로우<small>@sooljjerigo</small></div>' + C.art("@scene@", "")
+    body = f'<div id="@scene@-f" class="st-follow">술째리고 팔로우<small>&#64;{C.safe(config.DRINKS_IG_HANDLE)}</small></div>' + C.art("@scene@", "")
     at = round(b[-1] if b else 0.3, 2)
     return body, [C.pop("#@scene@-f", at)], ["#@scene@-f"], _CSS, [("pop", at)], None
 
