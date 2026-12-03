@@ -369,6 +369,10 @@ export async function runDrinksAction(exec: RpcExec, body: unknown): Promise<Act
   if (action === "request_jjeri_episode" && p.format !== undefined && p.format !== "jjeri_class" && p.format !== "jjeri_anatomy") {
     return { status: 400, body: { error: "지원하는 째리 지시서 형식을 선택하세요.", code: "invalid_input" } };
   }
+  if (action === "request_jjeri_episode" && p.instruction !== undefined
+      && (typeof p.instruction !== "string" || p.instruction.length > 500 || p.regenerate_of === undefined)) {
+    return { status: 400, body: { error: "수정 지시는 완료된 지시서를 다시 만들 때 500자까지 쓸 수 있습니다.", code: "invalid_input" } };
+  }
   if (action === "request_jjeri_episode" && p.spend_confirmed !== true) {
     return { status: 400, body: { error: "모델 호출 횟수와 금액 상한을 확인해 주세요", code: "jjeri_budget_confirmation" } };
   }

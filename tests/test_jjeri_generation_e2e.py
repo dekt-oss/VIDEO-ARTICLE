@@ -334,3 +334,51 @@ def test_anthropic_success_path_fence_and_usage(monkeypatch):
     assert json.loads(out) == {"format": "jjeri_class"}
     assert len(seen) == 1 and seen[0]["model"] == develop.config.DRINKS_JJERI_MODEL
     assert usage == [(develop.config.DRINKS_JJERI_MODEL, {"input_tokens": 10, "output_tokens": 5})]
+
+
+def test_owner_instruction_regenerates_from_previous_episode(factory):
+    # 0096: 대본을 먼저 보고 "이렇게 고쳐" — 같은 승인 근거로 이전 판 + 지시를 모델에 준다. 지시만 따로는 못 보낸다.
+    b = factory
+    form, episode, _, _ = prepared_topic(b)
+    with pytest.raises(DbError) as err:
+        b.rpc("drinks_request_jjeri_episode", {**form, "instruction": "더 짧게"})
+    assert err.value.code == "invalid_input"
+    q = b.rpc("drinks_request_jjeri_episode", form)["request_id"]
+    prompts = []
+
+    def first(prompt, body):
+        prompts.append(prompt)
+        return json.dumps(episode)
+    assert worker(b, first)["status"] == "succeeded"
+    assert "해요체" in prompts[0]                       # 사장님 대본 규칙이 프롬프트에 붙는다
+    with pytest.raises(DbError):
+        b.rpc("drinks_request_jjeri_episode", {**form, "regenerate_of": q, "instruction": "가" * 501})
+    again = {**form, "regenerate_of": q, "instruction": "3번 장면은 빼고 끝을 편 가르기 질문으로"}
+    r2 = b.rpc("drinks_request_jjeri_episode", again)["request_id"]
+    seen = []
+
+    def second(prompt, body):
+        seen.append((prompt, json.loads(body)))
+        return json.dumps(episode)
+    assert worker(b, second)["status"] == "succeeded"
+    prompt, data = seen[0]
+    assert data["revision"] == {"instruction": again["instruction"], "previous_episode": episode}
+    assert "revision.instruction" in prompt
+    assert b.sql("select jjeri_input ->> 'instruction' as i from drink_develop_requests where id=$1", [r2])[0]["i"] == again["instruction"]
+
+
+def test_retry_of_failed_instruction_request_keeps_instruction(factory):
+    # 독립 검사 ❌: 수정 지시 생성이 실패한 뒤 [재시도]가 지시·이전 판을 버리고 처음부터 만들면 안 된다.
+    b = factory
+    form, episode, _, _ = prepared_topic(b)
+    q = b.rpc("drinks_request_jjeri_episode", form)["request_id"]
+    assert worker(b, lambda p, body: json.dumps(episode))["status"] == "succeeded"
+    again = {**form, "regenerate_of": q, "instruction": "끝을 퀴즈로"}
+    r2 = b.rpc("drinks_request_jjeri_episode", again)["request_id"]
+    assert worker(b, lambda p, body: "bad json")["status"] in ("failed", "blocked")
+    r3 = b.rpc("drinks_request_jjeri_episode", {**form, "retry_of": r2})["request_id"]
+    inp = b.sql("select jjeri_input from drink_develop_requests where id=$1", [r3])[0]["jjeri_input"]
+    assert inp["instruction"] == "끝을 퀴즈로" and inp["regenerate_of"] == q and inp["retry_of"] == r2
+    seen = []
+    assert worker(b, lambda p, body: (seen.append(json.loads(body)), json.dumps(episode))[1])["status"] == "succeeded"
+    assert seen[0]["revision"]["instruction"] == "끝을 퀴즈로"

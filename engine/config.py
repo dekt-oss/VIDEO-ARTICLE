@@ -4774,6 +4774,15 @@ DRINKS_DEVELOP_EXTRACT_MAX_TOKENS: int = 6_000
 DRINKS_DEVELOP_PLAN_MAX_TOKENS: int = 16_000
 DRINKS_JJERI_GENERATE_ENABLED: bool = _get_bool("DRINKS_JJERI_GENERATE_ENABLED", True)   # 2026-12-03 제작 개편: 기본 켬, 0 으로 끔
 DRINKS_JJERI_ANATOMY_GENERATE_ENABLED: bool = _get_bool("DRINKS_JJERI_ANATOMY_GENERATE_ENABLED", True)
+# 술째리고 대본 규칙 — 사장님이 손작업 편을 고친 방향(기획서 docs/plans/2026-12-03-production-overhaul.md §2-2, 메모리 질책 기록).
+#   모든 째리 생성 프롬프트에 그대로 붙는다. 검사가 아니라 지시다(검사는 경고로 — "먼저 완성").
+JJERI_HOUSE_STYLE: str = (
+    "Korean house style for 술째리고 (follow strictly): 해요체 구어체 — 말하듯 쉬운 말, 보고서체·교육용 말투 금지. "
+    "한국에서 흔히 쓰는 표기(예: 다이긴조), 일본어·전문어는 한국어로 풀고 필요하면 괄호. "
+    "'왜'가 뼈대 — 법령·표시 규칙은 곁가지 한 줄. 원리는 주체 먼저(예: '향은 효모가 만들어요') 그다음 조건별 역할. "
+    "훅은 질문 → 바로 답. 귀로 듣는 숫자는 적게. 산수 비유 금지. 원문에 없는 양·처방·결론을 지어내지 않는다. "
+    "군더더기는 덜어 내되 길이는 내용에 맞게 — 단 위의 장면 수·자막 글자 상한 안에서. 한계·단서는 소리보다 화면 짧은 글로. "
+    "예외: 인용으로 붙이는 주장 문장(원문 그대로 옮기라는 규칙)은 말투를 바꾸지 말고 원문 그대로 둔다.")
 DRINKS_JJERI_MODEL: str = MODEL_TEXT_DEFAULT   # 째리 지시서(2026-12-03 DeepSeek → Haiku — 운영자: DeepSeek 쓰지 않음)
 DRINKS_JJERI_REQUEST_OVERHEAD_TOKENS: int = 256
 DRINKS_DEVELOP_CHARS_PER_TOKEN: float = 2.0          # 입력 토큰 추정(한국어·영어 섞임, 보수적으로 작게 잡아 비용을 크게 본다)
