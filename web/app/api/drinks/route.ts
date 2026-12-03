@@ -75,7 +75,7 @@ export async function POST(request: Request) {
   }
   // 콘텐츠 스튜디오(0076): 초안 준비·수정 지시는 개발 워커를, 생성(새 제작 작업)은 위의 제작 워커를 깨운다.
   const studio = res.body.result as { queued?: boolean; existing?: boolean } | undefined;
-  const queued = action === "studio_prepare" || action === "studio_rewrite"
+  const queued = action === "studio_prepare" || action === "studio_rewrite" || action === "studio_start"
     ? { queued: action === "studio_rewrite" || studio?.queued === true, existing: studio?.existing }
     : action === "pick_topic"
     // [이걸로]: 이어 만들기 요청이 새로 들어갔을 때만 깨운다(밈·이미 있는 초안은 큐에 안 들어간다).

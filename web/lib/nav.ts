@@ -83,6 +83,7 @@ export const GROUPS_DRINKS: NavGroup[] = [
       // 발견함은 소재 고르기의 후보 탭으로 넘어간다(middleware). 옛 화면은 ?legacy=1.
       { href: "/drinks/discover", label: "소재 발견", match: "prefix" },
       { href: "/drinks/trends", label: "커뮤니티 동향", match: "prefix" },
+      { href: "/drinks/memes", label: "밈 보드", match: "prefix" },
       { href: "/drinks/collected", label: "수집 문서", match: "prefix" },
       { href: "/drinks/sources", label: "수집원", match: "prefix" },
       { href: "/drinks/runs", label: "실행 기록", match: "prefix" },

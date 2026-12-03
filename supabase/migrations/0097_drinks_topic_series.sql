@@ -63,4 +63,30 @@ begin
   return jsonb_build_object('topic_id', t.id, 'source', src, 'possible_duplicates', coalesce(dups, '[]'));
 end $$;
 
+-- 첫 화면 [대본 만들기] 한 번에(한 트랜잭션): 소재 등록 → '사장님이 직접 넣은 주제'로 바로 분류 완료(triaged — 수집 후보처럼 점수 매기지 않는다)
+-- → 나머지 참고 링크 → 근거 수집·초안(drinks_studio_prepare). 중간에 실패하면 아무것도 남지 않는다(반쯤 만든 소재 없음).
+-- ★ 예전엔 화면이 create_topic·add_source·studio_prepare 를 따로 불러, 새 소재(inbox)가 studio_prepare 에서 늘 거부됐다(2026-12-03 독립 검사 ❌).
+create or replace function drinks_studio_start(p jsonb) returns jsonb language plpgsql set search_path = public, pg_temp as $$
+declare v_created jsonb; v_topic uuid; src jsonb; v_prep jsonb;
+begin
+  v_created := drinks_create_topic(p);
+  v_topic := (v_created ->> 'topic_id')::uuid;
+  -- 사장님이 고른 주제는 수집 후보처럼 점수로 거르지 않는다 — 기존 분류 함수(drinks_triage)를 만점으로 지나 '분류 완료'로(점수 칸 제약 충족).
+  perform drinks_triage(jsonb_build_object('topic_id', v_topic,
+    'expected_version', (select version from drink_topics where id = v_topic),
+    'scores', jsonb_build_object('relevance', 4, 'utility', 4, 'curiosity', 4, 'fit_video', 4, 'fit_carousel', 4, 'timeliness', 4),
+    'reason', '사장님이 직접 넣은 주제'));
+  if jsonb_typeof(p -> 'sources') = 'array' then
+    for src in select * from jsonb_array_elements(p -> 'sources') loop
+      perform drinks_add_source_internal(v_topic, src);
+    end loop;
+  end if;
+  v_prep := drinks_studio_prepare(jsonb_build_object('topic_id', v_topic, 'format_intent', 'explainer'));
+  return jsonb_build_object('topic_id', v_topic, 'source', v_created -> 'source', 'possible_duplicates', v_created -> 'possible_duplicates')
+    || jsonb_build_object('queued', coalesce((v_prep ->> 'queued')::boolean, false), 'existing', coalesce((v_prep ->> 'existing')::boolean, false),
+                          'prepare', v_prep);
+end $$;
+revoke all on function drinks_studio_start(jsonb) from public, anon, authenticated;
+grant execute on function drinks_studio_start(jsonb) to service_role;
+
 commit;

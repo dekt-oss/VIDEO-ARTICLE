@@ -398,3 +398,24 @@ def test_owner_topic_carries_series_and_presentation(factory):
         with pytest.raises(DbError) as err:
             b.rpc("drinks_create_topic", {**base, "title": f"x{bad}", "question": f"q{bad}", **bad})
         assert err.value.code == "invalid_input"
+
+
+def test_studio_start_registers_triages_links_and_prepares_in_one_go(factory):
+    # 독립 검사 ❌1: 새 소재(inbox)를 studio_prepare 가 늘 거부했다 — 이제 한 트랜잭션으로 등록·분류·링크·초안 시작.
+    b = factory
+    p = {"title": "주욘다이는 어떻게 명가가 됐나", "question": "주욘다이는 어떻게 명가가 됐나", "categories": ["sake"],
+         "lane": "evergreen", "question_kind": "general", "series": "story", "presentation": "explain",
+         "source": {"canonical_url": "https://example.org/juyondai", "url_raw": "https://example.org/juyondai", "source_kind": "other"},
+         "sources": [{"canonical_url": "https://example.org/takagi", "url_raw": "https://example.org/takagi", "source_kind": "other"}]}
+    r = b.rpc("drinks_studio_start", p)
+    t = r["topic_id"]
+    row = b.sql("select status, series, presentation from drink_topics where id=$1", [t])[0]
+    assert row["status"] != "inbox" and row["series"] == "story"
+    n = b.sql("select count(*) as n from drink_topic_sources where topic_id=$1", [t])[0]["n"]
+    assert n == 2
+    assert "prepare" in r and r["prepare"].get("action") in ("picked", "queued", "none", "prepare") or r["prepare"]
+    # 잘못된 값이면 아무것도 남지 않는다(한 트랜잭션)
+    before = b.sql("select count(*) as n from drink_topics")[0]["n"]
+    with pytest.raises(DbError):
+        b.rpc("drinks_studio_start", {**p, "title": "다른 주제", "question": "다른 질문", "series": "meme"})
+    assert b.sql("select count(*) as n from drink_topics")[0]["n"] == before

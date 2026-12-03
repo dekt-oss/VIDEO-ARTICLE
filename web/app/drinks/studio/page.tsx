@@ -172,7 +172,8 @@ export default async function StudioPage(props: { searchParams: Promise<{ topic?
         defaultFormat={knownRows.find((t) => t.id === topicId)?.series === "anatomy" ? "jjeri_anatomy" : "jjeri_class"}
         anatomyEnabled={process.env.DRINKS_JJERI_ANATOMY_GENERATE_ENABLED !== "0"} />}
       <StudioClient items={listItems} problems={problems} status={status} statusProblem={statusProblem} files={files} resultProblem={resultProblem}
-        selectedTopicId={topicId} today={todayInSeoul()} lane={lane} production={production} publish={publish} summary={summary}
+        selectedTopicId={topicId} today={todayInSeoul()} lane={lane} production={production} publish={publish}
+        summary={topicId || showCandidates ? summary : undefined} listMode={topicId || showCandidates ? "candidates" : "mine"}
         pickContext={{ week: weekOptions(todayInSeoul(), 1)[0].value, budgetId: wb.state === "ok" ? wb.data?.budget_id ?? null : null }}
         header={<><StudioTabNav tab={null} />{!topicId && !showCandidates && <QuickStart />}
           <WeeklyBudgetCard budget={wb.state === "ok" ? wb.data : null} error={wb.state === "error" ? wb.message : undefined} />

@@ -105,6 +105,7 @@ export const DRINKS_ACTIONS = {
   work_items: "drinks_work_items",
   // 콘텐츠 스튜디오(0076, docs/deviation-drinks-studio.md): 소재 고르기 → 초안 다듬기 → 버전·생성. 규칙은 전부 DB 함수다.
   studio_prepare: "drinks_studio_prepare",
+  studio_start: "drinks_studio_start",   // 0097 첫 화면 [대본 만들기] — 등록·분류·링크·초안 한 번에
   studio_status: "drinks_studio_status",
   studio_save_draft: "drinks_studio_save_draft",
   studio_rewrite: "drinks_studio_rewrite",
@@ -380,7 +381,16 @@ export async function runDrinksAction(exec: RpcExec, body: unknown): Promise<Act
     return { status: 400, body: { error: "원문과 지시서를 직접 대조해 주세요", code: "jjeri_human_review_required" } };
   }
 
-  if (action === "create_topic" || action === "add_source") {
+  if (action === "studio_start" && Array.isArray(p.sources)) {   // 0097: 사장님 참고 링크들 — 첫 화면 입력창
+    const out: Record<string, unknown>[] = [];
+    for (const raw of p.sources.slice(0, 10)) {
+      const s = prepareSource(raw);
+      if (!s.ok) return { status: 400, body: { error: s.error, code: "invalid_input" } };
+      out.push(s.source);
+    }
+    p.sources = out;
+  }
+  if (action === "create_topic" || action === "studio_start" || action === "add_source") {
     if (p.source !== undefined && p.source !== null) {
       const s = prepareSource(p.source);
       if (!s.ok) return { status: 400, body: { error: s.error, code: "invalid_input" } };

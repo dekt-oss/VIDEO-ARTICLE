@@ -19,6 +19,7 @@ export default function QuickStart() {
   const [links, setLinks] = useState("");
   const [memo, setMemo] = useState("");
   const [dup, setDup] = useState(false);
+  const [note, setNote] = useState<string | null>(null);
   const { run, busy } = useDrinksAction();
   const router = useRouter();
   const chosen = cats ?? guessCategories(line);
@@ -28,23 +29,21 @@ export default function QuickStart() {
   async function start() {
     if (!canSubmit) return;
     const title = line.trim();
-    const created = await run("create_topic", {
+    const link = (url: string) => sourcePayload({ ...EMPTY_SOURCE, url, source_kind: "other" });
+    // 등록·분류·링크·근거 수집·초안까지 DB 한 트랜잭션(0097 drinks_studio_start) — 중간에 끊겨 반쯤 만든 소재가 남지 않는다.
+    const r = await run("studio_start", {
       title, question: title, categories: chosen, lane: "evergreen", question_kind: "general",
       series, presentation, ...(memo.trim() ? { angle: memo.trim().slice(0, 500) } : {}),
       ...(dup ? { confirm_not_duplicate: true } : {}),
-      source: urls[0] ? sourcePayload({ ...EMPTY_SOURCE, url: urls[0] }) : null,
-    }, "주제를 등록했습니다", "주제 등록");
-    if (!created.ok) {
-      if (created.code === "duplicate_suggested") setDup(true);
+      source: urls[0] ? link(urls[0]) : null, sources: urls.slice(1, 10).map(link),
+    }, "주제를 넣고 근거 모으기·초안을 시작했습니다", "대본 만들기");
+    if (!r.ok) {
+      if (r.code === "duplicate_suggested") setDup(true);
       return;
     }
-    const topicId = created.result?.topic_id as string | undefined;
+    const topicId = r.result?.topic_id as string | undefined;
     if (!topicId) return;
-    for (const url of urls.slice(1)) {
-      await run("add_source", { topic_id: topicId, source: sourcePayload({ ...EMPTY_SOURCE, url }) }, "참고 링크를 붙였습니다", "참고 링크");
-    }
-    // 근거 자동 수집 → 초안까지 이어서(이번 주 AI 초안 한도 안). 대본은 다음 화면에서 먼저 보고 고친다.
-    await run("studio_prepare", { topic_id: topicId, format_intent: "explainer" }, "근거 모으기와 초안을 시작했습니다", "초안 시작");
+    if (r.dispatch && r.dispatch.triggered !== true) setNote("요청은 큐에 들어갔지만 작업기를 바로 깨우지 못했어요 — 몇 분 안에 시작돼요.");
     router.push(`/drinks/studio?topic=${topicId}&lane=explainer`);
   }
 
@@ -65,7 +64,10 @@ export default function QuickStart() {
           <button key={k} type="button" className="sj-chip" role="radio" aria-checked={presentation === k} data-on={presentation === k}
             onClick={() => setPresentation(k)}>{PRESENTATION_LABEL[k]}</button>
         ))}
-        <span className="sj-muted" style={{ marginLeft: 8 }}>주종</span>
+      </div>
+      {presentation === "dialogue" && <p className="sj-muted" style={{ fontSize: 13 }}>대화형은 째리 상대역(캐릭터·목소리)을 정하는 중이라 지금은 저장만 돼요 — 정해지면 이 표시대로 만들어요.</p>}
+      <div className="sj-chips" role="group" aria-label="주종">
+        <span className="sj-muted">주종</span>
         {(Object.keys(CATEGORY_LABEL) as Category[]).map((c) => (
           <button key={c} type="button" className="sj-chip" aria-pressed={chosen.includes(c)} data-on={chosen.includes(c)}
             onClick={() => setCats(chosen.includes(c) ? chosen.filter((x) => x !== c) : [...chosen, c])}>{CATEGORY_LABEL[c]}</button>
@@ -79,6 +81,7 @@ export default function QuickStart() {
           <textarea rows={2} value={memo} maxLength={500} onChange={(e) => setMemo(e.target.value)} /></label>
       </details>
       {dup && <p className="sj-warnline">비슷한 소재가 이미 있습니다. 그래도 새로 만들려면 한 번 더 누르세요.</p>}
+      {note && <p className="sj-muted">{note}</p>}
       {chosen.length === 0 && line.trim() && <p className="sj-muted">주종을 하나 이상 골라 주세요.</p>}
       <button type="button" className="sj-btn sj-main" disabled={!canSubmit} onClick={start}>
         {busy ? "시작하는 중…" : "대본 만들기 →"}
