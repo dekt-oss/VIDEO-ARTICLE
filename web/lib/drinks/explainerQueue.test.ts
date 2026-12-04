@@ -97,6 +97,7 @@ test("0098 모션그래픽: 살 것이 없고, 지시서 직후 [영상 만들�
   assert.equal(motionStage("rehearsal", { renderer: "explainer_render", status: "running" }).canAssemble, false);
   assert.equal(motionStage("auto_qa_fail", null, "자동 검사 불합격").stopped, true);
   assert.equal(motionStage("auto_qa_pass", null).step, 3);
-  assert.equal(motionPartLabel({ part: "number", value: "1852", unit: "년" }), "숫자 카드 · 1852년");
-  assert.equal(motionPartLabel({ part: "terms", terms: ["기모토", "6호 효모"] }), "용어 카드 · 기모토, 6호 효모");
+  assert.equal(motionPartLabel({ chapter: "1852 전통과 감성", year: { to: 1852 }, card: { head: "1852년에 문을 연" }, main: { kind: "bottle" } }),
+    "장 제목 「1852 전통과 감성」 / 연도 1852 / 카드 「1852년에 문을 연」 / 병·잔 그림");
+  assert.equal(motionPartLabel({ main: { kind: "list", items: [{ text: "라임" }, { text: "청사과" }] } }), "목록 카드 라임 · 청사과");
 });

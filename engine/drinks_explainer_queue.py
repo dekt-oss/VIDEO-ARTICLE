@@ -44,6 +44,7 @@ class Deps:
     """바꿔 끼울 수 있는 것. 비어 있으면 실제 공급자(스위치·결재 게이트)와 tts 인자대로의 TTS."""
     adapter: Any = None
     tts_fn: Optional[Callable[[str, str], None]] = None   # (문장, 저장 경로). 시험용
+    stage_fn: Optional[Callable[..., str]] = None          # 모션 연출안 모델 호출(model, system, user, max_tokens → 글). 시험용
 
 
 # ─────────────────────────────────────────────────────────────
@@ -258,7 +259,7 @@ def build_clay_directive(plan_id: str, job: dict[str, Any], visual_claims: Optio
             "unverified": ["그림 속 째리 모양", "주인공 얼굴이 장면마다 같은지"]}
 
 
-def build_motion_directive(job: dict[str, Any]) -> dict[str, Any]:
+def build_motion_directive(job: dict[str, Any], stage_fn: Optional[Callable[..., str]] = None) -> dict[str, Any]:
     """모션그래픽 지시서(0098, 2026-12-04 운영자 "모션그래픽이 기본"). 0원 — 음성 실측은 렌더 때 한다.
     대본 검사(script_check)는 다른 방식과 같게 막는다. 그림을 그리지 않으므로 시각 주장표·그림 지시문 검사는 하지 않는다."""
     from .motion import jjeri_story as story
@@ -270,8 +271,11 @@ def build_motion_directive(job: dict[str, Any]) -> dict[str, Any]:
         raise dx.ExplainerStop("plan_not_buildable", "장면이 없습니다")
     rep = script_check.check(script_check.plan_spec(plan, job.get("claims") or [], sources=job.get("sources"), brief=job.get("brief")))
     _stop_if([{"code": f.code, "scene": f.scene, "message": f.message} for f in rep.blocks])
+    title = str(topic.get("title") or topic.get("question") or "").strip()
+    # 주욘다이 EP.01 같은 장면 연출(2026-12-04 운영자) — AI 연출안 1회, 대본 밖 말·숫자는 clean_stage 가 버리고 규칙으로 채운다
+    stages = story.ask_stages(title, scenes, stage_fn) if stage_fn else []
     try:
-        slots = story.directive_slots(scenes)
+        slots = story.directive_slots(scenes, title=title, stages=stages or None)
     except ValueError as exc:
         raise dx.ExplainerStop("narration_missing", str(exc)) from exc
     est_ms = int(sum(len(x["narration"]) for x in slots) / config.DRINKS_STORY_CHARS_PER_SEC * 1000)
@@ -279,7 +283,7 @@ def build_motion_directive(job: dict[str, Any]) -> dict[str, Any]:
     return {"version": 1, "provider": config.DRINKS_STORY_PROVIDER, "variant": "motion", "resolution": "1080x1920",
             "price_as_of": config.DRINKS_EXPLAINER_PRICES["as_of"], "hook_text": str(topic.get("title") or topic.get("question") or "").strip(),
             "hook_scene": 1, "playback_speed": 1.0, "raw_ms": est_ms, "final_ms": est_ms, "edit_cuts": sum(len(x["beats"]) for x in slots),
-            "slots": slots, "warnings": [], "category": story.CATEGORY_LABEL.get(cats[0], cats[0]) if cats else "",
+            "slots": slots, "staged": bool(stages), "stage_called": bool(stage_fn), "warnings": sorted({w for x in slots for w in x.get("stage_notes", [])})[:20], "category": story.CATEGORY_LABEL.get(cats[0], cats[0]) if cats else "",
             "voice": {"preset": "drinks", **{k: config.GEMINI_TTS_PRESETS["drinks"][k] for k in ("model", "voice", "speed")}},
             "estimate": {"images_usd": 0.0, "clips_usd": 0.0, "estimate_usd": 0.0, "reserve_usd": 0.0, "suggested_cap_usd": 0.0},
             "unverified": ["장면 부품은 규칙으로 골랐다 — 화면은 사람이 본다", "길이는 글자 수 어림(렌더 때 실측)"]}
@@ -382,8 +386,13 @@ def _run_plan(job: dict[str, Any], rpc: Rpc, work: str, *, tts: str, deps: Deps)
     from .providers import gemini_tts
     gemini_tts.reset()
     if provider == config.DRINKS_STORY_PROVIDER:
-        d = build_motion_directive(job)
+        from . import llm
+        stage_fn = deps.stage_fn or (llm._anthropic_submit if os.environ.get("ANTHROPIC_API_KEY") else None)
+        d = build_motion_directive(job, stage_fn)
         rpc("drinks_explainer_save_directive", {**_lease(job), "directive": d, "order_hash": directive_hash(d)})
+        if d["stage_called"] and not deps.stage_fn:   # 실패·모양 틀린 호출도 돈은 나간다 — 부르면 남긴다(독립 검사 ⚠️)
+            rpc("drinks_record_cost", {**_lease(job), "cost": {"kind": "llm", "provider": "anthropic", "model": config.DRINKS_STORY_STAGE_MODEL,
+                                                               "cost_usd": config.DRINKS_STORY_STAGE_EST_USD, "units": 1, "estimated": True, "note": "모션 장면 연출안(추정 상한)"}})
         return {"status_code": "directive_ready", "estimate": d["estimate"]}
     if provider == config.DRINKS_CLAY_PROVIDER:
         d = build_clay_directive(job["plan_revision_id"], job, ctx.get("visual_claims"), _clay_scene_sec(scenes, os.path.join(work, "narration"), deps))

@@ -715,7 +715,7 @@ function Spec({ status, plan, production, onBack, onRefresh }: { status: StudioS
         <div className="sj-spec"><table>
           <thead><tr><th>#</th><th>화면</th><th>말풍선 자막</th></tr></thead>
           <tbody>{d.slots.map((s) => (
-            <tr key={s.n}><td>{s.n}</td><td>{motionPartLabel(s.part)}</td><td>{(s.beats ?? [s.narration]).map((l, i) => <p key={i}>{l}</p>)}</td></tr>
+            <tr key={s.n}><td>{s.n}</td><td>{motionPartLabel(s.stage)}</td><td>{(s.beats ?? [s.narration]).map((l, i) => <p key={i}>{l}</p>)}</td></tr>
           ))}</tbody>
         </table></div>
       )}

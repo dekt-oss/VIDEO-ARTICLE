@@ -33,7 +33,7 @@ export interface DirectiveSlot {
   /** 사진클레이만: 화면 자막 줄, 그림 속에 째리가 나오나 */
   lines?: string[]; mascot_in_scene?: boolean;
   /** 모션그래픽만(0098): 말풍선 자막 덩어리, 장면 부품 */
-  beats?: string[]; part?: { part: "hook" | "number" | "terms" | "still" | "end"; value?: string; unit?: string; terms?: string[] };
+  beats?: string[]; stage?: MotionStage;
 }
 export interface Directive {
   provider: string; resolution: string; price_as_of: string; hook_text: string; hook_scene: number; playback_speed: number; raw_ms: number; final_ms: number; edit_cuts: number; slots: DirectiveSlot[]; warnings: string[];
@@ -47,14 +47,21 @@ export const CLAY_PROVIDER = "clay";
 export const MOTION_PROVIDER = "motion";
 export type MakeMethod = "clay" | "omni" | "motion";
 export const MAKE_METHOD_LABEL: Record<MakeMethod, string> = { clay: "사진클레이", omni: "영상 클립", motion: "모션그래픽" };
-/** 모션 장면 부품을 운영자 말로 */
-export function motionPartLabel(part: DirectiveSlot["part"]): string {
-  if (!part) return "";
-  if (part.part === "hook") return "첫 화면(표지)";
-  if (part.part === "end") return "끝 화면 · 팔로우";
-  if (part.part === "number") return `숫자 카드 · ${part.value ?? ""}${part.unit ?? ""}`;
-  if (part.part === "terms") return `용어 카드 · ${(part.terms ?? []).join(", ")}`;
-  return "잔·병 그림";
+/** 모션 장면 연출안(engine/motion/jjeri_story.py clean_stage) — 주욘다이 EP.01 부품 */
+export interface MotionStage {
+  chapter?: string | null; year?: { to: number } | null; end?: boolean;
+  card?: { kicker?: string; head: string; sub?: string } | null;
+  main?: { kind: "list" | "stat" | "compare" | "chips" | "bottle"; items?: { text: string }[]; label?: string; value?: string; unit?: string; left?: string; right?: string };
+}
+/** 모션 장면 연출을 운영자 말로(명세서 표 한 칸) */
+export function motionPartLabel(st: MotionStage | undefined): string {
+  if (!st) return "";
+  const m = st.main;
+  const main = !m ? "" : m.kind === "list" ? `목록 카드 ${(m.items ?? []).map((x) => x.text).join(" · ")}`
+    : m.kind === "stat" ? `숫자 ${m.label ? `${m.label} ` : ""}${m.value ?? ""}${m.unit ?? ""}`
+    : m.kind === "compare" ? `${m.left} vs ${m.right}` : m.kind === "chips" ? `칩 ${(m.items ?? []).map((x) => x.text).join(" · ")}` : "병·잔 그림";
+  return [st.chapter ? `장 제목 「${st.chapter}」` : "", st.year ? `연도 ${st.year.to}` : "", st.card ? `카드 「${st.card.head}」` : "", main, st.end ? "끝 · 팔로우" : ""]
+    .filter(Boolean).join(" / ");
 }
 
 /** 모션그래픽 진행 단계: 영상 만들기 → 검수. 살 것이 없어 지시서 직후 바로 만든다. */
