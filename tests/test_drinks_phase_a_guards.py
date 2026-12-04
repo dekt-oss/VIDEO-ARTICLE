@@ -131,7 +131,12 @@ def test_production_migration_and_worker_stay_free_and_apart_from_paper_storage(
     assert "'paid_disabled'" in sql, "유료 생성 요청은 예산 미설정으로 거부"
     wf = (ROOT / ".github" / "workflows" / "drinks-produce.yml").read_text(encoding="utf-8")
     # GEMINI: TTS 전용 이름(GEMINI_TTS_API_KEY)만 허용(2026-11-28 제미나이 TTS) — 구매 경로용 GEMINI_API_KEY 는 금지 유지
-    for key in ["ANTHROPIC", "GEMINI_API_KEY:", "DEEPSEEK", "ELEVENLABS", "HIGGSFIELD", "schedule:"]:
+    # 2026-12-04: 글쓰기 키(ANTHROPIC)만 예외 — 모션 장면 연출안 편당 1회, 출력 상한 고정(DRINKS_STORY_STAGE_MAX_TOKENS).
+    #   그림·영상을 사는 길이 아니고, 워커에서 그 키를 쓰는 곳은 drinks_explainer_queue 의 모션 연출안 한 자리뿐이다.
+    assert wf.count("ANTHROPIC_API_KEY:") == 1
+    users = [f.name for f in (ROOT / "engine").glob("drinks_*.py") if "_anthropic_submit" in f.read_text(encoding="utf-8")]
+    assert sorted(users) == ["drinks_develop.py", "drinks_explainer_queue.py"], users
+    for key in ["GEMINI_API_KEY:", "DEEPSEEK", "ELEVENLABS", "HIGGSFIELD", "schedule:"]:
         assert key not in wf, key
     worker = (ROOT / "engine" / "drinks_produce.py").read_text(encoding="utf-8")
     assert '"upsert": "false"' in worker and 'key.startswith("drinks/")' in worker

@@ -4,7 +4,8 @@
 ★ 0원 규칙 방식 — 모델을 부르지 않는다. 화면에 나오는 글자는 대본·소재 제목에 있는 말만 쓴다(지어낸 숫자·용어 없음).
   장면 부품: 첫 장면 = 제목 카드, 숫자·연도가 나오면 숫자 카드, '…라는'·따옴표 용어가 나오면 용어 칩, 그 밖은 잔·병 그림, 끝 = 팔로우 카드.
 ★ 음성은 술째리고 제미나이 묶음(Alnilam, `jjeri_class.build._synthesize`), 배경음은 자체곡(jjeri_music). 렌더는 HyperFrames.
-② 명가·명품 전용 부품(공개 사진 카드·연도 굴리기·라벨 상자·맛 카드)은 다음 단계에서 이 틀에 더한다 — docs/plans/2026-12-03-production-overhaul.md §3.
+v2(2026-12-04 운영자 "이전에 만든 주욘다이랑 비슷하게"): 장면마다 연출안(stage) — 장 제목·연도 굴리기·크림 카드·목록 카드·숫자·비교·칩을
+  말하는 낱말에 맞춰 띄운다(주욘다이 EP.01 부품). 연출안은 AI 가 짜고(stage_prompt), clean_stage 가 대본 밖 말·숫자를 버린다. 공개 사진 카드는 다음 단계.
 """
 from __future__ import annotations
 
@@ -17,7 +18,7 @@ from typing import Any, Callable, Optional
 
 from engine import config, hf_render, jjeri_music
 from engine.motion.jjeri_class import compositions as C
-from engine.motion.jjeri_class.art import AX, AY, CREAM, INK, NAVY, TOMATO, YEL, bottle, glass
+from engine.motion.jjeri_class.art import CREAM, INK, NAVY, TOMATO, YEL, bottle, glass
 from engine.motion.jjeri_class.build import ASSETS, TEMPLATE, _host, _sound_tag, _synthesize, voice_span
 from engine.motion.jjeri_class.stage import frame_html, index_html
 from engine.motion.jjeri_class.timeline import build_timeline
@@ -87,130 +88,318 @@ def _even_split(text: str, limit: int) -> list[str]:
     return _even_split(text[:cut].strip(), limit) + _even_split(text[cut:].strip(), limit)
 
 
-def pick_part(i: int, n: int, narration: str, overlays: list[str]) -> dict[str, Any]:
-    """장면 부품을 규칙으로 고른다. 화면 글자는 전부 narration/overlays 의 일부다(test_story_screen_text_comes_from_script)."""
-    if i == 0:
-        return {"part": "hook"}
-    if i == n - 1 and n > 2:
-        return {"part": "end"}
-    # 글자칸은 그 장면 나레이션에 그대로 있는 말만 — 근거 검사를 거친 건 나레이션뿐이다(코덱스 ❌).
-    terms = [t.strip() for t in overlays if t and t.strip() and len(t.strip()) <= config.DRINKS_STORY_TERM_MAX_CHARS and t.strip() in narration]
+def _norm(text: str) -> str:
+    return " ".join(str(text or "").split())
+
+
+def _in_script(text: str, narration: str) -> bool:
+    t = _norm(text)
+    return bool(t) and t in _norm(narration)
+
+
+def _digits(text: str) -> set[str]:
+    return set(re.findall(r"\d[\d,.]*", str(text or "")))
+
+
+def _number_match(narration: str):
+    """뜻을 바꾸지 않고 떼어 보일 수 있는 첫 숫자(부호·범위·한정어가 붙은 숫자는 건너뛴다)."""
+    return next((x for x in _NUMBER.finditer(narration)
+                 if not _NUM_BEFORE.search(narration[:x.start()]) and not _NUM_AFTER.search(narration[x.end():])
+                 and not re.search(r"[-−–~～]\s*$", narration[:x.start()].rstrip()[-2:] or "")), None)
+
+
+UNIT_SHOW = {"퍼센트": "%", "밀리리터": "ml"}
+
+
+def _terms(narration: str, overlays: list[str]) -> list[str]:
+    terms = [t.strip() for t in overlays if t and t.strip() and len(t.strip()) <= config.DRINKS_STORY_TERM_MAX_CHARS and _in_script(t, narration)]
     terms += [t for t in _QUOTED.findall(narration) + [_strip_copula(x) for x in _TERM.findall(narration)] if t not in terms]
-    m = next((x for x in _NUMBER.finditer(narration)
-              if not _NUM_BEFORE.search(narration[:x.start()]) and not _NUM_AFTER.search(narration[x.end():])
-              and not re.search(r"[-−–~～]\s*$", narration[:x.start()].rstrip()[-2:] or "")), None)
-    if m and (m.group(2).startswith("년") or m.group(2) in config.DRINKS_STORY_STRONG_UNITS or not terms):
-        return {"part": "number", "value": m.group(1), "unit": m.group(2)}
-    if terms:
-        return {"part": "terms", "terms": terms[:3]}
-    return {"part": "still"}
+    return terms
+
+
+def stage_rules(i: int, n: int, narration: str, overlays: list[str], title: str) -> dict[str, Any]:
+    """연출 규칙(0원) — AI 연출안이 없거나 검사에 걸린 칸의 대신. 화면 글자는 나레이션·소재 제목 안의 말만."""
+    st: dict[str, Any] = {"chapter": title if i == 0 else None, "year": None, "card": None, "main": {"kind": "bottle"}, "end": i == n - 1 and n > 2}
+    m = _number_match(narration)
+    if m and m.group(2).startswith("년") and m.group(1).isdigit() and 1000 < int(m.group(1)) < 2100:
+        st["year"] = {"to": int(m.group(1)), "at": m.group(0)}
+    if i == 0:
+        st["card"] = {"kicker": "오늘의 술", "head": title, "sub": "", "at": ""}
+        return st
+    terms = _terms(narration, overlays)
+    # 작은 숫자(5대·3가지)보다 용어가 먼저, 값·비율·도수는 숫자가 먼저. 숫자 이름표는 AI 연출안이 단다(규칙은 앞말이 이름인지 모른다).
+    if m and not st["year"] and (m.group(2) in config.DRINKS_STORY_STRONG_UNITS or not terms):
+        st["main"] = {"kind": "stat", "label": "", "value": m.group(1), "unit": UNIT_SHOW.get(m.group(2), m.group(2)), "at": m.group(0)}
+    elif terms:
+        st["main"] = {"kind": "chips", "items": [{"text": t, "at": t} for t in terms[:3]]}
+    return st
+
+
+def clean_stage(raw: Any, narration: str, i: int, n: int, title: str, overlays: list[str], script_digits: set[str]) -> tuple[dict[str, Any], list[str]]:
+    """AI 연출안 검사. 카드·목록·칩·비교·숫자 이름표는 나레이션에 그대로 있는 말만, 장 제목·작은 글은 대본에 없는 숫자 금지.
+    걸린 칸은 버리고 규칙 연출로 채운다 — (연출, 버린 이유들)."""
+    base = stage_rules(i, n, narration, overlays, title)
+    if not isinstance(raw, dict):
+        return base, ["연출안 없음 — 규칙 연출"]
+    why: list[str] = []
+    st = dict(base)
+
+    def free(text: Any, limit: int) -> str:
+        t = _norm(text)
+        if not t:
+            return ""
+        if len(t) > limit:
+            why.append(f"길이 초과: {t[:20]}")
+            return ""
+        if not _digits(t) <= script_digits:
+            why.append(f"대본에 없는 숫자: {t}")
+            return ""
+        return t
+
+    def exact(text: Any) -> str:
+        t = _norm(text)
+        if t and _in_script(t, narration) and len(t) <= config.DRINKS_STORY_TERM_MAX_CHARS:
+            return t
+        if t:
+            why.append(f"대본에 없는 말: {t[:20]}")
+        return ""
+
+    if "chapter" in raw:
+        st["chapter"] = free(raw.get("chapter"), config.DRINKS_STORY_CHAPTER_CHARS) or (title if i == 0 else None)
+    y = raw.get("year_to")
+    if y:
+        if str(y).isdigit() and 1000 < int(y) < 2100 and f"{int(y)}" in narration:
+            st["year"] = {"to": int(y), "at": f"{int(y)}"}
+        else:
+            why.append(f"대본에 없는 연도: {y}")
+    c = raw.get("card")
+    if isinstance(c, dict):
+        head = exact(c.get("head")) or (title if i == 0 and _norm(c.get("head")) == title else "")
+        if head:
+            st["card"] = {"kicker": free(c.get("kicker"), 12), "head": head, "sub": free(c.get("sub"), 24), "at": exact(c.get("at"))}
+    mn = raw.get("main")
+    kind = mn.get("kind") if isinstance(mn, dict) else None
+    if kind == "list":
+        items = [x for x in (exact(it.get("text") if isinstance(it, dict) else it) for it in (mn.get("items") or [])[:4]) if x]
+        if len(items) >= 2:
+            st["main"] = {"kind": "list", "items": [{"text": x, "at": x} for x in items]}
+    elif kind == "chips":
+        items = [x for x in (exact(it.get("text") if isinstance(it, dict) else it) for it in (mn.get("items") or [])[:3]) if x]
+        if items:
+            st["main"] = {"kind": "chips", "items": [{"text": x, "at": x} for x in items]}
+    elif kind == "compare":
+        left, right = exact(mn.get("left")), exact(mn.get("right"))
+        if left and right:
+            st["main"] = {"kind": "compare", "left": left, "right": right}
+    elif kind == "stat":
+        m = _number_match(narration)
+        if m and str(mn.get("value", "")).replace(",", "") == m.group(1).replace(",", ""):
+            label = exact(mn.get("label")) if mn.get("label") else ""
+            st["main"] = {"kind": "stat", "label": label, "value": m.group(1), "unit": UNIT_SHOW.get(m.group(2), m.group(2)), "at": m.group(0)}
+        else:
+            why.append(f"숫자 카드가 대본 숫자와 다름: {mn.get('value')}")
+    elif kind == "bottle":
+        st["main"] = {"kind": "bottle"}
+    # 같은 숫자를 두 번 보이지 않는다(연도 굴리기 + 숫자 카드)
+    if st.get("year") and (st.get("main") or {}).get("kind") == "stat" and st["main"]["value"].replace(",", "") == str(st["year"]["to"]):
+        st["main"] = {"kind": "bottle"}
+    return st, why
+
+
+STAGE_SYSTEM = """너는 술째리고 숏폼 모션그래픽 연출가다. 손으로 만든 '주욘다이 EP.01' 처럼 장면마다 화면을 짠다.
+장면 하나에 쓸 수 있는 칸:
+- chapter: 위 장 제목(12자 안). 이야기 마디가 바뀔 때만 새로 쓰고, 같으면 null. 연도가 중심인 마디는 '1993 기울어가던 양조장' 처럼 연도로 시작.
+- year_to: 그 장면 나레이션에 네 자리 연도가 있으면 그 연도(정수). 없으면 null.
+- card: 그 장면의 핵심 한 가지. head 는 나레이션 안의 말 그대로(12자 안), kicker 는 짧은 꼬리표(10자 안), sub 는 보충 한 줄(24자 안, 선택), at 은 카드가 뜰 낱말(나레이션 안 그대로).
+- main: 아래 하나.
+  · list: 나레이션이 'A, B, C' 처럼 2~4가지를 늘어놓으면 반드시 list. items 에 각 항목(나레이션 안 말 그대로, 12자 안). 예: 라임·청사과·화이트 플라워.
+  · stat: 떼어 보여도 뜻이 같은 숫자 하나. value(숫자만), label(숫자 앞 말, 나레이션 안 그대로). 영하·약·이상·~ 이 붙은 숫자는 쓰지 않는다.
+  · compare: A 와 B 를 맞세우면 left·right(나레이션 안 말 그대로).
+  · chips: 핵심 낱말 1~3개(나레이션 안 말 그대로).
+  · bottle: 보여 줄 말이 없을 때 병·잔 그림.
+규칙: 화면 글자는 나레이션에 없는 말을 지어내지 않는다. 대본에 없는 숫자 금지. 같은 연출을 연달아 쓰지 않는다. 장면마다 card 와 main 을 함께 써서 화면을 채운다.
+출력은 JSON 하나만: {"scenes":[{"chapter":...,"year_to":...,"card":{...}|null,"main":{"kind":...}}, ...]} — 장면 수와 순서는 입력과 같다."""
+
+
+def stage_prompt(title: str, scenes: list[dict[str, Any]]) -> str:
+    lines = [f"소재: {title}"] + [f"{i + 1}. {_norm(sc.get('narration'))}" for i, sc in enumerate(scenes)]
+    return "\n".join(lines)
+
+
+def ask_stages(title: str, scenes: list[dict[str, Any]], submit: Callable[..., str]) -> list[Any]:
+    """AI 연출안(편당 호출 1번). 실패·모양 틀림이면 빈 목록 — 그러면 규칙 연출만 쓴다(만들기를 멈추지 않는다)."""
+    from engine.drinks_develop import strip_json_fence
+    try:
+        text = submit(model=config.DRINKS_STORY_STAGE_MODEL, system=STAGE_SYSTEM, user=stage_prompt(title, scenes),
+                      max_tokens=config.DRINKS_STORY_STAGE_MAX_TOKENS)
+        got = json.loads(strip_json_fence(text)).get("scenes")
+    except Exception as exc:  # noqa: BLE001 — 연출안이 없어도 영상은 규칙 연출로 만든다
+        from engine.util import log
+        log.warning("모션 연출안 실패 — 규칙 연출로: %s", str(exc)[:300])
+        return []
+    return got if isinstance(got, list) and len(got) == len(scenes) else []
 
 
 def episode_from_slots(slots: list[dict[str, Any]], *, title: str, series: str, category: str) -> dict[str, Any]:
-    """제목이 장 제목 칸(80px, 한 줄)에 들어가면 위에 두고, 길면 위에는 '술째리고' 를 두고 첫 장면이 제목을 크게 보인다."""
-    short = len(title) <= config.DRINKS_STORY_CHAPTER_CHARS
-    scenes = []
+    """장면마다 연출안(stage)대로. 장 제목은 바뀌는 장면에서만 넘긴다(주욘다이 EP.01 처럼 '1993 기울어가던 양조장')."""
+    scenes, chapters, accents = [], [], {}
     for s in slots:
-        part = dict(s["part"])
-        if part["part"] == "hook" and not short:
-            part["title"] = title
-        scenes.append({"id": f"s{int(s['n']):02d}", "template": f"story_{part['part']}", "slots": part,
-                       "beats": [{"text": b} for b in s["beats"]]})
+        st = s.get("stage") or {}
+        sid = f"s{int(s['n']):02d}"
+        ch = st.get("chapter")
+        if ch and (not chapters or chapters[-1]["title"] != ch):
+            chapters.append({"title": ch, "from_scene": sid})
+        for y in re.findall(r"\b(1\d{3}|20\d{2})\b", ch or ""):
+            accents[y] = "#FDE68A"
+        scenes.append({"id": sid, "template": "story_stage_end" if st.get("end") else "story_stage", "slots": {**st, "category": category}, "beats": [{"text": b} for b in s["beats"]]})
+    if not chapters:
+        chapters = [{"title": title, "from_scene": scenes[0]["id"]}]
+    elif chapters[0]["from_scene"] != scenes[0]["id"]:
+        chapters.insert(0, {"title": title, "from_scene": scenes[0]["id"]})
     return {"format": "jjeri_story", "series": SERIES_LABEL.get(series, "술째리고"), "episode": "", "topic": category or "술",
-            "chapters": [{"title": title if short else SERIES_LABEL.get(series, "술째리고"), "from_scene": scenes[0]["id"]}],
-            "title_accents": {}, "keywords": [], "scenes": scenes}
+            "chapters": chapters, "title_accents": accents, "keywords": [], "scenes": scenes}
 
 
-def directive_slots(scenes: list[dict[str, Any]]) -> list[dict[str, Any]]:
+def directive_slots(scenes: list[dict[str, Any]], *, title: str = "", stages: Optional[list[Any]] = None) -> list[dict[str, Any]]:
     n = len(scenes)
+    script_digits = set().union(*(_digits(sc.get("narration")) for sc in scenes), _digits(title))
     slots = []
     for i, sc in enumerate(scenes):
-        narration = " ".join(str(sc.get("narration") or "").split())
+        narration = _norm(sc.get("narration"))
         if not narration:
             raise ValueError(f"{i + 1}번 장면에 나레이션이 없습니다")
         overlays = overlay_texts(sc.get("overlays"))
-        slots.append({"n": i + 1, "narration": narration, "beats": split_beats(narration), "part": pick_part(i, n, narration, overlays)})
+        raw = stages[i] if stages and i < len(stages) else None
+        st, why = clean_stage(raw, narration, i, n, title, overlays, script_digits) if raw is not None else (stage_rules(i, n, narration, overlays, title), [])
+        slots.append({"n": i + 1, "narration": narration, "beats": split_beats(narration), "stage": st, "stage_notes": why})
     return slots
 
 
-# ---------- 장면 부품(HTML) — 반환 모양은 jjeri_class 템플릿과 같다: body, events, selectors, css, sounds, stamp ----------
+# ---------- 장면 그리기 — 주욘다이 EP.01(assets/productions/sake-meika-ep01-juyondai/tools/build.py) 부품을 옮겼다 ----------
 _CSS = f"""
     .captext span {{ word-break: keep-all; }}
-    .st-title {{ position: absolute; left: 90px; width: 900px; top: 520px; text-align: center; font-family: 'Wanted Sans'; font-weight: 800; font-size: 92px; line-height: 1.12; letter-spacing: -0.04em; color: {CREAM}; }}
-    .st-num {{ position: absolute; left: 90px; width: 900px; top: 500px; text-align: center; font-family: 'Wanted Sans'; font-weight: 800; font-size: 230px; line-height: 1; letter-spacing: -0.05em; color: {YEL}; }}
-    .st-num small {{ font-size: 110px; color: {CREAM}; margin-left: 10px; }}
-    .st-terms {{ position: absolute; left: 90px; width: 900px; top: 560px; display: flex; flex-direction: column; align-items: center; gap: 34px; }}
-    .st-term {{ display: inline-block; font-weight: 800; font-size: 64px; padding: 12px 40px; border-radius: 22px; border: 5px solid {INK}; background: {YEL}; color: {NAVY}; }}
-    .st-term.t2 {{ background: {CREAM}; }} .st-term.t3 {{ background: {TOMATO}; color: #fff; }}
-    .st-q {{ position: absolute; left: 700px; top: 430px; width: 170px; height: 170px; border-radius: 50%; background: {TOMATO}; border: 6px solid {INK}; color: #fff; font-family: 'Wanted Sans'; font-weight: 800; font-size: 130px; line-height: 160px; text-align: center; }}
-    .st-q2 {{ left: 455px; top: 830px; }}
-    .st-follow {{ position: absolute; left: 150px; width: 780px; top: 560px; text-align: center; background: {TOMATO}; color: #fff; border: 6px solid {INK}; border-radius: 36px; padding: 26px 0; font-weight: 800; font-size: 60px; }}
-    .st-follow small {{ display: block; font-size: 40px; color: #FFE7D6; margin-top: 8px; }}
+    .year {{ position: absolute; font-family: 'Wanted Sans'; font-weight: 800; font-size: 130px; line-height: 1; color: {YEL}; letter-spacing: -0.04em; text-shadow: 0 6px 0 rgba(0,0,0,0.35); }}
+    .card {{ position: absolute; background: {CREAM}; border: 4px solid {INK}; border-radius: 24px; box-shadow: 0 10px 0 rgba(0,0,0,0.25); }}
+    .cardf {{ display: flex; flex-direction: column; gap: 6px; padding: 18px 26px 20px; }}
+    .cardf .k {{ font-weight: 700; font-size: 32px; color: {TOMATO}; }}
+    .cardf .h {{ font-family: 'Wanted Sans'; font-weight: 800; font-size: 58px; line-height: 1.08; color: {NAVY}; word-break: keep-all; letter-spacing: -0.03em; }}
+    .cardf .s {{ font-weight: 600; font-size: 31px; line-height: 1.25; color: #6B7583; word-break: keep-all; }}
+    .lc {{ position: absolute; top: 690px; height: 250px; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; word-break: keep-all; }}
+    .lc b {{ font-family: 'Wanted Sans'; font-weight: 800; font-size: 50px; line-height: 1.1; color: {NAVY}; padding: 0 12px; }}
+    .lc i {{ position: absolute; top: 14px; left: 18px; font-style: normal; font-weight: 800; font-size: 31px; color: {TOMATO}; }}
+    .stat {{ position: absolute; left: 90px; width: 900px; top: 700px; text-align: center; }}
+    .stat .l {{ font-weight: 800; font-size: 46px; color: {CREAM}; }}
+    .stat .v {{ font-family: 'Wanted Sans'; font-weight: 800; font-size: 190px; line-height: 1; color: {YEL}; letter-spacing: -0.05em; text-shadow: 0 6px 0 rgba(0,0,0,0.35); }}
+    .stat .v small {{ font-size: 96px; color: {CREAM}; margin-left: 8px; }}
+    .vs {{ position: absolute; left: 470px; top: 760px; width: 140px; height: 140px; border-radius: 50%; background: {TOMATO}; border: 5px solid {INK}; color: #fff; font-family: 'Wanted Sans'; font-weight: 800; font-size: 64px; line-height: 128px; text-align: center; }}
+    .chipcol {{ position: absolute; left: 90px; width: 900px; top: 700px; display: flex; flex-direction: column; align-items: center; gap: 26px; }}
+    .chip2 {{ display: inline-block; font-weight: 800; font-size: 52px; padding: 10px 34px; border-radius: 18px; border: 4px solid {INK}; white-space: nowrap; letter-spacing: -0.02em; }}
+    .c-yel {{ background: {YEL}; color: {NAVY}; }} .c-cream {{ background: {CREAM}; color: {NAVY}; }} .c-tom {{ background: {TOMATO}; color: #fff; }}
+    .follow {{ position: absolute; left: 150px; width: 780px; top: 790px; text-align: center; background: {TOMATO}; color: #fff; border: 6px solid {INK}; border-radius: 36px; padding: 24px 0; font-weight: 800; font-size: 58px; }}
+    .follow small {{ display: block; font-size: 38px; color: #FFE7D6; margin-top: 6px; }}
 """
+_LIQUID = {"사케": "clear", "전통주": "clear", "위스키": "amber"}
 
 
-def _wrap_title(text: str, width: int = config.DRINKS_STORY_TITLE_LINE_CHARS) -> str:
-    words, lines, cur = text.split(), [], ""
-    for w in words:
-        if cur and len(cur) + 1 + len(w) > width:
-            lines.append(cur)
-            cur = w
-        else:
-            cur = f"{cur} {w}".strip()
-    lines.append(cur)
-    return "<br>".join(C.safe(x) for x in lines[:3])
+def _at(item: dict[str, Any], word: str, default: float) -> float:
+    """낱말이 들리는 때(장면 안 초). 제미나이는 낱말 시각을 주지 않아 덩어리 안 글자 비례로 잡는다."""
+    w = _norm(word)
+    for start, speech, text in item.get("_beats") or []:
+        k = text.find(w) if w else -1
+        if k >= 0:
+            return round(start + speech * k / max(1, len(text)), 3)
+    return default
 
 
-def story_hook(item, b):
-    # 첫 프레임 = 표지. 제목이 위 칸에 들어갔으면 병·잔 그림 + 물음표 도장, 길면 제목을 크게.
-    title = item["slots"].get("title")
-    if title:
-        body = f'<div id="@scene@-t" class="st-title">{_wrap_title(title)}</div><div id="@scene@-q" class="st-q st-q2">?</div>' + C.art("@scene@", "")
-        return body, [C.pop("#@scene@-t", 0.05), C.pop("#@scene@-q", 0.35, 8)], ["#@scene@-t", "#@scene@-q"], _CSS, [("pop", 0.05)], None
-    body = C.art("@scene@", bottle("@scene@-b", 330, 40, 1.35, "") + glass("@scene@-g", 520, 150, 1.15, C.COLORS["clear"], 0.45)) \
-        + '<div id="@scene@-q" class="st-q">?</div>'
-    return body, [C.pop("#@scene@-q", 0.05, 8)], ["#@scene@-q"], _CSS, [("pop", 0.05)], None
+def _slide(sel, t, dx=120):
+    return f'tl.fromTo("{sel}", {{ x: {dx}, opacity: 0 }}, {{ x: 0, opacity: 1, duration: 0.5, ease: "expo.out" }}, {t:.3f});'
 
 
-def story_number(item, b):
+def _year_roll(yid: str, frm: int, to: int, t: float, dur: float = 0.6) -> list[str]:
+    js = []
+    steps = max(1, min(abs(to - frm), 14))
+    for k in range(steps + 1):   # 결정적 렌더 — 정해진 시각에 글자를 바꾼다(두 연도 사이 정수만)
+        js.append(f'tl.set("#{yid}-n", {{ innerText: "{round(frm + (to - frm) * k / steps)}" }}, {t + dur * k / steps:.3f});')
+    js.append(f'tl.fromTo("#{yid}", {{ scale: 1.12 }}, {{ scale: 1, duration: 0.35, ease: "back.out(2)" }}, {t + dur:.3f});')
+    return js
+
+
+def story_stage(item, b):
     s = item["slots"]
-    raw = s["value"]
-    digits = raw.replace(",", "")
-    body = f'<div class="st-num"><span id="@scene@-n">{C.safe(raw)}</span><small>{C.safe(s["unit"])}</small></div>' + C.art("@scene@", "")
-    events = [C.pop("#@scene@-n", 0.1)]
-    if digits.isdigit() and len(digits) <= 6 and int(digits) >= config.DRINKS_STORY_COUNT_MIN:
-        target = int(digits)
-        start = target - config.DRINKS_STORY_YEAR_COUNT_FROM if s["unit"].startswith("년") and target > 1000 else 0
-        steps = config.DRINKS_STORY_COUNT_STEPS
-        for k in range(steps + 1):   # 결정적 렌더 — onUpdate 대신 정해진 시각에 글자를 바꾼다
-            v = round(start + (target - start) * k / steps)
-            shown = f"{v:,}" if "," in raw else str(v)
-            events.append(f'tl.set("#@scene@-n", {{ innerText: "{shown}" }}, {round(0.1 + config.DRINKS_STORY_COUNT_SEC * k / steps, 3)});')
-    return body, events, ["#@scene@-n"], _CSS, [("pop", 0.1)], None
+    first = bool(item.get("_first"))
+    t0 = 0.05
+    body, js, sels, sounds = "", [], [], []
+    at = lambda w, d=0.3: t0 if first else _at(item, w, d)   # 첫 장면은 첫 프레임이 표지 — 다 보인 채 시작
+    y = s.get("year")
+    if y:
+        frm = int(item.get("_year_from") or y["to"])
+        body += f'<div id="@scene@-y" class="year" style="left:84px;top:440px"><span id="@scene@-y-n">{frm}</span></div>'
+        js += _year_roll("@scene@-y", frm, int(y["to"]), t0, 0.6 if frm != y["to"] else 0.01)
+        sels.append("#@scene@-y")
+    c = s.get("card")
+    if c:
+        box = "left:520px;top:440px;width:490px" if y else "left:140px;top:440px;width:800px"   # 높이는 글 길이대로(두 줄 제목이 설명 줄을 덮지 않게)
+        body += (f'<div id="@scene@-c" class="card cardf" style="{box}">' + (f'<div class="k">{C.safe(c["kicker"])}</div>' if c.get("kicker") else "")
+                 + f'<div class="h">{C.safe(c["head"])}</div>' + (f'<div class="s">{C.safe(c["sub"])}</div>' if c.get("sub") else "") + "</div>")
+        tc = at(c.get("at") or "", 0.25)
+        js.append(_slide("#@scene@-c", tc))
+        sels.append("#@scene@-c")
+        sounds.append(("whoosh-short", tc))
+    m = s.get("main") or {}
+    if m.get("kind") == "list":
+        items = m["items"]
+        w = (900 - 24 * (len(items) - 1)) // len(items)
+        for k, it in enumerate(items):
+            x = 90 + k * (w + 24)
+            body += f'<div id="@scene@-l{k}" class="card lc" style="left:{x}px;width:{w}px"><i>{k + 1}</i><b>{C.safe(it["text"])}</b></div>'
+            t = at(it["at"], 0.4 + 0.3 * k)
+            js.append(f'tl.fromTo("#@scene@-l{k}", {{ y: 140, opacity: 0, rotation: 0 }}, {{ y: 0, opacity: 1, rotation: {(-4, 0, 4, 2)[k]}, duration: 0.45, ease: "back.out(1.4)" }}, {t:.3f});')
+            sels.append(f"#@scene@-l{k}")
+            sounds.append(("pop", t))
+    elif m.get("kind") == "stat":
+        body += (f'<div id="@scene@-st" class="stat">' + (f'<div class="l">{C.safe(m["label"])}</div>' if m.get("label") else "")
+                 + f'<div class="v"><span id="@scene@-sv">{C.safe(m["value"])}</span><small>{C.safe(m["unit"])}</small></div></div>')
+        t = at(m.get("at") or "", 0.3)
+        js.append(C.pop("#@scene@-st", t))
+        digits = m["value"].replace(",", "")
+        if not first and digits.isdigit() and int(digits) >= config.DRINKS_STORY_COUNT_MIN and len(digits) <= 6:
+            steps = config.DRINKS_STORY_COUNT_STEPS
+            for k in range(steps + 1):
+                v = round(int(digits) * k / steps)
+                js.append(f'tl.set("#@scene@-sv", {{ innerText: "{v:,}" if False else "{v}" }}, {t + config.DRINKS_STORY_COUNT_SEC * k / steps:.3f});'.replace('"{v:,}" if False else ', ""))
+        sels.append("#@scene@-st")
+        sounds.append(("pop", t))
+    elif m.get("kind") == "compare":
+        tl_, tr = at(m["left"], 0.3), at(m["right"], 0.9)
+        body += (f'<div id="@scene@-a" class="card lc" style="left:90px;width:400px"><b>{C.safe(m["left"])}</b></div>'
+                 f'<div id="@scene@-v" class="vs">vs</div>'
+                 f'<div id="@scene@-b" class="card lc" style="left:590px;width:400px"><b>{C.safe(m["right"])}</b></div>')
+        js += [_slide("#@scene@-a", tl_, -120), C.pop("#@scene@-v", (tl_ + tr) / 2), _slide("#@scene@-b", tr, 120)]
+        sels += ["#@scene@-a", "#@scene@-v", "#@scene@-b"]
+        sounds += [("pop", tl_), ("pop", tr)]
+    elif m.get("kind") == "chips":
+        tones = ("c-yel", "c-cream", "c-tom")
+        body += '<div class="chipcol">' + "".join(f'<span id="@scene@-p{k}" class="chip2 {tones[k]}">{C.safe(it["text"])}</span>' for k, it in enumerate(m["items"])) + "</div>"
+        for k, it in enumerate(m["items"]):
+            t = at(it["at"], 0.3 + 0.3 * k)
+            js.append(C.pop(f"#@scene@-p{k}", t, (-3, 2, -1)[k]))
+            sels.append(f"#@scene@-p{k}")
+            sounds.append(("pop", t))
+    elif not s.get("end"):
+        liquid = C.COLORS[_LIQUID.get(s.get("category") or "", "clear")]
+        body += C.art("@scene@", bottle("@scene@-bt", 300, 260, 0.85, "") + glass("@scene@-gl", 500, 330, 0.8, liquid, 0.45))   # 등장은 composition 의 art_in
+    if s.get("end"):
+        t = round(b[-1] if b else 0.3, 2)
+        body += f'<div id="@scene@-f" class="follow">술째리고 팔로우<small>&#64;{C.safe(config.DRINKS_IG_HANDLE)}</small></div>'
+        js.append(C.pop("#@scene@-f", t))
+        sels.append("#@scene@-f")
+        sounds.append(("pop", t))
+    if "@scene@-art" not in body:
+        body += C.art("@scene@", "")   # composition() 의 등장·퇴장이 이 칸을 찾는다
+    return body, js, sels, _CSS, sounds, None
 
 
-def story_terms(item, b):
-    terms = item["slots"]["terms"]
-    chips = "".join(f'<span id="@scene@-t{k}" class="st-term t{k + 1}">{C.safe(t)}</span>' for k, t in enumerate(terms))
-    body = f'<div class="st-terms">{chips}</div>' + C.art("@scene@", "")
-    times = [b[min(k, len(b) - 1)] + 0.15 * k + 0.1 for k in range(len(terms))]
-    events = [C.pop(f"#@scene@-t{k}", round(t, 2), (-3, 2, -1)[k]) for k, t in enumerate(times)]
-    return body, events, [f"#@scene@-t{k}" for k in range(len(terms))], _CSS, [("pop", round(t, 2)) for t in times], None
-
-
-def story_still(item, b):
-    body = C.art("@scene@", glass("@scene@-g1", 250, 150, 1.2, C.COLORS["amber"], 0.5) + bottle("@scene@-b", 540, 40, 1.3, ""))
-    return body, [C.rise("#@scene@-art", 0.1)], [], _CSS, [], None
-
-
-def story_end(item, b):
-    body = f'<div id="@scene@-f" class="st-follow">술째리고 팔로우<small>&#64;{C.safe(config.DRINKS_IG_HANDLE)}</small></div>' + C.art("@scene@", "")
-    at = round(b[-1] if b else 0.3, 2)
-    return body, [C.pop("#@scene@-f", at)], ["#@scene@-f"], _CSS, [("pop", at)], None
-
-
-STORY_TEMPLATES = {"story_hook": story_hook, "story_number": story_number, "story_terms": story_terms, "story_still": story_still, "story_end": story_end}
-C.TEMPLATES.update(STORY_TEMPLATES)   # composition() 이 템플릿 이름으로 찾는다(자막·등장·퇴장은 술 수업과 같다)
+C.TEMPLATES["story_stage"] = C.TEMPLATES["story_stage_end"] = story_stage   # 끝 장면 여백은 config.JJERI_TAILS["story_stage_end"]   # composition() 이 템플릿 이름으로 찾는다(자막·등장·퇴장은 술 수업과 같다)
 
 
 def build_project(episode: dict[str, Any], project: Path, *, tts: Optional[Callable[[str, Path], Any]] = None) -> dict[str, Any]:
@@ -245,7 +434,13 @@ def build_project(episode: dict[str, Any], project: Path, *, tts: Optional[Calla
         raise ValueError(f"duration_invalid: {total}s (허용 {lo}~{hi}초)")
     music = jjeri_music.render_bed(project, total)
     hosts, vocals, sounds = [], [], []
+    last_year = config.DRINKS_STORY_NOW_YEAR   # 연도는 지금 → 그 해로 굴러간다(주욘다이 2025 → 1993)
     for i, (item, sched) in enumerate(zip(episode["scenes"], timeline["scenes"])):
+        item["_beats"] = [(bt["start_local"], bt["speech"], beat["text"]) for bt, beat in zip(sched["beats"], item["beats"])]
+        item["_first"] = i == 0
+        if (item.get("slots") or {}).get("year"):
+            item["_year_from"] = last_year
+            last_year = item["slots"]["year"]["to"]
         html, local, _ = C.composition(item, sched, {}, first=i == 0)
         (comps / f"{item['id']}.html").write_text(html, encoding="utf-8")
         hosts.append(_host(item["id"], sched["start"], sched["dur"]))

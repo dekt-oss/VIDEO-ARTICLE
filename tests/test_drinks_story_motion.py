@@ -6,6 +6,7 @@
 """
 from __future__ import annotations
 
+import json
 import re
 import shutil
 import subprocess
@@ -36,31 +37,48 @@ def test_beats_keep_every_letter_and_fit_the_bubble():
     assert story.split_beats("5대째 사장 사토 유스케는 '기모토'라는 옛 방식을 되살렸어요.") == ["5대째 사장 사토 유스케는", "'기모토'라는 옛 방식을 되살렸어요."], "한 낱말만 남는 덩어리 없음"
 
 
-def test_parts_follow_rules():
-    parts = [s["part"] for s in story.directive_slots(SCENES)]
-    assert parts[0] == {"part": "hook"} and parts[-1] == {"part": "end"}
-    assert parts[1] == {"part": "number", "value": "1852", "unit": "년"}
-    assert parts[2] == {"part": "number", "value": "6", "unit": "호"}
-    assert parts[3] == {"part": "terms", "terms": ["기모토"]}, "작은 숫자(5대)보다 용어가 먼저"
-    assert story.pick_part(1, 3, "그냥 맛있어요.", []) == {"part": "still"}
+def _main(n, narration, overlays=()):
+    return story.stage_rules(n, 5, narration, list(overlays), "아라마사")
 
 
-def test_story_screen_text_comes_from_script():
-    """화면 글자(숫자·용어)는 그 장면 나레이션의 일부다 — 지어낸 숫자·용어 없음."""
-    for s in story.directive_slots(SCENES):
-        p = s["part"]
-        if p["part"] == "number":
-            assert f"{p['value']}" in s["narration"] and p["unit"] in s["narration"]
-        for t in p.get("terms", []):
-            assert t in s["narration"]
+def test_rule_stage_follows_script():
+    st = [s["stage"] for s in story.directive_slots(SCENES, title="아라마사")]
+    assert st[0]["chapter"] == "아라마사" and st[0]["card"]["head"] == "아라마사", "첫 장면 = 표지 카드"
+    assert st[-1]["end"] is True
+    assert st[1]["year"] == {"to": 1852, "at": "1852년"}, "연도는 굴리기"
+    assert st[2]["main"] == {"kind": "stat", "label": "", "value": "6", "unit": "호", "at": "6호"}
+    assert st[3]["main"]["kind"] == "chips" and st[3]["main"]["items"][0]["text"] == "기모토", "작은 숫자(5대)보다 용어가 먼저"
+    assert _main(1, "그냥 맛있어요.")["main"] == {"kind": "bottle"}
 
 
-def test_long_title_moves_to_first_scene_short_title_stays_on_top():
-    slots = story.directive_slots(SCENES)
-    long = story.episode_from_slots(slots, title="아라마사는 왜 요즘 가장 핫한 사케일까", series="", category="사케")
-    assert long["chapters"][0]["title"] == "술째리고" and long["scenes"][0]["slots"]["title"].startswith("아라마사")
-    short = story.episode_from_slots(slots, title="아라마사 이야기", series="", category="사케")
-    assert short["chapters"][0]["title"] == "아라마사 이야기" and "title" not in short["scenes"][0]["slots"]
+def test_ai_stage_keeps_only_script_words_and_numbers():
+    """주욘다이 식 AI 연출안 — 카드·목록·칩·비교는 나레이션 안 말 그대로, 장 제목·작은 글에 대본 밖 숫자 금지."""
+    narr = "향은 라임, 청사과, 화이트 플라워 같은 상쾌한 과일향이에요."
+    raw = {"chapter": "향 이야기", "card": {"kicker": "향", "head": "상쾌한 과일향", "sub": "라임 같은"},
+           "main": {"kind": "list", "items": [{"text": "라임"}, {"text": "청사과"}, {"text": "망고"}]}}
+    st, why = story.clean_stage(raw, narr, 2, 5, "아라마사", [], {"1852"})
+    assert st["chapter"] == "향 이야기" and st["card"]["head"] == "상쾌한 과일향"
+    assert [x["text"] for x in st["main"]["items"]] == ["라임", "청사과"] and any("망고" in w for w in why)
+    bad = {"chapter": "100년 비밀", "card": {"head": "수명 연장"}, "main": {"kind": "stat", "value": "99", "label": "도"}}
+    st, why = story.clean_stage(bad, "도정율 40퍼센트예요.", 2, 5, "아라마사", [], {"40"})
+    assert st["chapter"] is None and st["card"] is None, "대본 밖 숫자·말은 버린다"
+    assert st["main"]["kind"] == "stat" and st["main"]["value"] == "40" and st["main"]["unit"] == "%", "숫자는 대본 숫자로, 퍼센트는 %"
+    st, _ = story.clean_stage({"year_to": 1852, "main": {"kind": "stat", "value": "1852"}}, "1852년에 문을 열었어요.", 2, 5, "t", [], {"1852"})
+    assert st["year"]["to"] == 1852 and st["main"]["kind"] == "bottle", "같은 숫자를 두 번 보이지 않는다"
+
+
+def test_ai_stage_failure_falls_back_to_rules():
+    assert story.ask_stages("t", SCENES, lambda **k: "not json") == []
+    assert story.ask_stages("t", SCENES, lambda **k: '{"scenes": [{}]}') == [], "장면 수가 다르면 버린다"
+    slots = story.directive_slots(SCENES, title="아라마사", stages=[None] * len(SCENES))
+    assert slots[1]["stage"]["year"]["to"] == 1852
+
+
+def test_chapters_change_only_when_story_moves():
+    slots = story.directive_slots(SCENES, title="아라마사", stages=[{"chapter": "아라마사"}, {"chapter": "1852 시작"}, {"chapter": "1852 시작"}, {}, {"chapter": "끝"}])
+    ep = story.episode_from_slots(slots, title="아라마사", series="story", category="사케")
+    assert [c["title"] for c in ep["chapters"]] == ["아라마사", "1852 시작", "끝"]
+    assert ep["title_accents"] == {"1852": "#FDE68A"}, "장 제목 속 연도는 노란색"
 
 
 def _tone(text, path):
@@ -123,7 +141,23 @@ def test_motion_directive_is_free_and_skips_picture_checks(monkeypatch):
     d = q.build_motion_directive(_job("explainer_plan"))
     assert d["provider"] == config.DRINKS_STORY_PROVIDER == "motion"
     assert d["estimate"]["estimate_usd"] == 0 and d["category"] == "사케"
-    assert [s["part"]["part"] for s in d["slots"]] == ["hook", "number", "number", "terms", "end"]
+    assert d["staged"] is False and d["slots"][1]["stage"]["year"]["to"] == 1852 and d["slots"][-1]["stage"]["end"] is True
+
+
+def test_motion_directive_uses_ai_stage_once_and_drops_made_up_words(monkeypatch):
+    monkeypatch.setattr(q.script_check, "check", lambda spec: type("R", (), {"blocks": []})())
+    calls = []
+
+    def fake(**k):
+        calls.append(k)
+        scenes = [{"chapter": "아라마사", "card": {"head": "아라마사"}}, {"chapter": "1852 시작", "year_to": 1852, "card": {"kicker": "창업", "head": "아키타의 양조장"}},
+                  {"main": {"kind": "chips", "items": ["6호 효모", "만들어낸 말"]}}, {"main": {"kind": "chips", "items": ["기모토"]}}, {}]
+        return json.dumps({"scenes": scenes}, ensure_ascii=False)
+    d = q.build_motion_directive(_job("explainer_plan"), fake)
+    assert len(calls) == 1 and d["staged"] is True
+    assert d["slots"][1]["stage"]["card"]["head"] == "아키타의 양조장"
+    assert [x["text"] for x in d["slots"][2]["stage"]["main"]["items"]] == ["6호 효모"]
+    assert any("만들어낸 말" in w for w in d["warnings"])
 
 
 def test_motion_directive_still_blocks_on_script_check(monkeypatch):
@@ -143,7 +177,7 @@ def test_motion_render_registers_video_and_cover_without_buying(tmp_path, monkey
         out = Path(work_dir) / "jjeri-story.mp4"
         subprocess.run(["ffmpeg", "-y", "-v", "error", "-f", "lavfi", "-i", "color=c=navy:s=1080x1920:d=2", "-f", "lavfi", "-i", "sine=d=2",
                         "-shortest", "-c:v", "libx264", "-pix_fmt", "yuv420p", "-c:a", "aac", str(out)], check=True)
-        assert episode["scenes"][1]["template"] == "story_number"
+        assert episode["scenes"][1]["slots"]["year"]["to"] == 1852
         return {"mp4": str(out), "duration": 2.0, "probe": {}, "timeline": {}}
     monkeypatch.setattr(story, "render", fake_render)
     rpc, storage = Rpc(d), Storage()
@@ -183,7 +217,16 @@ def test_migration_0098_contract():
 ])
 def test_cards_keep_the_meaning_of_the_script(narration, part):
     """글자가 대본에 있어도 뜻이 바뀌면 안 된다(독립 검사 ❌3)."""
-    assert story.pick_part(1, 3, narration, []) == part
+    st = story.stage_rules(1, 3, narration, [], "t")
+    got = st["main"]
+    if part["part"] == "still":
+        assert got == {"kind": "bottle"} and st["year"] is None
+    elif part["part"] == "number" and part["unit"] == "년":
+        assert st["year"]["to"] == int(part["value"])
+    elif part["part"] == "number":
+        assert (got["kind"], got["value"]) == ("stat", part["value"])
+    else:
+        assert got["kind"] == "chips" and [x["text"] for x in got["items"]] == part["terms"]
 
 
 def test_overlays_come_in_every_shape_and_never_as_single_letters():
@@ -191,10 +234,10 @@ def test_overlays_come_in_every_shape_and_never_as_single_letters():
     assert story.overlay_texts('["기모토", "6호 효모"]') == ["기모토", "6호 효모"]
     assert story.overlay_texts([{"text": None}, {"text": "기모토"}, None, ""]) == ["기모토"]
     slots = story.directive_slots([{"narration": "처음"}, {"narration": "기모토 방식이에요.", "overlays": "기모토"}, {"narration": "끝"}])
-    assert slots[1]["part"] == {"part": "terms", "terms": ["기모토"]}
+    assert slots[1]["stage"]["main"]["items"][0]["text"] == "기모토"
     # 나레이션에 없는 글자칸(근거 검사 밖)은 카드가 되지 않는다(코덱스 ❌)
     slots = story.directive_slots([{"narration": "처음"}, {"narration": "그냥 맛있어요.", "overlays": "수명 100년 증가"}, {"narration": "끝"}])
-    assert slots[1]["part"] == {"part": "still"}
+    assert slots[1]["stage"]["main"] == {"kind": "bottle"}
 
 
 def test_render_failure_keeps_the_reason_and_allows_retry(monkeypatch):
