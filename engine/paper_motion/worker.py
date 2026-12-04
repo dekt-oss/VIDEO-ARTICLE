@@ -29,6 +29,14 @@ FIXTURE_SCRIPT = ROOT / "scripts" / "paper_motion_fixture.py"
 INSPECT = ROOT / "hf_templates" / "paper_motion_fixture" / "inspect.cjs"
 EXPECTED_FRAMES = 1080
 EXPECTED_SEC = 36.0
+LAYER_TEMPLATE = ROOT / "hf_templates" / "paper_motion_layers" / "index.html"
+LAYER_SOURCES = {
+    "10.3390/coatings5040646": (
+        LAYER_TEMPLATE.with_name("oku2015.json"),
+        "7e68659c958d9f26eb506e243ff96ccbd76a0d76b639fec4cbf62ca8fdbd0c09",
+    ),
+}
+LAYER_TEMPLATE_SHA = "dc43a33da1201695a239238dfb85da8da8c338db6f8ce1e908c4ec630306e560"
 MIN_MEAN_DB = -50.0          # 이보다 작으면 사실상 무음
 
 
@@ -54,6 +62,34 @@ def load_fixture():
 
 def voice_sha(texts: list[str]) -> str:
     return hashlib.sha256("\n".join(texts).encode("utf-8")).hexdigest()
+
+
+def reviewed_plan(fx, doi: str):
+    """Resolve the local, reviewed source and template before any synthesis."""
+    if doi in LAYER_SOURCES:
+        source, source_sha = LAYER_SOURCES[doi]
+        fx.verify_pins()
+        if fx.file_sha(source, text=True) != source_sha:
+            raise fx.InvalidEvidence("pin_mismatch", "layer_source")
+        if fx.file_sha(LAYER_TEMPLATE, text=True) != LAYER_TEMPLATE_SHA:
+            raise fx.InvalidEvidence("pin_mismatch", "layer_template")
+        data = fx.read_json(source)
+        if data["doi"] != doi:
+            raise fx.InvalidEvidence("evidence_mismatch", "doi")
+        plan = {
+            "status": "accepted", "mode": "depth", "snapshot": data["source_snapshot_id"],
+            "doi": doi, "credit": data["credit"], "layers": data["layers"],
+            "scenes": [{**scene, "pattern": "layers_25d"} for scene in data["scenes"]],
+        }
+        return plan, source_sha, LAYER_TEMPLATE_SHA, LAYER_TEMPLATE
+
+    data = fx.read_json(fx.REFERENCE)
+    if doi != data["doi"]:
+        raise JobFailure(f"검수된 템플릿의 허용 DOI 가 아니다: {doi}")
+    fx.verify_pins()
+    plan = fx.preflight(data, "depth")
+    return plan, fx.PINS["reference"], fx.PINS["template"], None
+
 
 
 def sha256_file(path: Path) -> str:
@@ -273,19 +309,15 @@ def finish_upload(job_id: str, worker_id: str, token: str, dest: Path, name: str
 def process(job: dict[str, Any], *, worker: str, tts: Callable[[str, str], float] | None = None) -> dict[str, Any]:
     fx = load_fixture()
     pins = job["pins"]
-    data = fx.read_json(fx.REFERENCE)
-    # 서버가 준 값을 믿지 않고 이 체크아웃의 검수 스냅샷과 독립적으로 대조한다.
-    if str(job.get("doi") or "") != data["doi"]:
-        raise JobFailure(f"이 스냅샷의 허용 DOI 가 아니다: {job.get('doi')}")
-    if pins.get("source_id") != data["source_snapshot_id"]:
-        raise JobFailure("논문 PDF 스냅샷 id 가 서버 핀과 다르다")
     token = str(job["attempt_token"])
     # 서버가 발급한 핀 ↔ 이 체크아웃의 실제 파일. 하나라도 다르면 렌더하지 않는다(재시도 없음).
     try:
-        fx.verify_pins()
+        plan, source_sha, template_sha, template = reviewed_plan(fx, str(job.get("doi") or ""))
     except fx.InvalidEvidence as exc:
         raise JobFailure(f"핀 불일치: {exc}") from exc
-    local = {"snapshot_sha": fx.PINS["reference"], "template_sha": fx.PINS["template"], "gsap_sha": GSAP_SHA,
+    if pins.get("source_id") != plan["snapshot"]:
+        raise JobFailure("원문 PDF 스냅샷 id 가 서버 핀과 다르다")
+    local = {"snapshot_sha": source_sha, "template_sha": template_sha, "gsap_sha": GSAP_SHA,
              "fonts": fx.PINS["fonts"]}
     for k, v in local.items():
         if pins.get(k) != v:
@@ -296,7 +328,6 @@ def process(job: dict[str, Any], *, worker: str, tts: Callable[[str, str], float
     if not gsap.is_file():
         raise JobFailure("PAPER_MOTION_GSAP(고정 GSAP 파일)이 없다")
 
-    plan = fx.preflight(fx.read_json(fx.REFERENCE), "depth")
     if plan["status"] != "accepted" or any(s["pattern"] == "summary" for s in plan["scenes"]):
         raise JobFailure("근거가 모자라 일부 장면이 요약으로 바뀐다 — 모션 영상을 만들지 않는다")
     texts = [s["voice"] for s in plan["scenes"]]
@@ -312,7 +343,10 @@ def process(job: dict[str, Any], *, worker: str, tts: Callable[[str, str], float
         rpc.call("pm_heartbeat", {"id": job["id"], "worker": worker, "token": token})
         project = work / "project"
         try:
-            fx.build(plan, project, gsap, work / "voices")
+            if template is None:
+                fx.build(plan, project, gsap, work / "voices")
+            else:
+                fx.build(plan, project, gsap, work / "voices", template=template)
         except (ValueError, OSError) as exc:
             raise JobFailure(f"프로젝트 빌드 실패: {exc}") from exc
         qa = layout_qa(project)
