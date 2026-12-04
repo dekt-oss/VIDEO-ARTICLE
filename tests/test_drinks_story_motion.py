@@ -72,6 +72,8 @@ def test_ai_stage_keeps_only_script_words_and_numbers():
     {"card": {"head": "아라마사", "kicker": "세계 최고 사케", "sub": "노벨상 받은 술"}},   # 꾸민 꼬리표·보충 줄
     {"main": {"kind": "chips", "items": ["10도", "852년", "최고"]}},                        # 영하 떼기·숫자 조각·부정 떼기
     {"chapter": "천팔백년 명가"}, {"chapter": "十五度"},                                    # 글자로 쓴 숫자
+    {"chapter": "852 아라마사"}, {"chapter": "十五度 아라마사"}, {"chapter": "★★ 아라마사"},   # 장 제목 조각·기호 짜 맞추기
+    {"chapter": "10도 보관"}, {"chapter": "최고 아라마사"},
     {"main": {"kind": "list", "items": "최고는아"}}, {"main": {"kind": "list", "items": [{"x": 1}, 3]}},   # 모양이 틀린 목록
     {"year_to": "1990"},
 ])
@@ -79,8 +81,14 @@ def test_ai_stage_cannot_put_words_outside_the_script_on_screen(raw):
     narr = "영하 10도에서 보관해요. 아라마사는 1852년에 문을 열었고, 최고는 아니다."
     st, _ = story.clean_stage(raw, narr, 2, 5, "아라마사", [], narr + " 아라마사")
     shown = [st["chapter"] or "", *(st["card"] or {}).values()] + [x["text"] for x in (st["main"].get("items") or [])]
-    for bad in ("세계 최고", "노벨상", "10도", "852년", "최고", "천팔백", "十五", "최고는아", "1990"):
+    for bad in ("세계 최고", "노벨상", "10도", "852", "최고", "천팔백", "十五", "★", "최고는아", "1990"):
         assert not any(bad in str(s) and s != "아라마사" for s in shown), (bad, st)
+
+
+def test_negation_in_front_is_not_dropped():
+    narr = "고도주는 안 상해요. 어린이는 못 마셔요."
+    st, _ = story.clean_stage({"main": {"kind": "chips", "items": ["상해요", "마셔요", "고도주"]}}, narr, 2, 5, "t", [], narr)
+    assert [x["text"] for x in st["main"]["items"]] == ["고도주"]
 
 
 def test_broken_stage_shape_never_stops_the_episode():

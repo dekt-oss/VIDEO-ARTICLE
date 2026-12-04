@@ -97,9 +97,10 @@ def _in_script(text: str, narration: str) -> bool:
     return bool(t) and t in _norm(narration)
 
 
-_PARTICLE = r"(?:이에요|예요|이죠|입니다|에서|으로|이라|처럼|같은|은|는|이|가|을|를|의|에|도|로|와|과|만|죠|라)?"   # 긴 것부터(정규식은 앞 후보부터 맞춘다)
+_PARTICLE = r"(?:이에요|예요|이죠|입니다|부터|까지|에서|으로|이라|처럼|같은|은|는|이|가|을|를|의|에|도|로|와|과|만|죠|라)?"   # 긴 것부터(정규식은 앞 후보부터 맞춘다)
 _EDGE = " ,.?!…·'\"‘’“”()「」『』:/"
-_NEGATION = re.compile(r"^\s*(?:아니|않|없|못|안\s)")
+_NEGATION = re.compile(r"^\s*(?:아니|않|없)")   # 뒤 부정('최고는 아니다'). '안·못' 은 다음 낱말을 부정하므로 앞 부정(_NEG_BEFORE)으로 본다
+_NEG_BEFORE = re.compile(r"(?:^|\s)(?:안|못|덜|전혀|절대|결코)\s*$")   # '안 상해요' 에서 '상해요' 만 떼면 뜻이 뒤집힌다
 
 
 def _span_ok(text: str, narration: str) -> bool:
@@ -117,16 +118,21 @@ def _span_ok(text: str, narration: str) -> bool:
         after = rest[tail.end():] if tail else rest
         if after and after[0] not in _EDGE:
             continue
-        if _NEGATION.match(after) or (_digits(t) and (_NUM_BEFORE.search(n[:a]) or _NUM_AFTER.search(rest))):
+        if _NEGATION.match(after) or _NEG_BEFORE.search(n[:a]) or (_digits(t) and (_NUM_BEFORE.search(n[:a]) or _NUM_AFTER.search(rest))):
             continue
         return True
     return False
 
 
 def _words_in_script(text: str, script: str) -> bool:
-    """장 제목은 대본(모든 장면 + 소재 제목)에 있는 낱말로만 — 조사를 뗀 낱말마다 대본 안에 있어야 한다."""
-    words = [re.sub(_PARTICLE + "$", "", w) or w for w in re.findall(r"[0-9A-Za-z가-힣.]+", _norm(text))]
-    return bool(words) and all(w in script for w in words)
+    """장 제목은 대본(모든 장면 + 소재 제목)에 낱말 단위로 있는 말로만 짠다 — 낱말마다 _span_ok(조각·숫자 떼기·부정 검사),
+    한글·영문·숫자·띄어쓰기 밖의 글자(★·%·한자)는 받지 않는다(독립 검사 ❌)."""
+    t = _norm(text)
+    if not t or re.search(r"[^0-9A-Za-z가-힣. ]", t):
+        return False
+    words = [re.sub(_PARTICLE + "$", "", w) or w for w in t.split()]
+    # 장 제목의 연도('1852 전통')는 대본의 '1852년' 으로 확인한다
+    return all(_span_ok(w, script) or (re.fullmatch(r"\d{4}", w) is not None and _span_ok(f"{w}년", script)) for w in words)
 
 
 def _digits(text: str) -> set[str]:
@@ -255,9 +261,6 @@ STAGE_SYSTEM = """너는 술째리고 숏폼 모션그래픽 연출가다. 손�
 출력은 JSON 하나만: {"scenes":[{"chapter":...,"year_to":...,"card":{...}|null,"main":{"kind":...}}, ...]} — 장면 수와 순서는 입력과 같다."""
 
 
-STAGE_CALLS = {"n": 0}
-
-
 def stage_prompt(title: str, scenes: list[dict[str, Any]]) -> str:
     lines = [f"소재: {title}"] + [f"{i + 1}. {_norm(sc.get('narration'))}" for i, sc in enumerate(scenes)]
     return "\n".join(lines)
@@ -265,9 +268,8 @@ def stage_prompt(title: str, scenes: list[dict[str, Any]]) -> str:
 
 def ask_stages(title: str, scenes: list[dict[str, Any]], submit: Callable[..., str]) -> list[Any]:
     """AI 연출안(편당 호출 1번). 실패·모양 틀림이면 빈 목록 — 그러면 규칙 연출만 쓴다(만들기를 멈추지 않는다).
-    호출을 했는지는 STAGE_CALLS 로 센다(실패한 호출도 돈이 나간다 — 원장에 남긴다)."""
+    부른 것 자체는 호출한 쪽(drinks_explainer_queue)이 원장에 남긴다 — 실패한 호출도 돈이 나간다."""
     from engine.drinks_develop import strip_json_fence
-    STAGE_CALLS["n"] += 1
     try:
         text = submit(model=config.DRINKS_STORY_STAGE_MODEL, system=STAGE_SYSTEM, user=stage_prompt(title, scenes),
                       max_tokens=config.DRINKS_STORY_STAGE_MAX_TOKENS)
@@ -439,8 +441,8 @@ def story_stage(item, b):
         js.append(C.pop("#@scene@-f", t))
         sels.append("#@scene@-f")
         sounds.append(("pop", t))
-    if first:   # 첫 프레임 = 표지: 등장 효과 없이 처음부터 다 보인다(독립 검사 ⚠️)
-        js = []
+    if first:   # 첫 프레임 = 표지: 등장 효과·효과음 없이 처음부터 다 보인다(독립 검사 ⚠️)
+        js, sounds = [], []
     if "@scene@-art" not in body:
         body += C.art("@scene@", "")   # composition() 의 등장·퇴장이 이 칸을 찾는다
     return body, js, sels, _CSS, sounds, None
