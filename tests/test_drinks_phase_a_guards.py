@@ -132,10 +132,13 @@ def test_production_migration_and_worker_stay_free_and_apart_from_paper_storage(
     wf = (ROOT / ".github" / "workflows" / "drinks-produce.yml").read_text(encoding="utf-8")
     # GEMINI: TTS 전용 이름(GEMINI_TTS_API_KEY)만 허용(2026-11-28 제미나이 TTS) — 구매 경로용 GEMINI_API_KEY 는 금지 유지
     # 2026-12-04: 글쓰기 키(ANTHROPIC)만 예외 — 모션 장면 연출안 편당 1회, 출력 상한 고정(DRINKS_STORY_STAGE_MAX_TOKENS).
-    #   그림·영상을 사는 길이 아니고, 워커에서 그 키를 쓰는 곳은 drinks_explainer_queue 의 모션 연출안 한 자리뿐이다.
+    #   그림·영상을 사는 길이 아니다. 주류 엔진에서 글쓰기 모델을 직접 부르는 곳은 개발 워커(drinks_develop)와 모션 연출안
+    #   (drinks_explainer_queue) 두 파일뿐이어야 한다 — call_json 을 쓰는 카드·밈 기획도 제작 워커 경로에서 부르지 않는다(아래).
     assert wf.count("ANTHROPIC_API_KEY:") == 1
     users = [f.name for f in (ROOT / "engine").glob("drinks_*.py") if "_anthropic_submit" in f.read_text(encoding="utf-8")]
     assert sorted(users) == ["drinks_develop.py", "drinks_explainer_queue.py"], users
+    produce = (ROOT / "engine" / "drinks_produce.py").read_text(encoding="utf-8")
+    assert "drinks_card_plan" not in produce and "drinks_meme" not in produce, "제작 워커가 글쓰기 모델을 부르는 기획 모듈을 부르지 않는다"
     for key in ["GEMINI_API_KEY:", "DEEPSEEK", "ELEVENLABS", "HIGGSFIELD", "schedule:"]:
         assert key not in wf, key
     worker = (ROOT / "engine" / "drinks_produce.py").read_text(encoding="utf-8")

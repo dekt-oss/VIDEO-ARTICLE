@@ -52,19 +52,40 @@ def test_rule_stage_follows_script():
 
 
 def test_ai_stage_keeps_only_script_words_and_numbers():
-    """주욘다이 식 AI 연출안 — 카드·목록·칩·비교는 나레이션 안 말 그대로, 장 제목·작은 글에 대본 밖 숫자 금지."""
+    """주욘다이 식 AI 연출안 — 화면 글은 그 장면 나레이션에 낱말 단위로 그대로 있는 말, 장 제목은 대본 낱말로만."""
     narr = "향은 라임, 청사과, 화이트 플라워 같은 상쾌한 과일향이에요."
-    raw = {"chapter": "향 이야기", "card": {"kicker": "향", "head": "상쾌한 과일향", "sub": "라임 같은"},
+    raw = {"chapter": "상쾌한 과일향", "card": {"kicker": "향", "head": "상쾌한 과일향", "sub": "라임 같은"},
            "main": {"kind": "list", "items": [{"text": "라임"}, {"text": "청사과"}, {"text": "망고"}]}}
-    st, why = story.clean_stage(raw, narr, 2, 5, "아라마사", [], {"1852"})
-    assert st["chapter"] == "향 이야기" and st["card"]["head"] == "상쾌한 과일향"
+    st, why = story.clean_stage(raw, narr, 2, 5, "아라마사", [], narr)
+    assert st["chapter"] == "상쾌한 과일향" and st["card"]["head"] == "상쾌한 과일향" and st["card"]["kicker"] == "향"
+    assert st["card"]["sub"] == "", "나레이션에 이어진 말이 아니면 보충 줄도 버린다"
     assert [x["text"] for x in st["main"]["items"]] == ["라임", "청사과"] and any("망고" in w for w in why)
     bad = {"chapter": "100년 비밀", "card": {"head": "수명 연장"}, "main": {"kind": "stat", "value": "99", "label": "도"}}
-    st, why = story.clean_stage(bad, "도정율 40퍼센트예요.", 2, 5, "아라마사", [], {"40"})
+    st, why = story.clean_stage(bad, "도정율 40퍼센트예요.", 2, 5, "아라마사", [], "도정율 40퍼센트예요.")
     assert st["chapter"] is None and st["card"] is None, "대본 밖 숫자·말은 버린다"
     assert st["main"]["kind"] == "stat" and st["main"]["value"] == "40" and st["main"]["unit"] == "%", "숫자는 대본 숫자로, 퍼센트는 %"
-    st, _ = story.clean_stage({"year_to": 1852, "main": {"kind": "stat", "value": "1852"}}, "1852년에 문을 열었어요.", 2, 5, "t", [], {"1852"})
+    st, _ = story.clean_stage({"year_to": 1852, "main": {"kind": "stat", "value": "1852"}}, "1852년에 문을 열었어요.", 2, 5, "t", [], "1852년에 문을 열었어요.")
     assert st["year"]["to"] == 1852 and st["main"]["kind"] == "bottle", "같은 숫자를 두 번 보이지 않는다"
+
+
+@pytest.mark.parametrize("raw", [
+    {"card": {"head": "아라마사", "kicker": "세계 최고 사케", "sub": "노벨상 받은 술"}},   # 꾸민 꼬리표·보충 줄
+    {"main": {"kind": "chips", "items": ["10도", "852년", "최고"]}},                        # 영하 떼기·숫자 조각·부정 떼기
+    {"chapter": "천팔백년 명가"}, {"chapter": "十五度"},                                    # 글자로 쓴 숫자
+    {"main": {"kind": "list", "items": "최고는아"}}, {"main": {"kind": "list", "items": [{"x": 1}, 3]}},   # 모양이 틀린 목록
+    {"year_to": "1990"},
+])
+def test_ai_stage_cannot_put_words_outside_the_script_on_screen(raw):
+    narr = "영하 10도에서 보관해요. 아라마사는 1852년에 문을 열었고, 최고는 아니다."
+    st, _ = story.clean_stage(raw, narr, 2, 5, "아라마사", [], narr + " 아라마사")
+    shown = [st["chapter"] or "", *(st["card"] or {}).values()] + [x["text"] for x in (st["main"].get("items") or [])]
+    for bad in ("세계 최고", "노벨상", "10도", "852년", "최고", "천팔백", "十五", "최고는아", "1990"):
+        assert not any(bad in str(s) and s != "아라마사" for s in shown), (bad, st)
+
+
+def test_broken_stage_shape_never_stops_the_episode():
+    slots = story.directive_slots(SCENES, title="아라마사", stages=[{"main": {"kind": "list", "items": {"a": 1}}}, 5, "x", None, []])
+    assert len(slots) == len(SCENES) and slots[1]["stage"]["year"]["to"] == 1852
 
 
 def test_ai_stage_failure_falls_back_to_rules():
@@ -75,10 +96,30 @@ def test_ai_stage_failure_falls_back_to_rules():
 
 
 def test_chapters_change_only_when_story_moves():
-    slots = story.directive_slots(SCENES, title="아라마사", stages=[{"chapter": "아라마사"}, {"chapter": "1852 시작"}, {"chapter": "1852 시작"}, {}, {"chapter": "끝"}])
+    slots = story.directive_slots(SCENES, title="아라마사", stages=[{"chapter": "아라마사"}, {"chapter": "1852 양조장"}, {"chapter": "1852 양조장"}, {}, {"chapter": "댓글"}])
     ep = story.episode_from_slots(slots, title="아라마사", series="story", category="사케")
-    assert [c["title"] for c in ep["chapters"]] == ["아라마사", "1852 시작", "끝"]
+    assert [c["title"] for c in ep["chapters"]] == ["아라마사", "1852 양조장", "댓글"]
     assert ep["title_accents"] == {"1852": "#FDE68A"}, "장 제목 속 연도는 노란색"
+
+
+def test_first_scene_is_a_complete_cover_and_count_up_is_valid_js():
+    slots = story.directive_slots([{"narration": "아라마사는 1852년에 문을 열었어요."}, {"narration": "한 병에 1,500원이에요."}, {"narration": "끝이에요."}], title="아라마사")
+    ep = story.episode_from_slots(slots, title="아라마사", series="story", category="사케")
+    first = dict(ep["scenes"][0], _first=True, _beats=[(0.2, 2.0, "아라마사는 1852년에 문을 열었어요.")])
+    body, js, *_ = story.story_stage(first, [0.2])
+    assert js == [] and "1852</span>" in body, "첫 프레임에 연도·카드가 다 보인다"
+    second = dict(ep["scenes"][1], _first=False, _beats=[(0.15, 2.0, "한 병에 1,500원이에요.")])
+    _, js, *_ = story.story_stage(second, [0.15])
+    sets = [x for x in js if "innerText" in x]
+    assert sets and all(re.fullmatch(r'tl\.set\("#@scene@-sv", \{ innerText: "[\d,]+" \}, [\d.]+\);', x) for x in sets), sets[:2]
+    assert '"1,500"' in sets[-1], "끝 값은 쉼표까지 대본과 같게"
+
+
+def test_old_part_directive_still_renders_with_rules():
+    ep = story.episode_from_slots([{"n": 1, "narration": "아라마사예요.", "beats": ["아라마사예요."], "part": {"part": "hook"}},
+                                   {"n": 2, "narration": "1852년에 열었어요.", "beats": ["1852년에 열었어요."], "part": {"part": "number"}}],
+                                  title="아라마사", series="", category="사케")
+    assert ep["scenes"][1]["slots"]["year"]["to"] == 1852
 
 
 def _tone(text, path):

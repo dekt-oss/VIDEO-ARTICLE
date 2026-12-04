@@ -5353,12 +5353,17 @@ DRINKS_STORY_COUNT_MIN: int = 20                     # 이보다 작은 숫자(6
 DRINKS_STORY_COUNT_SEC: float = 0.6                  # 숫자가 올라가는 시간(초)
 DRINKS_STORY_YEAR_COUNT_FROM: int = 40              # 연도는 이만큼 앞에서부터 올라간다(1852 → 1812부터)
 DRINKS_STORY_TERM_MAX_CHARS: int = 14               # 용어 칩 한 개 글자 수 상한(64px 칩이 무대 폭에 들어가는 길이)
-DRINKS_STORY_COUNT_STEPS: int = 12
+DRINKS_STORY_COUNT_STEPS: int = 12                    # 숫자 카드 올라가는 단계 수
 DRINKS_STORY_STAGE_MODEL: str = MODEL_TEXT_DEFAULT  # 장면 연출안(편당 1회, Haiku 약 1센트)
 DRINKS_STORY_STAGE_MAX_TOKENS: int = 6000
-DRINKS_STORY_STAGE_EST_USD: float = 0.02            # 연출안 1회 추정 상한(원장에 '추정'으로 남긴다)
-DRINKS_STORY_NOW_YEAR: int = 2025
-DRINKS_STORY_END_HOLD_SEC: float = 2.6               # 끝 장면 마지막 말 뒤 여백(HyperFrames check: 끝 문구 2초 이상)                    # 연도 굴리기 출발점(주욘다이 EP.01 과 같게 '지금' 에서 그 해로)                    # 숫자 카드 올라가는 단계 수
+DRINKS_STORY_STAGE_EST_USD: float = 0.02            # 연출안 1회 추정 상한(원장에 '추정'으로 남긴다 — 실패한 호출도)
+DRINKS_STORY_NOW_YEAR: int = 2025                    # 연도 굴리기 출발점(주욘다이 EP.01 과 같게 '지금' 에서 그 해로)
+DRINKS_STORY_YEAR_RANGE: tuple[int, int] = (1000, 2100)   # 연도로 볼 네 자리 수(밖이면 연도 굴리기 안 함)
+DRINKS_STORY_YEAR_ROLL_SEC: float = 0.6              # 연도 굴리기 시간
+DRINKS_STORY_YEAR_ROLL_STEPS: int = 14               # 연도 굴리기 최대 단계 수
+DRINKS_STORY_KICKER_CHARS: int = 10                  # 카드 꼬리표 글자 수 상한(32px · 카드 폭)
+DRINKS_STORY_SUB_CHARS: int = 24                     # 카드 보충 줄 글자 수 상한(31px 두 줄)
+DRINKS_STORY_LIST_MAX: int = 3                       # 목록 카드 수 상한(4장은 카드 폭 207px 에 글이 넘친다 — 독립 검사)
 DRINKS_STORY_RUNTIME: tuple[float, float] = (10.0, 180.0)   # 초. 위 = 릴스·쇼츠 최대 3분
 DRINKS_STORY_CHARS_PER_SEC: float = 7.5               # 지시서 단계 길이 어림(실측은 렌더 때 TTS)
 

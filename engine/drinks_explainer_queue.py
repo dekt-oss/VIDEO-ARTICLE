@@ -283,7 +283,7 @@ def build_motion_directive(job: dict[str, Any], stage_fn: Optional[Callable[...,
     return {"version": 1, "provider": config.DRINKS_STORY_PROVIDER, "variant": "motion", "resolution": "1080x1920",
             "price_as_of": config.DRINKS_EXPLAINER_PRICES["as_of"], "hook_text": str(topic.get("title") or topic.get("question") or "").strip(),
             "hook_scene": 1, "playback_speed": 1.0, "raw_ms": est_ms, "final_ms": est_ms, "edit_cuts": sum(len(x["beats"]) for x in slots),
-            "slots": slots, "staged": bool(stages), "warnings": sorted({w for x in slots for w in x.get("stage_notes", [])})[:20], "category": story.CATEGORY_LABEL.get(cats[0], cats[0]) if cats else "",
+            "slots": slots, "staged": bool(stages), "stage_called": bool(stage_fn), "warnings": sorted({w for x in slots for w in x.get("stage_notes", [])})[:20], "category": story.CATEGORY_LABEL.get(cats[0], cats[0]) if cats else "",
             "voice": {"preset": "drinks", **{k: config.GEMINI_TTS_PRESETS["drinks"][k] for k in ("model", "voice", "speed")}},
             "estimate": {"images_usd": 0.0, "clips_usd": 0.0, "estimate_usd": 0.0, "reserve_usd": 0.0, "suggested_cap_usd": 0.0},
             "unverified": ["장면 부품은 규칙으로 골랐다 — 화면은 사람이 본다", "길이는 글자 수 어림(렌더 때 실측)"]}
@@ -390,7 +390,7 @@ def _run_plan(job: dict[str, Any], rpc: Rpc, work: str, *, tts: str, deps: Deps)
         stage_fn = deps.stage_fn or (llm._anthropic_submit if os.environ.get("ANTHROPIC_API_KEY") else None)
         d = build_motion_directive(job, stage_fn)
         rpc("drinks_explainer_save_directive", {**_lease(job), "directive": d, "order_hash": directive_hash(d)})
-        if d["staged"] and not deps.stage_fn:
+        if d["stage_called"] and not deps.stage_fn:   # 실패·모양 틀린 호출도 돈은 나간다 — 부르면 남긴다(독립 검사 ⚠️)
             rpc("drinks_record_cost", {**_lease(job), "cost": {"kind": "llm", "provider": "anthropic", "model": config.DRINKS_STORY_STAGE_MODEL,
                                                                "cost_usd": config.DRINKS_STORY_STAGE_EST_USD, "units": 1, "estimated": True, "note": "모션 장면 연출안(추정 상한)"}})
         return {"status_code": "directive_ready", "estimate": d["estimate"]}
