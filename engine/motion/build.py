@@ -55,7 +55,8 @@ def _tts(text: str, out_mp3: str, *, provider: str | None = None, preset: str = 
 
     제미나이 묶음 config.GEMINI_TTS_PRESETS[preset](리포트는 하나 박사 Laomedeia·1.25). provider 는 gemini 만 받는다.
     """
-    config.validate_tts_provider(provider or config.MOTION_TTS_PROVIDER, allowed=("gemini",), name="MOTION_TTS_PROVIDER")
+    config.validate_tts_provider(provider or config.MOTION_TTS_PROVIDER, allowed=("gemini",),
+                                  name="PAPER_MOTION_TTS_PROVIDER" if preset == "paper_solo" else "MOTION_TTS_PROVIDER")
     return _tts_gemini(text, out_mp3, preset)
 
 
