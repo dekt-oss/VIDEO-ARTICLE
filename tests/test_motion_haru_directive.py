@@ -153,7 +153,7 @@ _SIGN_FACTS = [{"display": "개인 +100조"}, {"display": "외국인 −224조"}
 
 
 @pytest.mark.parametrize("text", [
-    "- 100조", "− 100조", "(-)100조", "(-) 100조", "▼100조", "▽ 100조", "▲224조", "△224조", "+ 224조", "(+)224조",
+    "- 100조", "− 100조", "(-)100조", "(-) 100조", "▼100조", "▽ 100조", "▲224조", "△ 100조", "+ 224조", "(+)224조",
     "3Q - 100조",   # 단위가 다른 숫자 뒤의 띄어 쓴 하이픈은 범위가 아니다
 ])
 def test_spaced_or_symbol_sign_flip_is_caught(text):
@@ -161,7 +161,7 @@ def test_spaced_or_symbol_sign_flip_is_caught(text):
 
 
 @pytest.mark.parametrize("text", [
-    "+ 100조", "(+)100조", "▲100조", "△ 100조", "▼224조", "▽224조", "(-)224조", "- 224조", "224조 던졌다",
+    "+ 100조", "(+)100조", "▲100조", "△224조", "▼224조", "▽224조", "(-)224조", "- 224조", "224조 던졌다",
     "3~5%", "3-5%", "3% - 5%", "2025-2026년", "2025년 - 2026년", "1H21",
 ])
 def test_matching_sign_and_ranges_pass(text):
@@ -173,7 +173,7 @@ def test_sign_marks_are_ignored_outside_explicit_mode():
     assert schema.number_gate("▼100조", _SIGN_FACTS) == []
 
 
-@pytest.mark.parametrize("mark", ["- ", "(-)", "▼"])
+@pytest.mark.parametrize("mark", ["- ", "(-)", "▼", "△"])
 @pytest.mark.parametrize("where", ["line", "subtitle"])
 def test_marked_sign_flip_is_dropped_from_lines_and_cover(where, mark):
     raw = _raw()
@@ -189,7 +189,7 @@ def test_marked_sign_flip_is_dropped_from_lines_and_cover(where, mark):
         assert d["header"]["cover"]["subtitle"] == "개인은"   # 부호 기호까지 지운다
 
 
-@pytest.mark.parametrize("shown,ok", [("▼224조", True), ("-224조", True), ("224조", True), ("▲224조", False), ("+224조", False)])
+@pytest.mark.parametrize("shown,ok", [("▼224조", True), ("△224조", True), ("-224조", True), ("224조", True), ("▲224조", False), ("+224조", False)])
 def test_evidence_sign_marks_are_read_the_same_way(shown, ok):
     assert (schema.number_gate(shown, [{"display": "▼224조"}], strict_sign=schema.EXPLICIT_SIGN) == []) is ok
 
