@@ -33,7 +33,7 @@
   - **모션그래픽 `motion`(리포트 전용, 2026-11-24 · 2026-12-03 부터 리포트 기본이자 유일한 화면 버전 — 3D 는 숨김)** — HyperFrames 템플릿 렌더, 그림 API 0원. LLM 은 템플릿·칸만 고르고
     칸 숫자는 Fact Sheet 단위째 검문(`engine/motion/`). 실렌더 확인: `python -m scripts.motion_preview tests/fixtures/motion_usedcar.json`. — `docs/deviation-motion-graphics.md`
   - **음성은 라인별 제미나이 묶음**(2026-12-02) — 술째리고 Alnilam, 하루 대화형 하나 박사 Laomedeia·상대역 Puck, 리포트 단독 하나 박사, 논문 단독 Puck(남).
-    정본 `config.GEMINI_TTS_PRESETS`(12-03 듣기 확인 통과, 전부 제미나이 기본 — 되돌리기는 라인별 edge 스위치). — `docs/deviation-line-voice-presets.md`
+    정본 `config.GEMINI_TTS_PRESETS`(12-03 듣기 확인 통과, 2026-12-05 부터 제미나이 전용 — Edge 폐지, `edge` 설정은 오류, 음성 실패는 잡 실패). — `docs/deviation-line-voice-presets.md`
   - 대시보드 작업 콘솔: ④⑤⑥ 이 **한 화면**(`web/components/WorkspaceClient.tsx`, 두 공장 공용).
     **돈이 나가거나 외부로 발행되는 라우트는 운영자 키 게이트**(`web/lib/apiGuard.ts`)를 거친다.
     **로그인은 없다**(0007 결정 유지). 큐 테이블은 anon 쓰기가 막혀 있어 Next 라우트가 service key 로 쓴다(`web/lib/supabase/admin.ts`).
