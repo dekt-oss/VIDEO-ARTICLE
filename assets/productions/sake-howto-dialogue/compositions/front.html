@@ -1,0 +1,149 @@
+<template>
+  <style>
+    @font-face { font-family: 'Wanted Sans'; src: url('assets/fonts/WantedSans-ExtraBold.otf'); font-weight: 800; }
+    @font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-Bold.woff2'); font-weight: 700; }
+    @font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-SemiBold.woff2'); font-weight: 600; }
+    @font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-ExtraBold.woff2'); font-weight: 800; }
+    #root { position: absolute; inset: 0; overflow: hidden; font-family: 'Pretendard'; color: #1F2A44; }
+    .world { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; overflow: visible; }
+    .wwrap { position: absolute; inset: 0; transform: translateY(110px); }
+    .capbox { position: absolute; left: 234px; width: 606px; top: 1052px; height: 176px; }
+    .captext { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 800; font-size: 38px; line-height: 1.4; letter-spacing: -0.03em; color: #1F2A44; opacity: 0; }
+    .captext b { font-weight: 800; }
+    .boombox { position: absolute; width: 600px; height: 120px; display: flex; align-items: center; justify-content: center; }
+    .boom { display: inline-block; font-family: 'Wanted Sans'; font-weight: 800; letter-spacing: -0.03em; -webkit-text-stroke: 6px #0E1525; paint-order: stroke fill; opacity: 0; white-space: nowrap; }
+    .chip { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: 34px; padding: 6px 18px; border-radius: 14px; border: 3px solid #0E1525; background: #FFF8EE; color: #1F2A44; white-space: nowrap; opacity: 0; }
+
+    #root { color: #FFF8EE; }
+    #fr-top { position: absolute; left: 0; top: 0; width: 1080px; height: 640px; background: linear-gradient(180deg, rgba(10,6,3,0.55) 0%, rgba(10,6,3,0.35) 60%, rgba(10,6,3,0) 100%); }
+    #fr-badgebox { position: absolute; left: 0; right: 0; top: 330px; text-align: center; }
+    #fr-badge { display: inline-block; font-weight: 700; font-size: 30px; color: #fff; background: #C2410C; border-radius: 999px; padding: 6px 24px; }
+    .ch { position: absolute; left: 0; right: 0; top: 384px; text-align: center; font-family: 'Wanted Sans'; font-weight: 800; font-size: 76px; line-height: 1.1; letter-spacing: -0.035em; color: #FFF8EE; opacity: 0; }
+    #fr-jjeri { position: absolute; left: 14px; top: 1094px; width: 188px; }
+    #fr-bubble { position: absolute; left: 222px; top: 1040px; width: 630px; height: 200px; background: #FFF8EE; border: 5px solid #0E1525; border-radius: 30px; box-shadow: 0 8px 0 rgba(0,0,0,0.25); }
+    #fr-tailJ { position: absolute; left: 184px; top: 1114px; width: 44px; height: 52px; }
+    #fr-tailR { position: absolute; left: 846px; top: 1114px; width: 44px; height: 52px; }
+    #jr { position: absolute; left: 872px; top: 1044px; width: 146px; height: 190px; }
+    #jr-f { position: absolute; left: 3px; top: 0; width: 140px; height: 140px; border-radius: 50%; background: #FF8FB8; border: 4px solid #0E1525; }
+    #jr-f .e { position: absolute; top: 50px; width: 16px; height: 24px; border-radius: 8px; background: #0E1A2B; }
+    #jr-f .gl { position: absolute; top: 42px; width: 42px; height: 38px; border: 5px solid #0E1A2B; border-radius: 12px; }
+    #jr-m { position: absolute; left: 46px; top: 94px; width: 40px; height: 16px; border-radius: 0 0 20px 20px; background: #0E1A2B; }
+    #jr-n { position: absolute; left: 0; top: 146px; width: 146px; text-align: center; font-size: 28px; font-weight: 800; color: #FF8FB8; -webkit-text-stroke: 5px #0E1525; paint-order: stroke fill; }
+    #jr-crown { position: absolute; left: 33px; top: -62px; width: 80px; height: 64px; opacity: 0; }
+    #fr-jn { position: absolute; left: 14px; top: 1300px; width: 188px; text-align: center; font-size: 30px; font-weight: 800; color: #FDE68A; -webkit-text-stroke: 5px #0E1525; paint-order: stroke fill; }
+    #fr-counter { position: absolute; left: 0; top: 1330px; width: 1080px; height: 590px; }
+    #fr-handle { position: absolute; left: 0; right: 0; top: 1376px; text-align: center; font-family: 'Pretendard'; font-weight: 700; font-size: 32px; color: #F6D9B8; opacity: 0.85; }
+  </style>
+  <div id="root" data-composition-id="front" data-width="1080" data-height="1920">
+    <div id="fr-chrome">
+    <svg id="fr-counter" viewBox="0 0 1080 590" xmlns="http://www.w3.org/2000/svg">
+      <rect x="0" y="0" width="1080" height="590" fill="#8A4A26"/><rect x="0" y="0" width="1080" height="30" fill="#A8693A"/><rect x="0" y="30" width="1080" height="8" fill="#5A2E14"/><path d="M0 90 C300 80 700 102 1080 86" fill="none" stroke="#6E3A1C" stroke-width="5"/><path d="M0 170 C300 160 700 182 1080 166" fill="none" stroke="#6E3A1C" stroke-width="5"/><path d="M0 260 C300 250 700 272 1080 256" fill="none" stroke="#6E3A1C" stroke-width="5"/><path d="M0 360 C300 350 700 372 1080 356" fill="none" stroke="#6E3A1C" stroke-width="5"/><path d="M0 470 C300 460 700 482 1080 466" fill="none" stroke="#6E3A1C" stroke-width="5"/>
+    </svg>
+    <div id="fr-handle" data-layout-ignore>술째리고 &nbsp;@sooljjerigo</div>
+      <div id="fr-top"></div>
+      <div id="fr-badgebox"><span id="fr-badge">째리의 술 해부 · 사케</span></div>
+      <div id="fr-ch0" class="ch">사케, 어떻게 마셔?</div><div id="fr-ch1" class="ch">온도마다 이름이 있다</div><div id="fr-ch2" class="ch">라벨 보고 온도 고르기</div><div id="fr-ch3" class="ch">물 타도 돼?</div><div id="fr-ch4" class="ch">와라기미즈</div><div id="fr-ch5" class="ch">사케 가격은?</div>
+      <img id="fr-jjeri" src="assets/img/jjeri.svg" alt="째리">
+      <div id="jr">
+        <div id="jr-f"><div class="e" style="left:40px"></div><div class="e" style="left:84px"></div><div class="gl" style="left:18px"></div><div class="gl" style="left:76px"></div><div id="jr-m"></div></div>
+        <svg id="jr-crown" viewBox="0 0 80 64" xmlns="http://www.w3.org/2000/svg"><path d="M6 58 L12 14 L28 34 L40 6 L52 34 L68 14 L74 58 Z" fill="#FACC15" stroke="#0E1525" stroke-width="5" stroke-linejoin="round"/><circle cx="40" cy="6" r="5" fill="#FDE68A" stroke="#0E1525" stroke-width="3"/></svg>
+        <div id="jr-n">주린이</div>
+      </div>
+      <div id="fr-bubble"></div>
+      <svg id="fr-tailJ" viewBox="0 0 44 52" xmlns="http://www.w3.org/2000/svg"><polygon points="44,4 4,26 44,48" fill="#FFF8EE"/><polyline points="40,6 4,26 40,46" fill="none" stroke="#0E1525" stroke-width="5" stroke-linejoin="round"/></svg>
+      <svg id="fr-tailR" viewBox="0 0 44 52" xmlns="http://www.w3.org/2000/svg"><polygon points="0,4 40,26 0,48" fill="#FFF8EE"/><polyline points="4,6 40,26 4,46" fill="none" stroke="#0E1525" stroke-width="5" stroke-linejoin="round"/></svg>
+    </div>
+    <div class="capbox"><div id="hook-cap0" class="captext"><span>사케는 무조건<br>뜨겁게 마시는 거지?<br><b style="color:#C2410C">아츠캉</b>!</span></div><div id="hook-cap1" class="captext"><span><b style="color:#DC2626">땡!</b> 차갑게도,<br>데워서도 다 맛있어.</span></div></div><div class="capbox"><div id="meter-cap0" class="captext"><span>엥, 그럼 온도마다<br>부르는 이름도 달라?</span></div><div id="meter-cap1" class="captext"><span>응. 차가운 건 <b style="color:#1D4ED8">'비에'</b>.<br>5도면 <b style="color:#1D4ED8">유키비에</b>,<br>10도면 <b style="color:#1D4ED8">하나비에</b>.</span></div><div id="meter-cap2" class="captext"><span>데운 건 <b style="color:#C2410C">'캉'</b>이야.<br>40도 <b style="color:#C2410C">누루캉</b>, 50도 <b style="color:#C2410C">아츠캉</b>.<br><b style="color:#C2410C">아츠캉</b>은 술병에서 김이 나.</span></div></div><div class="capbox"><div id="label-cap0" class="captext"><span>그럼 내 사케는<br>몇 도로 마셔야 돼?</span></div><div id="label-cap1" class="captext"><span>라벨 봐. <b style="color:#047857">긴조</b>면<br>과일 향 나는 애라<br>10~15도로 시원하게.</span></div><div id="label-cap2" class="captext"><span><b style="color:#047857">혼조조</b>는 5~10도로 차갑게,<br><b style="color:#047857">준마이</b>는 상온이나<br>데워도 좋아.</span></div></div><div class="capbox"><div id="mix-cap0" class="captext"><span>근데 좀 독한데…<br>물 타면 혼나?</span></div><div id="mix-cap1" class="captext"><span>안 혼나. 라벨에 <b style="color:#7C3AED">겐슈</b>라고<br>적힌 건 물 안 타고<br>짜낸 그대로라 더 독해.</span></div><div id="mix-cap2" class="captext"><span>그런 건 물 조금 타서<br>마셔도 돼. 그게 <b style="color:#7C3AED">미즈와리</b>.</span></div><div id="mix-cap3" class="captext"><span>탄산수랑 반반 섞으면<br>사케 <b style="color:#7C3AED">하이볼</b>!</span></div></div><div class="capbox"><div id="water-cap0" class="captext"><span>그리고 물은 옆에 두고<br>사이사이 마셔. 그게<br><b style="color:#0369A1">와라기미즈</b>, 덜 취해.</span></div><div id="water-cap1" class="captext"><span>야, 나 소주 마실 때<br>원래 그렇게 마셨는데?<br>그게 이름이 있었어?</span></div><div id="water-cap2" class="captext"><span>축하해, 너 원래<br>사케 고수였네!</span></div></div><div class="capbox"><div id="end-cap0" class="captext"><span>사케 가격 궁금하면?<br><b style="color:#C2410C">술째리고</b> 앱에서 확인해 봐!</span></div></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#fr-chrome", { opacity: 0 }, { opacity: 1, duration: 0.2 }, 1.10);
+    tl.set("#fr-jjeri", { y: 0 }, 0);
+        tl.set("#fr-tailJ", { opacity: 1 }, 0); tl.set("#fr-tailR", { opacity: 0 }, 0); tl.set("#jr-m", { scaleY: 0.3, transformOrigin: "50% 0%" }, 0);
+    tl.set("#fr-tailJ", { opacity: 0 }, 1.45); tl.set("#fr-tailR", { opacity: 1 }, 1.45);
+    tl.to("#jr", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 1.45);
+    tl.to("#jr-m", { scaleY: 1, duration: 0.12, yoyo: true, repeat: 23, ease: "sine.inOut" }, 1.45);
+    tl.set("#fr-tailJ", { opacity: 1 }, 4.67); tl.set("#fr-tailR", { opacity: 0 }, 4.67);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 4.67);
+    tl.set("#fr-tailJ", { opacity: 0 }, 7.45); tl.set("#fr-tailR", { opacity: 1 }, 7.45);
+    tl.to("#jr", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 7.45);
+    tl.to("#jr-m", { scaleY: 1, duration: 0.12, yoyo: true, repeat: 17, ease: "sine.inOut" }, 7.45);
+    tl.set("#fr-tailJ", { opacity: 1 }, 10.07); tl.set("#fr-tailR", { opacity: 0 }, 10.07);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 10.07);
+    tl.set("#fr-tailJ", { opacity: 1 }, 14.39); tl.set("#fr-tailR", { opacity: 0 }, 14.39);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 14.39);
+    tl.set("#fr-tailJ", { opacity: 0 }, 19.63); tl.set("#fr-tailR", { opacity: 1 }, 19.63);
+    tl.to("#jr", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 19.63);
+    tl.to("#jr-m", { scaleY: 1, duration: 0.12, yoyo: true, repeat: 11, ease: "sine.inOut" }, 19.63);
+    tl.set("#fr-tailJ", { opacity: 1 }, 22.23); tl.set("#fr-tailR", { opacity: 0 }, 22.23);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 22.23);
+    tl.set("#fr-tailJ", { opacity: 1 }, 26.05); tl.set("#fr-tailR", { opacity: 0 }, 26.05);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 26.05);
+    tl.set("#fr-tailJ", { opacity: 0 }, 29.87); tl.set("#fr-tailR", { opacity: 1 }, 29.87);
+    tl.to("#jr", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 29.87);
+    tl.to("#jr-m", { scaleY: 1, duration: 0.12, yoyo: true, repeat: 19, ease: "sine.inOut" }, 29.87);
+    tl.set("#fr-tailJ", { opacity: 1 }, 32.52); tl.set("#fr-tailR", { opacity: 0 }, 32.52);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 32.52);
+    tl.set("#fr-tailJ", { opacity: 1 }, 36.92); tl.set("#fr-tailR", { opacity: 0 }, 36.92);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 36.92);
+    tl.set("#fr-tailJ", { opacity: 1 }, 40.12); tl.set("#fr-tailR", { opacity: 0 }, 40.12);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 40.12);
+    tl.set("#fr-tailJ", { opacity: 1 }, 43.2); tl.set("#fr-tailR", { opacity: 0 }, 43.2);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 43.2);
+    tl.set("#fr-tailJ", { opacity: 0 }, 47.26); tl.set("#fr-tailR", { opacity: 1 }, 47.26);
+    tl.to("#jr", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 47.26);
+    tl.to("#jr-m", { scaleY: 1, duration: 0.12, yoyo: true, repeat: 27, ease: "sine.inOut" }, 47.26);
+    tl.set("#fr-tailJ", { opacity: 1 }, 51.06); tl.set("#fr-tailR", { opacity: 0 }, 51.06);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 51.06);
+    tl.set("#fr-tailJ", { opacity: 1 }, 53.95); tl.set("#fr-tailR", { opacity: 0 }, 53.95);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 53.95);
+    tl.to("#jr", { x: 10, duration: 0.05, yoyo: true, repeat: 5 }, 4.87);
+    tl.fromTo("#jr-crown", { opacity: 0, y: -60 }, { opacity: 1, y: 0, duration: 0.45, ease: "bounce.out" }, 51.36);
+    tl.to("#jr-crown", { opacity: 0, duration: 0.2 }, 57.85);
+        tl.fromTo("#fr-ch0", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.22, ease: "power4.out" }, 1.25);
+    tl.to("#fr-ch0", { opacity: 0, filter: "blur(6px)", duration: 0.14, ease: "power2.in" }, 7.16);
+    tl.fromTo("#fr-ch1", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.22, ease: "power4.out" }, 7.35);
+    tl.to("#fr-ch1", { opacity: 0, filter: "blur(6px)", duration: 0.14, ease: "power2.in" }, 19.34);
+    tl.fromTo("#fr-ch2", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.22, ease: "power4.out" }, 19.53);
+    tl.to("#fr-ch2", { opacity: 0, filter: "blur(6px)", duration: 0.14, ease: "power2.in" }, 29.58);
+    tl.fromTo("#fr-ch3", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.22, ease: "power4.out" }, 29.77);
+    tl.to("#fr-ch3", { opacity: 0, filter: "blur(6px)", duration: 0.14, ease: "power2.in" }, 42.91);
+    tl.fromTo("#fr-ch4", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.22, ease: "power4.out" }, 43.10);
+    tl.to("#fr-ch4", { opacity: 0, filter: "blur(6px)", duration: 0.14, ease: "power2.in" }, 53.66);
+    tl.fromTo("#fr-ch5", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.22, ease: "power4.out" }, 53.85);
+    tl.fromTo("#hook-cap0", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 1.45);
+    tl.to("#hook-cap0", { opacity: 0, duration: 0.06 }, 4.612);
+    tl.fromTo("#hook-cap1", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 4.672);
+    tl.to("#hook-cap1", { opacity: 0, duration: 0.06 }, 7.39);
+    tl.fromTo("#meter-cap0", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 7.45);
+    tl.to("#meter-cap0", { opacity: 0, duration: 0.06 }, 10.015);
+    tl.fromTo("#meter-cap1", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 10.075);
+    tl.to("#meter-cap1", { opacity: 0, duration: 0.06 }, 14.331);
+    tl.fromTo("#meter-cap2", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 14.391);
+    tl.to("#meter-cap2", { opacity: 0, duration: 0.06 }, 19.57);
+    tl.fromTo("#label-cap0", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 19.63);
+    tl.to("#label-cap0", { opacity: 0, duration: 0.06 }, 22.17);
+    tl.fromTo("#label-cap1", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 22.23);
+    tl.to("#label-cap1", { opacity: 0, duration: 0.06 }, 25.987);
+    tl.fromTo("#label-cap2", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 26.047);
+    tl.to("#label-cap2", { opacity: 0, duration: 0.06 }, 29.81);
+    tl.fromTo("#mix-cap0", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 29.87);
+    tl.to("#mix-cap0", { opacity: 0, duration: 0.06 }, 32.459);
+    tl.fromTo("#mix-cap1", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 32.519);
+    tl.to("#mix-cap1", { opacity: 0, duration: 0.06 }, 36.859);
+    tl.fromTo("#mix-cap2", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 36.919);
+    tl.to("#mix-cap2", { opacity: 0, duration: 0.06 }, 40.059);
+    tl.fromTo("#mix-cap3", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 40.119);
+    tl.to("#mix-cap3", { opacity: 0, duration: 0.06 }, 43.14);
+    tl.fromTo("#water-cap0", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 43.2);
+    tl.to("#water-cap0", { opacity: 0, duration: 0.06 }, 47.203);
+    tl.fromTo("#water-cap1", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 47.263);
+    tl.to("#water-cap1", { opacity: 0, duration: 0.06 }, 51.003);
+    tl.fromTo("#water-cap2", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 51.063);
+    tl.to("#water-cap2", { opacity: 0, duration: 0.06 }, 53.89);
+    tl.fromTo("#end-cap0", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 53.95);
+    tl.to("#end-cap0", { opacity: 0, duration: 0.06 }, 58.54);
+    tl.set({}, {}, 58.75);
+    window.__timelines["front"] = tl;
+  </script>
+</template>

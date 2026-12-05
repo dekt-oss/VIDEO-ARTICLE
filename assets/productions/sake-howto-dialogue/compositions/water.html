@@ -1,0 +1,78 @@
+<template>
+  <style>
+    @font-face { font-family: 'Wanted Sans'; src: url('assets/fonts/WantedSans-ExtraBold.otf'); font-weight: 800; }
+    @font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-Bold.woff2'); font-weight: 700; }
+    @font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-SemiBold.woff2'); font-weight: 600; }
+    @font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-ExtraBold.woff2'); font-weight: 800; }
+    #root { position: absolute; inset: 0; overflow: hidden; font-family: 'Pretendard'; color: #1F2A44; }
+    .world { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; overflow: visible; }
+    .wwrap { position: absolute; inset: 0; transform: translateY(110px); }
+    .capbox { position: absolute; left: 234px; width: 606px; top: 1052px; height: 176px; }
+    .captext { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 800; font-size: 38px; line-height: 1.4; letter-spacing: -0.03em; color: #1F2A44; opacity: 0; }
+    .captext b { font-weight: 800; }
+    .boombox { position: absolute; width: 600px; height: 120px; display: flex; align-items: center; justify-content: center; }
+    .boom { display: inline-block; font-family: 'Wanted Sans'; font-weight: 800; letter-spacing: -0.03em; -webkit-text-stroke: 6px #0E1525; paint-order: stroke fill; opacity: 0; white-space: nowrap; }
+    .chip { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: 34px; padding: 6px 18px; border-radius: 14px; border: 3px solid #0E1525; background: #FFF8EE; color: #1F2A44; white-space: nowrap; opacity: 0; }
+
+  </style>
+  <div id="root" data-composition-id="water" data-width="1080" data-height="1920">
+    <div id="wa-world-wrap" class="wwrap"><svg class="world" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg"><defs>
+  <filter id="wa-b4" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4"/></filter>
+  <filter id="wa-b10" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="10"/></filter>
+  <filter id="wa-b22" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="22"/></filter>
+  <filter id="wa-glow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <filter id="wa-shadow" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="6" dy="10" stdDeviation="8" flood-color="#000" flood-opacity="0.55"/></filter>
+  <linearGradient id="wa-a12" x1="0" x2="1"><stop offset="0" stop-color="#8F5A12"/><stop offset="0.3" stop-color="#E9B04A"/><stop offset="0.42" stop-color="#FFE3A0"/><stop offset="0.7" stop-color="#D08C25"/><stop offset="1" stop-color="#7A4A0C"/></linearGradient>
+  <linearGradient id="wa-a18" x1="0" x2="1"><stop offset="0" stop-color="#4A1A05"/><stop offset="0.3" stop-color="#A9461A"/><stop offset="0.42" stop-color="#E7894A"/><stop offset="0.7" stop-color="#8E3610"/><stop offset="1" stop-color="#3A1404"/></linearGradient>
+  <linearGradient id="wa-lshade" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.38"/></linearGradient>
+  <linearGradient id="wa-glass" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.34"/><stop offset="0.13" stop-color="#fff" stop-opacity="0.07"/><stop offset="0.5" stop-color="#fff" stop-opacity="0.02"/><stop offset="0.86" stop-color="#fff" stop-opacity="0.06"/><stop offset="1" stop-color="#fff" stop-opacity="0.3"/></linearGradient>
+  <linearGradient id="wa-bglass" x1="0" x2="1"><stop offset="0" stop-color="#DDE7E2" stop-opacity="0.5"/><stop offset="0.12" stop-color="#fff" stop-opacity="0.1"/><stop offset="0.5" stop-color="#fff" stop-opacity="0.03"/><stop offset="0.88" stop-color="#fff" stop-opacity="0.08"/><stop offset="1" stop-color="#C9D6D0" stop-opacity="0.45"/></linearGradient>
+  <linearGradient id="wa-bar" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#6B3D1C"/><stop offset="0.08" stop-color="#4A2812"/><stop offset="1" stop-color="#1E0F06"/></linearGradient>
+  <linearGradient id="wa-wood" x1="0" x2="1"><stop offset="0" stop-color="#3A1E0C"/><stop offset="0.25" stop-color="#8A5328"/><stop offset="0.42" stop-color="#A86A36"/><stop offset="0.7" stop-color="#6E3F1C"/><stop offset="1" stop-color="#2A1408"/></linearGradient>
+  <linearGradient id="wa-cork" x1="0" x2="1"><stop offset="0" stop-color="#3B2412"/><stop offset="0.35" stop-color="#9A6A3E"/><stop offset="1" stop-color="#2E1A0C"/></linearGradient>
+  <linearGradient id="wa-label" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#F7EBCD"/><stop offset="1" stop-color="#E3CD9A"/></linearGradient>
+  <linearGradient id="wa-metal" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#6E6A64"/><stop offset="0.35" stop-color="#2E2B28"/><stop offset="1" stop-color="#151311"/></linearGradient>
+  <linearGradient id="wa-gold" x1="0" x2="1"><stop offset="0" stop-color="#8C6A22"/><stop offset="0.45" stop-color="#F3D27A"/><stop offset="1" stop-color="#9A7426"/></linearGradient>
+  <radialGradient id="wa-caustic"><stop offset="0" stop-color="#FFC266" stop-opacity="0.85"/><stop offset="1" stop-color="#FFC266" stop-opacity="0"/></radialGradient>
+  <radialGradient id="wa-caustic18"><stop offset="0" stop-color="#F0803A" stop-opacity="0.8"/><stop offset="1" stop-color="#F0803A" stop-opacity="0"/></radialGradient>
+  <radialGradient id="wa-shad"><stop offset="0" stop-color="#000" stop-opacity="0.6"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+  <radialGradient id="wa-head" cx="0.4" cy="0.38"><stop offset="0" stop-color="#B07440"/><stop offset="0.7" stop-color="#7A4721"/><stop offset="1" stop-color="#4A2810"/></radialGradient>
+  <radialGradient id="wa-honey"><stop offset="0" stop-color="#FFB547" stop-opacity="0.55"/><stop offset="1" stop-color="#FFB547" stop-opacity="0"/></radialGradient>
+  <linearGradient id="wa-sea" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#3E7DA6"/><stop offset="1" stop-color="#173A57"/></linearGradient>
+  <linearGradient id="wa-sky" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#2B3E5E"/><stop offset="1" stop-color="#8098B4"/></linearGradient>
+</defs><defs>
+  <linearGradient id="wa-cer" x1="0" x2="1"><stop offset="0" stop-color="#E9E2D3"/><stop offset="0.45" stop-color="#FFFDF7"/><stop offset="1" stop-color="#C9BFAE"/></linearGradient>
+  <linearGradient id="wa-ind" x1="0" x2="1"><stop offset="0" stop-color="#1E3A8A"/><stop offset="0.5" stop-color="#3B5BB5"/><stop offset="1" stop-color="#172C6B"/></linearGradient>
+  <linearGradient id="wa-gls" x1="0" x2="1"><stop offset="0" stop-color="#DDEFFF" stop-opacity="0.55"/><stop offset="0.3" stop-color="#FFFFFF" stop-opacity="0.25"/><stop offset="1" stop-color="#BFD8F2" stop-opacity="0.5"/></linearGradient>
+  <linearGradient id="wa-btl" x1="0" x2="1"><stop offset="0" stop-color="#0F3D2E"/><stop offset="0.4" stop-color="#2F7A5C"/><stop offset="1" stop-color="#0B2E22"/></linearGradient>
+  <linearGradient id="wa-sake" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF6D8"/><stop offset="1" stop-color="#F1E2B0"/></linearGradient>
+  <linearGradient id="wa-merc" x1="0" x2="1"><stop offset="0" stop-color="#B91C1C"/><stop offset="0.5" stop-color="#F87171"/><stop offset="1" stop-color="#991B1B"/></linearGradient>
+  <linearGradient id="wa-soju" x1="0" x2="1"><stop offset="0" stop-color="#7FD3A0" stop-opacity="0.75"/><stop offset="0.5" stop-color="#C9F2D6" stop-opacity="0.5"/><stop offset="1" stop-color="#5FB884" stop-opacity="0.8"/></linearGradient>
+  <filter id="wa-soft"><feGaussianBlur stdDeviation="6"/></filter>
+</defs>
+  <linearGradient id="wa-wall" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#0D0704"/><stop offset="0.6" stop-color="#2A160B"/><stop offset="1" stop-color="#0D0704"/></linearGradient><rect x="-400" y="-600" width="1880" height="2600" fill="url(#wa-wall)"/><g><circle cx="228" cy="654" r="44" fill="#F59E5B" opacity="0.19" filter="url(#wa-b10)"/><circle cx="281" cy="845" r="48" fill="#FFE2A8" opacity="0.19" filter="url(#wa-b10)"/><circle cx="301" cy="843" r="18" fill="#FFC266" opacity="0.17" filter="url(#wa-b10)"/><circle cx="659" cy="659" r="22" fill="#FFE2A8" opacity="0.24" filter="url(#wa-b10)"/><circle cx="297" cy="559" r="20" fill="#C9D8FF" opacity="0.28" filter="url(#wa-b10)"/><circle cx="816" cy="834" r="44" fill="#C9D8FF" opacity="0.11" filter="url(#wa-b10)"/><circle cx="396" cy="716" r="49" fill="#FFC266" opacity="0.22" filter="url(#wa-b10)"/><circle cx="1020" cy="628" r="19" fill="#FFE2A8" opacity="0.23" filter="url(#wa-b10)"/><circle cx="150" cy="503" r="19" fill="#C9D8FF" opacity="0.13" filter="url(#wa-b10)"/><circle cx="805" cy="615" r="43" fill="#C9D8FF" opacity="0.13" filter="url(#wa-b10)"/><circle cx="741" cy="459" r="48" fill="#FFE2A8" opacity="0.11" filter="url(#wa-b10)"/><circle cx="262" cy="546" r="55" fill="#FFC266" opacity="0.12" filter="url(#wa-b10)"/><circle cx="547" cy="726" r="42" fill="#FFE2A8" opacity="0.16" filter="url(#wa-b10)"/><circle cx="209" cy="714" r="44" fill="#F59E5B" opacity="0.17" filter="url(#wa-b10)"/><circle cx="522" cy="696" r="42" fill="#F59E5B" opacity="0.28" filter="url(#wa-b10)"/><circle cx="455" cy="576" r="19" fill="#FFC266" opacity="0.13" filter="url(#wa-b10)"/></g><rect x="-400" y="950" width="1880" height="950" fill="url(#wa-bar)"/><path d="M-400 984 C300 978 760 992 1480 982" stroke="#2A1508" stroke-opacity="0.45" stroke-width="3" fill="none"/><path d="M-400 1020 C300 1014 760 1028 1480 1018" stroke="#2A1508" stroke-opacity="0.45" stroke-width="3" fill="none"/><path d="M-400 1062 C300 1056 760 1070 1480 1060" stroke="#2A1508" stroke-opacity="0.45" stroke-width="3" fill="none"/><path d="M-400 1100 C300 1094 760 1108 1480 1098" stroke="#2A1508" stroke-opacity="0.45" stroke-width="3" fill="none"/><rect x="-400" y="950" width="1880" height="5" fill="#A36A3A" opacity="0.85"/>
+  <g id="wa-oc"><g transform="translate(330 950) scale(1.5)"><ellipse cx="0" cy="3" rx="48" ry="9" fill="#000" opacity="0.3"/><path d="M-58 -62 C-54 -20 -30 0 0 0 C30 0 54 -20 58 -62 Z" fill="url(#wa-cer)" stroke="#0E1525" stroke-width="5" stroke-linejoin="round"/><ellipse cx="0" cy="-62" rx="58" ry="12" fill="#F7F1E4" stroke="#0E1525" stroke-width="5"/><ellipse cx="0" cy="-58" rx="50" ry="10" fill="url(#wa-sake)" opacity="0.95"/><circle cx="0" cy="-58" r="14" fill="none" stroke="#2B4C9B" stroke-width="5" opacity="0.8"/></g></g>
+  <g id="wa-wgw"><g id="wa-wg"><g transform="translate(600 950) scale(1.0)"><ellipse cx="0" cy="4" rx="64" ry="10" fill="#000" opacity="0.3"/><path id="wa-wg-w" d="M-56 -150 L-52 -8 C-52 -3 -48 0 -44 0 L44 0 C48 0 52 -3 52 -8 L56 -150 Z" fill="#9AD3F5" opacity="0.75"/><path d="M-62 -230 L-52 -8 C-52 -3 -48 0 -44 0 L44 0 C48 0 52 -3 52 -8 L62 -230" fill="url(#wa-gls)" stroke="#0E1525" stroke-width="5" stroke-linejoin="round"/><ellipse cx="0" cy="-230" rx="62" ry="11" fill="none" stroke="#0E1525" stroke-width="5"/><path d="M-44 -200 L-40 -30" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity="0.55"/></g></g></g>
+  <g id="wa-sjw"><g id="wa-sj"><g transform="translate(860 950) scale(1.2)"><ellipse cx="0" cy="3" rx="44" ry="8" fill="#000" opacity="0.3"/><path d="M-46 -120 L-38 -6 C-38 -2 -34 0 -30 0 L30 0 C34 0 38 -2 38 -6 L46 -120 Z" fill="url(#wa-soju)" stroke="#0E1525" stroke-width="5" stroke-linejoin="round"/><path d="M-40 -70 L40 -70 L38 -6 C38 -2 34 0 30 0 L-30 0 C-34 0 -38 -2 -38 -6 Z" fill="#EFFFF4" opacity="0.6"/><ellipse cx="0" cy="-120" rx="46" ry="9" fill="none" stroke="#0E1525" stroke-width="5"/></g></g></g>
+</svg><div style="position:absolute; left:240px; top:470px; width:600px; display:flex; justify-content:center;"><span id="wa-name" class="chip" style="border-color:#0369A1; font-size:38px;">와라기미즈 = 곁들이는 물</span></div><div style="position:absolute; left:240px; top:545px; width:600px; display:flex; justify-content:center;"><span id="wa-alt" class="chip" style="font-size:32px;">사케 한 모금 ↔ 물 한 모금</span></div><div class="boombox" style="left:560px; top:500px;"><span id="wa-what" class="boom" style="font-size:120px; color:#FCA5A5;">?!</span></div><div class="boombox" style="left:240px; top:460px;"><span id="wa-pro" class="boom" style="font-size:92px; color:#FDE68A;">사케 고수!</span></div></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#wa-world-wrap", { filter: "blur(10px)" }, { filter: "blur(0px)", duration: 0.25, ease: "power3.out" }, 0);
+    tl.set(["#wa-sjw"], { opacity: 0 }, 0);
+    tl.fromTo("#wa-oc", { y: 300, opacity: 0 }, { y: 0, opacity: 1, duration: 0.4, ease: "back.out(1.4)" }, 0.05);
+    tl.fromTo("#wa-wgw", { x: 600 }, { x: 0, duration: 0.6, ease: "power3.out" }, 0.65);
+    tl.fromTo("#wa-name", { scale: 0.5, opacity: 0, rotation: -6 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.38, ease: "back.out(1.7)", transformOrigin: "50% 50%" }, 1.68);
+    tl.fromTo("#wa-alt", { scale: 0.5, opacity: 0, rotation: -6 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.38, ease: "back.out(1.7)", transformOrigin: "50% 50%" }, 1.99);
+    tl.to("#wa-oc", { y: -14, duration: 0.2, yoyo: true, repeat: 1 }, 2.9);
+    tl.to("#wa-wgw", { y: -14, duration: 0.2, yoyo: true, repeat: 1 }, 3.28);
+    tl.to(["#wa-name", "#wa-alt"], { opacity: 0, duration: 0.2 }, 4.11);
+    tl.fromTo("#wa-sjw", { opacity: 0, y: -300 }, { opacity: 1, y: 0, duration: 0.35, ease: "power3.in" }, 4.313);
+    tl.to("#wa-sjw", { y: -10, duration: 0.08, yoyo: true, repeat: 1 }, 4.663);
+    tl.fromTo("#wa-what", { scale: 0.5, opacity: 0, rotation: 0 }, { scale: 1, opacity: 1, rotation: 6, duration: 0.38, ease: "back.out(1.7)", transformOrigin: "50% 50%" }, 4.81);
+    tl.to(["#wa-what"], { opacity: 0, duration: 0.2 }, 7.91);
+    tl.fromTo("#wa-pro", { scale: 0.5, opacity: 0, rotation: -10 }, { scale: 1, opacity: 1, rotation: -4, duration: 0.38, ease: "back.out(1.7)", transformOrigin: "50% 50%" }, 8.21);
+    tl.to("#wa-pro", { scale: 1.08, duration: 0.2, yoyo: true, repeat: 3, transformOrigin: "50% 50%" }, 8.613);
+    window.__timelines["water"] = tl;
+  </script>
+</template>
