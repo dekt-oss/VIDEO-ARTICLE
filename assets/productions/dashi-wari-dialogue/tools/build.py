@@ -178,7 +178,7 @@ PHOTO_CSS = f"""
 
 
 def photo(i, src, cx, top, w, h, credit='', fit='cover', rot=0):
-    cr = f'<div class="cr">{credit}</div>' if credit else ''
+    cr = f'<div class="cr" data-layout-ignore>{credit}</div>' if credit else ''   # 라이선스 표기: 읽을 글이 아니라 표기 의무
     return (f'<div id="{i}" class="ph" style="left:{cx - w // 2}px; top:{top}px; width:{w}px; height:{h}px; transform: rotate({rot}deg);">'
             f'<img id="{i}-img" src="assets/img/photos/{src}" style="object-fit:{fit};" alt="">{cr}</div>')
 
@@ -263,9 +263,9 @@ GAUGE = f'''<svg id="ya-g" viewBox="0 0 220 300" style="position:absolute; left:
   <path id="ya-liq" d="M38 60 L182 60 L170 272 L50 272 Z" fill="#FFF1C2" stroke="none"/>
   <line x1="24" y1="130" x2="196" y2="130" stroke="{TOMATO}" stroke-width="6" stroke-dasharray="14 8"/>
 </svg>'''
-html = (photo('ya-p0', 'yatai.jpg', 540, 400, 920, 518, 'Photo: Nesnad · CC BY-SA 3.0')
-        + chip_at('ya-c0', '옛날 오뎅 포장마차', 540, 850, f'border-color:{WARM}; color:{WARM}; font-size:40px;')
-        + photo('ya-p1', 'oden.jpg', 470, 390, 700, 525, 'Photo: Midori · CC BY-SA 3.0', rot=-2)
+html = (photo('ya-p0', 'yatai.jpg', 540, 395, 870, 490, 'Photo: Nesnad · CC BY-SA 3.0')
+        + chip_at('ya-c0', '옛날 오뎅 포장마차', 540, 830, f'border-color:{WARM}; color:{WARM}; font-size:40px;')
+        + photo('ya-p1', 'oden.jpg', 470, 390, 660, 495, 'Photo: Midori · CC BY-SA 3.0', rot=-2)
         + GAUGE
         + chip_at('ya-c1', '1/3 마시면', 870, 470, f'border-color:{TOMATO}; color:{TOMATO}; font-size:34px;')
         + chip_at('ya-c2', '+ 오뎅 국물', 870, 880, 'border-color:#B45309; color:#B45309; font-size:36px;')
@@ -292,14 +292,14 @@ BH = [(150, 480, 0.8), (930, 440, 1.0), (180, 760, 1.0), (300, 400, 0.6), (420, 
 boom_world = f'''<svg class="world" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg">{defs(p)}
   {''.join(heart(f'bo-h{k}', x, y, s) for k, (x, y, s) in enumerate(BH))}
 </svg>'''
-html = (photo('bo-can', 'can.jpg', 540, 380, 352, 522)
-        + chip_at('bo-c0', '12/2 세븐일레븐 한정', 540, 850, 'border-color:#15803D; color:#15803D; font-size:38px;')
+html = (photo('bo-can', 'can.jpg', 540, 380, 334, 495)
+        + chip_at('bo-c0', '12/2 세븐일레븐 한정', 540, 830, 'border-color:#15803D; color:#15803D; font-size:38px;')
         + chip_at('bo-v', '발매 글 340만 뷰', 770, 440, 'font-size:38px; background:#FEF3C7;')
         + chip_at('bo-so', '이틀 만에 품절 매장도', 770, 540, 'font-size:36px; border-color:#DC2626; color:#DC2626;')
-        + chip_at('bo-no', '※ 닛신 공식 레시피 아님', 770, 640, 'font-size:26px;')
-        + photo('bo-x1', 'ozeki1.jpg', 450, 385, 512, 526, '@ozeki_jp (X) · LASISA 캡처', fit='cover', rot=-2)
-        + photo('bo-x2', 'ozeki2.jpg', 760, 405, 360, 502, fit='cover', rot=3)
-        + chip_at('bo-q', '“이 조합, 위험합니다”', 600, 860, 'font-size:40px; border-color:#1D4ED8; color:#1D4ED8;'))
+        + chip_at('bo-no', '※ 닛신 공식 레시피 아님', 770, 640, 'font-size:30px;')
+        + photo('bo-x1', 'ozeki1.jpg', 450, 385, 486, 500, '@ozeki_jp (X) · LASISA 캡처', fit='cover', rot=-2)
+        + photo('bo-x2', 'ozeki2.jpg', 760, 400, 344, 480, fit='cover', rot=3)
+        + chip_at('bo-q', '“이 조합, 위험합니다”', 600, 830, 'font-size:40px; border-color:#1D4ED8; color:#1D4ED8;'))
 d7, d8 = dur('boom', 1), dur('boom', 2)
 js = [BLUR_IN.format('bo'),
       card_in('#bo-can', 0.1), pop('#bo-c0', b[0] + 1.2),
@@ -307,7 +307,7 @@ js = [BLUR_IN.format('bo'),
       out_(['#bo-c0'], b[1] - 0.1, 0.1),
       f'tl.to("#bo-can", {{ x: -250, scale: 0.84, rotation: -5, duration: 0.35, ease: "power2.inOut" }}, {b[1]});',
       *[f'tl.fromTo("#bo-h{k}", {{ opacity: 0, scale: 0.3 }}, {{ opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2)", svgOrigin: "{x} {y}" }}, {round(b[1] + 0.3 + k * 0.12, 2)});' for k, (x, y, s) in enumerate(BH)],
-      pop('#bo-v', b[1] + d7 * 0.3), pop('#bo-so', b[1] + d7 * 0.6), pop('#bo-no', b[1] + d7 * 0.8),
+      pop('#bo-v', b[1] + d7 * 0.3), pop('#bo-so', b[1] + d7 * 0.6), pop('#bo-no', b[1] + 0.9),
       out_(['#bo-can', '#bo-v', '#bo-so', '#bo-no'] + [f'#bo-h{k}' for k in range(len(BH))], b[2] - 0.12, 0.12),
       # 8 사케 회사 공식 계정: 오제키 캡처 두 장
       card_in('#bo-x1', b[2], 'x: -300', -2), kenburns('#bo-x1', b[2], d8, 1.05),
@@ -327,8 +327,8 @@ set_world = f'''<svg class="world" viewBox="0 0 1080 1920" xmlns="http://www.w3.
   {ratio}
   {''.join(heart(f'se-h{k}', x, y, s) for k, (x, y, s) in enumerate(SH))}
 </svg>'''
-html = (photo('se-p', 'chiikawa.jpg', 540, 395, 700, 525, '©nagano · 다마노히카리', rot=2)
-        + chip_at('se-c0', '치이카와 × 다마노히카리', 540, 860, 'font-size:38px; border-color:#DB2777; color:#DB2777;')
+html = (photo('se-p', 'chiikawa.jpg', 540, 390, 660, 495, '©nagano · 다마노히카리', rot=2)
+        + chip_at('se-c0', '치이카와 × 다마노히카리', 540, 830, 'font-size:38px; border-color:#DB2777; color:#DB2777;')
         + boom('se-r', '4 : 1', 540, 470, 110, YEL)
         + boom('se-pct', '도수 약 3%', 540, 850, 96, '#FDBA74'))
 d11 = dur('set', 2)

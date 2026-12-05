@@ -1,0 +1,77 @@
+<template>
+  <style>
+    @font-face { font-family: 'Wanted Sans'; src: url('assets/fonts/WantedSans-ExtraBold.otf'); font-weight: 800; }
+    @font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-Bold.woff2'); font-weight: 700; }
+    @font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-SemiBold.woff2'); font-weight: 600; }
+    @font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-ExtraBold.woff2'); font-weight: 800; }
+    @font-face { font-family: 'Yuji Syuku'; src: url('assets/fonts/YujiSyuku-sake.woff2'); font-weight: 400; }
+    #root { position: absolute; inset: 0; overflow: hidden; font-family: 'Pretendard'; color: #1F2A44; }
+    .world { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; overflow: visible; }
+    .wwrap { position: absolute; inset: 0; transform: translateY(110px); }
+    .capbox { position: absolute; left: 234px; width: 606px; top: 1052px; height: 176px; }
+    .captext { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 800; font-size: 38px; line-height: 1.4; letter-spacing: -0.03em; color: #1F2A44; opacity: 0; }
+    .captext b { font-weight: 800; }
+    .boombox { position: absolute; width: 600px; height: 120px; display: flex; align-items: center; justify-content: center; }
+    .boom { display: inline-block; font-family: 'Wanted Sans'; font-weight: 800; letter-spacing: -0.03em; -webkit-text-stroke: 6px #0E1525; paint-order: stroke fill; opacity: 0; white-space: nowrap; }
+    .chip { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: 34px; padding: 6px 18px; border-radius: 14px; border: 3px solid #0E1525; background: #FFF8EE; color: #1F2A44; white-space: nowrap; opacity: 0; }
+
+  </style>
+  <div id="root" data-composition-id="thumb" data-width="1080" data-height="1920">
+    <style>
+    .th-t { position: absolute; left: 0; right: 0; text-align: center; font-family: 'Wanted Sans'; font-weight: 800; letter-spacing: -0.04em;
+             -webkit-text-stroke: 12px #120A05; paint-order: stroke fill; }
+    .th-row { position: absolute; left: 40px; right: 40px; top: 1330px; display: flex; justify-content: center; gap: 16px; }
+    .th-c { font-family: 'Wanted Sans'; font-weight: 800; font-size: 46px; padding: 8px 22px; border-radius: 18px; border: 5px solid #120A05; white-space: nowrap; }
+
+    .ph { position: absolute; border: 7px solid #FFF8EE; border-radius: 20px; overflow: hidden; box-shadow: 0 14px 0 rgba(0,0,0,0.35), 0 0 0 4px #0E1525; opacity: 0; background: #fff; }
+    .ph img { width: 100%; height: 100%; display: block; }
+    .ph .cr { position: absolute; right: 10px; bottom: 8px; font-size: 19px; font-weight: 700; color: #fff; background: rgba(0,0,0,0.55); padding: 2px 10px; border-radius: 8px; }
+</style><div style="position:absolute; inset:0;"><svg class="world" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg"><defs>
+  <filter id="th-b4" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4"/></filter>
+  <filter id="th-b10" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="10"/></filter>
+  <filter id="th-b22" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="22"/></filter>
+  <filter id="th-glow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <filter id="th-shadow" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="6" dy="10" stdDeviation="8" flood-color="#000" flood-opacity="0.55"/></filter>
+  <linearGradient id="th-a12" x1="0" x2="1"><stop offset="0" stop-color="#8F5A12"/><stop offset="0.3" stop-color="#E9B04A"/><stop offset="0.42" stop-color="#FFE3A0"/><stop offset="0.7" stop-color="#D08C25"/><stop offset="1" stop-color="#7A4A0C"/></linearGradient>
+  <linearGradient id="th-a18" x1="0" x2="1"><stop offset="0" stop-color="#4A1A05"/><stop offset="0.3" stop-color="#A9461A"/><stop offset="0.42" stop-color="#E7894A"/><stop offset="0.7" stop-color="#8E3610"/><stop offset="1" stop-color="#3A1404"/></linearGradient>
+  <linearGradient id="th-lshade" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.38"/></linearGradient>
+  <linearGradient id="th-glass" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.34"/><stop offset="0.13" stop-color="#fff" stop-opacity="0.07"/><stop offset="0.5" stop-color="#fff" stop-opacity="0.02"/><stop offset="0.86" stop-color="#fff" stop-opacity="0.06"/><stop offset="1" stop-color="#fff" stop-opacity="0.3"/></linearGradient>
+  <linearGradient id="th-bglass" x1="0" x2="1"><stop offset="0" stop-color="#DDE7E2" stop-opacity="0.5"/><stop offset="0.12" stop-color="#fff" stop-opacity="0.1"/><stop offset="0.5" stop-color="#fff" stop-opacity="0.03"/><stop offset="0.88" stop-color="#fff" stop-opacity="0.08"/><stop offset="1" stop-color="#C9D6D0" stop-opacity="0.45"/></linearGradient>
+  <linearGradient id="th-bar" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#6B3D1C"/><stop offset="0.08" stop-color="#4A2812"/><stop offset="1" stop-color="#1E0F06"/></linearGradient>
+  <linearGradient id="th-wood" x1="0" x2="1"><stop offset="0" stop-color="#3A1E0C"/><stop offset="0.25" stop-color="#8A5328"/><stop offset="0.42" stop-color="#A86A36"/><stop offset="0.7" stop-color="#6E3F1C"/><stop offset="1" stop-color="#2A1408"/></linearGradient>
+  <linearGradient id="th-cork" x1="0" x2="1"><stop offset="0" stop-color="#3B2412"/><stop offset="0.35" stop-color="#9A6A3E"/><stop offset="1" stop-color="#2E1A0C"/></linearGradient>
+  <linearGradient id="th-label" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#F7EBCD"/><stop offset="1" stop-color="#E3CD9A"/></linearGradient>
+  <linearGradient id="th-metal" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#6E6A64"/><stop offset="0.35" stop-color="#2E2B28"/><stop offset="1" stop-color="#151311"/></linearGradient>
+  <linearGradient id="th-gold" x1="0" x2="1"><stop offset="0" stop-color="#8C6A22"/><stop offset="0.45" stop-color="#F3D27A"/><stop offset="1" stop-color="#9A7426"/></linearGradient>
+  <radialGradient id="th-caustic"><stop offset="0" stop-color="#FFC266" stop-opacity="0.85"/><stop offset="1" stop-color="#FFC266" stop-opacity="0"/></radialGradient>
+  <radialGradient id="th-caustic18"><stop offset="0" stop-color="#F0803A" stop-opacity="0.8"/><stop offset="1" stop-color="#F0803A" stop-opacity="0"/></radialGradient>
+  <radialGradient id="th-shad"><stop offset="0" stop-color="#000" stop-opacity="0.6"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+  <radialGradient id="th-head" cx="0.4" cy="0.38"><stop offset="0" stop-color="#B07440"/><stop offset="0.7" stop-color="#7A4721"/><stop offset="1" stop-color="#4A2810"/></radialGradient>
+  <radialGradient id="th-honey"><stop offset="0" stop-color="#FFB547" stop-opacity="0.55"/><stop offset="1" stop-color="#FFB547" stop-opacity="0"/></radialGradient>
+  <linearGradient id="th-sea" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#3E7DA6"/><stop offset="1" stop-color="#173A57"/></linearGradient>
+  <linearGradient id="th-sky" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#2B3E5E"/><stop offset="1" stop-color="#8098B4"/></linearGradient>
+</defs><defs>
+  <linearGradient id="th-cer" x1="0" x2="1"><stop offset="0" stop-color="#E9E2D3"/><stop offset="0.45" stop-color="#FFFDF7"/><stop offset="1" stop-color="#C9BFAE"/></linearGradient>
+  <linearGradient id="th-ind" x1="0" x2="1"><stop offset="0" stop-color="#1E3A8A"/><stop offset="0.5" stop-color="#3B5BB5"/><stop offset="1" stop-color="#172C6B"/></linearGradient>
+  <linearGradient id="th-gls" x1="0" x2="1"><stop offset="0" stop-color="#DDEFFF" stop-opacity="0.55"/><stop offset="0.3" stop-color="#FFFFFF" stop-opacity="0.25"/><stop offset="1" stop-color="#BFD8F2" stop-opacity="0.5"/></linearGradient>
+  <linearGradient id="th-btl" x1="0" x2="1"><stop offset="0" stop-color="#0F3D2E"/><stop offset="0.4" stop-color="#2F7A5C"/><stop offset="1" stop-color="#0B2E22"/></linearGradient>
+  <linearGradient id="th-sake" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFF6D8"/><stop offset="1" stop-color="#F1E2B0"/></linearGradient>
+  <linearGradient id="th-merc" x1="0" x2="1"><stop offset="0" stop-color="#B91C1C"/><stop offset="0.5" stop-color="#F87171"/><stop offset="1" stop-color="#991B1B"/></linearGradient>
+  <linearGradient id="th-soju" x1="0" x2="1"><stop offset="0" stop-color="#7FD3A0" stop-opacity="0.75"/><stop offset="0.5" stop-color="#C9F2D6" stop-opacity="0.5"/><stop offset="1" stop-color="#5FB884" stop-opacity="0.8"/></linearGradient>
+  <filter id="th-soft"><feGaussianBlur stdDeviation="6"/></filter>
+  <linearGradient id="th-sgl" x1="0" x2="1"><stop offset="0" stop-color="#062418"/><stop offset="0.18" stop-color="#1D6B4C"/><stop offset="0.42" stop-color="#2E8A63"/><stop offset="0.7" stop-color="#14523A"/><stop offset="1" stop-color="#041A11"/></linearGradient>
+  <linearGradient id="th-sspec" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="0.25" stop-color="#fff" stop-opacity="0.75"/><stop offset="0.8" stop-color="#fff" stop-opacity="0.35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  <linearGradient id="th-washi" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFDF5"/><stop offset="0.6" stop-color="#F6EEDC"/><stop offset="1" stop-color="#E9DDC2"/></linearGradient>
+  <linearGradient id="th-sgold" x1="0" x2="1"><stop offset="0" stop-color="#7A5512"/><stop offset="0.35" stop-color="#F3D27A"/><stop offset="0.55" stop-color="#C9962E"/><stop offset="1" stop-color="#6B4A10"/></linearGradient>
+  <radialGradient id="th-glaze" cx="0.35" cy="0.4" r="0.75"><stop offset="0" stop-color="#5B7FD6"/><stop offset="0.55" stop-color="#2A4A9E"/><stop offset="1" stop-color="#121F4F"/></radialGradient>
+  <linearGradient id="th-drip" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F4F1EA"/><stop offset="1" stop-color="#D9D3C4"/></linearGradient>
+  <radialGradient id="th-cup" cx="0.4" cy="0.35" r="0.8"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.7" stop-color="#F1EBDD"/><stop offset="1" stop-color="#CFC5B1"/></radialGradient>
+  <radialGradient id="th-cupin" cx="0.5" cy="0.4" r="0.6"><stop offset="0" stop-color="#FFF9E6"/><stop offset="1" stop-color="#EBDDB5"/></radialGradient>
+</defs><linearGradient id="th-wall" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#0D0704"/><stop offset="0.6" stop-color="#2A160B"/><stop offset="1" stop-color="#0D0704"/></linearGradient><rect x="-400" y="-600" width="1880" height="2600" fill="url(#th-wall)"/><g><circle cx="697" cy="961" r="40" fill="#FFC266" opacity="0.25" filter="url(#th-b10)"/><circle cx="854" cy="955" r="21" fill="#FFE2A8" opacity="0.12" filter="url(#th-b10)"/><circle cx="540" cy="952" r="42" fill="#FFC266" opacity="0.20" filter="url(#th-b10)"/><circle cx="73" cy="921" r="44" fill="#F59E5B" opacity="0.13" filter="url(#th-b10)"/><circle cx="948" cy="1098" r="28" fill="#FFC266" opacity="0.12" filter="url(#th-b10)"/><circle cx="692" cy="1155" r="26" fill="#FFE2A8" opacity="0.10" filter="url(#th-b10)"/><circle cx="952" cy="705" r="31" fill="#FFE2A8" opacity="0.27" filter="url(#th-b10)"/><circle cx="229" cy="870" r="36" fill="#F59E5B" opacity="0.27" filter="url(#th-b10)"/><circle cx="612" cy="909" r="29" fill="#FFE2A8" opacity="0.27" filter="url(#th-b10)"/><circle cx="975" cy="1092" r="37" fill="#FFC266" opacity="0.17" filter="url(#th-b10)"/><circle cx="229" cy="849" r="34" fill="#FFC266" opacity="0.16" filter="url(#th-b10)"/><circle cx="897" cy="1300" r="18" fill="#F59E5B" opacity="0.11" filter="url(#th-b10)"/><circle cx="423" cy="1013" r="48" fill="#F59E5B" opacity="0.13" filter="url(#th-b10)"/><circle cx="543" cy="880" r="21" fill="#F59E5B" opacity="0.28" filter="url(#th-b10)"/><circle cx="83" cy="1066" r="43" fill="#FFC266" opacity="0.20" filter="url(#th-b10)"/><circle cx="488" cy="1074" r="42" fill="#FFC266" opacity="0.18" filter="url(#th-b10)"/><circle cx="784" cy="885" r="57" fill="#FFE2A8" opacity="0.12" filter="url(#th-b10)"/><circle cx="311" cy="1173" r="40" fill="#F59E5B" opacity="0.26" filter="url(#th-b10)"/><circle cx="316" cy="1173" r="24" fill="#F59E5B" opacity="0.25" filter="url(#th-b10)"/><circle cx="97" cy="1143" r="23" fill="#FFE2A8" opacity="0.16" filter="url(#th-b10)"/><circle cx="685" cy="1071" r="27" fill="#F59E5B" opacity="0.15" filter="url(#th-b10)"/><circle cx="779" cy="1258" r="23" fill="#F59E5B" opacity="0.22" filter="url(#th-b10)"/><circle cx="373" cy="881" r="23" fill="#FFE2A8" opacity="0.23" filter="url(#th-b10)"/><circle cx="376" cy="1195" r="28" fill="#FFC266" opacity="0.11" filter="url(#th-b10)"/><circle cx="675" cy="1246" r="43" fill="#FFC266" opacity="0.14" filter="url(#th-b10)"/><circle cx="668" cy="1052" r="34" fill="#C9D8FF" opacity="0.22" filter="url(#th-b10)"/></g></svg><div class="th-t" style="top:300px; font-size:96px; color:#fff;">일본에서 유행 중!</div><div class="th-t" style="top:410px; font-size:176px; color:#FDE68A;">사케+국물?!</div><div id="th-p0" class="ph" style="left:90px; top:680px; width:760px; height:570px; transform: rotate(-3deg);"><img id="th-p0-img" src="assets/img/photos/oden.jpg" style="object-fit:cover;" alt=""></div><div id="th-p1" class="ph" style="left:700px; top:760px; width:300px; height:444px; transform: rotate(7deg);"><img id="th-p1-img" src="assets/img/photos/can.jpg" style="object-fit:cover;" alt=""></div><div class="th-row"><span class="th-c" style="background:#FB923C; color:#1F0A00;">다시와리</span><span class="th-c" style="background:#FDE68A; color:#1F0A00;">포장마차식</span><span class="th-c" style="background:#86EFAC; color:#052E16;">돈베에 캔</span></div></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.set(["#th-p0", "#th-p1"], { opacity: 1 }, 0);
+    window.__timelines["thumb"] = tl;
+  </script>
+</template>
