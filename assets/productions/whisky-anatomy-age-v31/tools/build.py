@@ -340,8 +340,8 @@ html = (chip_at('qz-free', '정답 없음 → 입맛대로!', 540, 470, f'font-s
         + chip_at('qz-q', '퀴즈! 12년산 + 집에서 10년 = ?', 540, 470, f'font-size:36px; background:{YEL};')
         + '<div class="chiprow" style="top:545px;">' + ''.join(f'<span id="qz-o{k}" class="chip">{t}</span>' for k, t in enumerate(['1 그대로 12년', '2 22년', '3 24년'])) + '</div>'
         + f'''<div style="position:absolute; left:240px; top:470px; width:600px; display:flex; justify-content:center;">
-      <div id="qz-follow" style="opacity:0; display:flex; align-items:center; gap:18px; background:{TOMATO}; color:#fff; border:5px solid {INK}; border-radius:999px; padding:12px 36px; font-family:'Wanted Sans'; font-weight:800; font-size:54px;">＋ 팔로우</div></div>'''
-        + chip_at('qz-handle', '술째리고 @sooljjerigo', 540, 580, 'font-size:34px;'))
+      <div id="qz-follow" style="opacity:0; display:flex; align-items:center; gap:18px; background:{TOMATO}; color:#fff; border:5px solid {INK}; border-radius:999px; padding:12px 36px; font-family:'Wanted Sans'; font-weight:800; font-size:50px;">술째리고 앱</div></div>'''
+        + chip_at('qz-handle', '위스키 가격 바로 확인', 540, 580, 'font-size:34px;'))
 js = ['tl.fromTo("#qz-world-wrap", { filter: "blur(10px)" }, { filter: "blur(0px)", duration: 0.25, ease: "power3.out" }, 0);',
       'tl.set("#qz-duo", { x: 108, y: 230, scale: 0.8, svgOrigin: "0 0" }, 0);',
       pop('#qz-free', b[0] + 0.4),

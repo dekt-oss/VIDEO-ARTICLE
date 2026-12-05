@@ -16,8 +16,12 @@ ns = {}
 exec(src[src.index('def speech_span'):src.index('async def main')], {'subprocess': subprocess}, ns)   # 무음 재기는 Edge 판과 같은 함수
 speech_span = ns['speech_span']
 
+ONLY = {int(x) for x in sys.argv[1:]}            # 번호를 주면 그 문장만 다시 받는다(나머지는 vo.json 그대로)
+old = {d['k']: d for d in json.loads((vo / 'vo.json').read_text(encoding='utf-8'))} if ONLY else {}
 out = []
 for k, (sid, text) in enumerate(BEATS):
+    if ONLY and k not in ONLY:
+        out.append(old[k]); continue
     f = vo / f'b{k:02d}.mp3'
     d = gemini_tts.synthesize(spoken(text), str(f), preset='drinks')
     head, end = speech_span(f, d)
