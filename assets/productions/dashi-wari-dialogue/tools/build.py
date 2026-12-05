@@ -215,15 +215,19 @@ TH_CSS = """
 """
 p = 'th'
 thumb_bg = f'<svg class="world" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg">{defs(p)}{W.backdrop(p)}{W.bokeh(p, 5, 26, 700, 1300)}</svg>'
-thumb_html = (f'<div class="th-t" style="top:300px; font-size:96px; color:#fff;">일본에서 유행 중!</div>'
-              f'<div class="th-t" style="top:410px; font-size:176px; color:{YEL};">사케+국물?!</div>'
-              + photo('th-p0', 'oden.jpg', 470, 680, 760, 570, rot=-3).replace('opacity: 0;', '')
-              + photo('th-p1', 'can.jpg', 850, 760, 300, 444, fit='cover', rot=7)
-              + '<div class="th-row">'
-              '<span class="th-c" style="background:#FB923C; color:#1F0A00;">다시와리</span>'
-              '<span class="th-c" style="background:#FDE68A; color:#1F0A00;">포장마차식</span>'
-              '<span class="th-c" style="background:#86EFAC; color:#052E16;">돈베에 캔</span></div>')
-js = ['tl.set(["#th-p0", "#th-p1"], { opacity: 1 }, 0);']
+# 2026-12-05 운영자: "썸네일 좀 더 후킹되게" → 실제 붓는 장면(오제키 공식 영상 프레임) + 궁금증 문구 + 대란 스티커.
+# 340만은 돈베에 발매 글 숫자라 오제키 영상 옆에 두면 그 영상 조회수로 오해된다 → 숫자는 썸네일에 쓰지 않는다.
+STAR = ' '.join(f'{540 + (150 if k % 2 == 0 else 108) * __import__("math").cos(k * 3.14159 / 12):.0f},{540 + (150 if k % 2 == 0 else 108) * __import__("math").sin(k * 3.14159 / 12):.0f}' for k in range(24))
+thumb_html = (f'<div style="position:absolute; left:0; right:0; top:250px; text-align:center;"><span style="display:inline-block; background:#DC2626; color:#fff; font-family:\'Wanted Sans\'; font-weight:800; font-size:62px; padding:8px 30px; border-radius:16px; border:5px solid #120A05; transform:rotate(-2deg);">일본 술꾼들 난리 난</span></div>'
+              f'<div class="th-t" style="top:360px; font-size:128px; color:#fff;">사케에 국물을</div>'
+              f'<div class="th-t" style="top:500px; font-size:190px; color:{YEL};">부으면?!</div>'
+              + photo('th-p0', 'pour.jpg', 540, 760, 520, 884, rot=-3)
+              + f'<svg style="position:absolute; left:640px; top:690px; width:400px; height:400px;" viewBox="390 390 300 300"><polygon points="{STAR}" fill="{YEL}" stroke="#120A05" stroke-width="8" stroke-linejoin="round"/>'
+              f'<text x="540" y="522" text-anchor="middle" font-family="Wanted Sans" font-weight="800" font-size="44" fill="#120A05">일본 SNS</text>'
+              f'<text x="540" y="578" text-anchor="middle" font-family="Wanted Sans" font-weight="800" font-size="60" fill="#DC2626">대란!</text></svg>'
+              + '<div style="position:absolute; left:40px; top:1380px; transform:rotate(-8deg);"><span class="th-c" style="background:#fff; color:#DC2626; font-size:58px; border-color:#DC2626;">위험한 조합⚠</span></div>'
+              + '<div style="position:absolute; right:60px; top:1530px; transform:rotate(5deg);"><span class="th-c" style="background:#FB923C; color:#1F0A00; font-size:54px;">다시와리</span></div>')
+js = ['tl.set(["#th-p0"], { opacity: 1 }, 0);']
 out['thumb'] = scene('thumb', f'<style>{TH_CSS}{PHOTO_CSS}</style><div style="position:absolute; inset:0;">{thumb_bg}{thumb_html}</div>', '\n    '.join(js))
 
 # ===================== 세계 1: hook — 일본에서 난리 → 다시와리 = 사케+국물 → 그게 맛있어? (대사 0~2) =====================
@@ -299,7 +303,10 @@ html = (photo('bo-can', 'can.jpg', 540, 380, 334, 495)
         + chip_at('bo-no', '※ 닛신 공식 레시피 아님', 770, 640, 'font-size:30px;')
         + photo('bo-x1', 'ozeki1.jpg', 450, 385, 486, 500, '@ozeki_jp (X) · LASISA 캡처', fit='cover', rot=-2)
         + photo('bo-x2', 'ozeki2.jpg', 760, 400, 344, 480, fit='cover', rot=3)
-        + chip_at('bo-q', '“이 조합, 위험합니다”', 600, 830, 'font-size:40px; border-color:#1D4ED8; color:#1D4ED8;'))
+        # 2026-12-05 운영자: 캡처 글씨가 작다 → 번역 문장을 크게 하나
+        + f'<div id="bo-q" style="position:absolute; left:110px; top:640px; width:860px; opacity:0; background:{CREAM}; border:6px solid #1D4ED8; border-radius:24px; box-shadow:0 10px 0 rgba(0,0,0,0.35); padding:18px 26px; text-align:center;">'
+          f'<div style="font-family:\'Wanted Sans\'; font-weight:800; font-size:50px; line-height:1.25; color:{NAVY};">“이 조합, <b style="color:#DC2626">위험합니다</b>.<br>너무 맛있어서 두 잔째 갑니다”</div>'
+          f'<div style="margin-top:6px; font-size:30px; font-weight:800; color:#1D4ED8;">— 오제키 공식 X</div></div>')
 d7, d8 = dur('boom', 1), dur('boom', 2)
 js = [BLUR_IN.format('bo'),
       card_in('#bo-can', 0.1), pop('#bo-c0', b[0] + 1.2),
@@ -311,8 +318,8 @@ js = [BLUR_IN.format('bo'),
       out_(['#bo-can', '#bo-v', '#bo-so', '#bo-no'] + [f'#bo-h{k}' for k in range(len(BH))], b[2] - 0.12, 0.12),
       # 8 사케 회사 공식 계정: 오제키 캡처 두 장
       card_in('#bo-x1', b[2], 'x: -300', -2), kenburns('#bo-x1', b[2], d8, 1.05),
-      card_in('#bo-x2', b[2] + d8 * 0.5, 'x: 300', 3),
-      pop('#bo-q', b[2] + d8 * 0.6)]
+      card_in('#bo-x2', b[2] + d8 * 0.3, 'x: 300', 3),
+      pop('#bo-q', b[2] + d8 * 0.4)]
 out['boom'] = scene('boom', f'<style>{ADD_CSS}</style><div id="bo-world-wrap" class="wwrap">{boom_world}{html}</div>', '\n    '.join(js))
 
 # ===================== 세계 4: set — 치이카와 세트 실사 → 만들어 먹어보자 → 국물 4 : 사케 1 ≈ 3% (대사 9~11) =====================
