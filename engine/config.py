@@ -5280,6 +5280,10 @@ DRINKS_CAPTION_CTA_DEFAULT: str = DRINKS_CARD_FOLLOW_LINE1
 REPORT_ONLY_VERSIONS: tuple[str, ...] = ("motion",)
 MOTION_VERSION: str = "motion"
 MOTION_FORM_HARU: str = "haru"                       # 하나 박사 대화형(header.form). 없으면 일반 설명형(내레이터 1명)
+# 대화형 검문이 숫자 앞(공백 허용)에서 읽는 부호 표기 → 토큰 부호("" = 양, "-" = 음).
+MOTION_SIGN_MARKS: dict[str, str] = {
+    "(-)": "-", "(+)": "", "-": "-", "−": "-", "+": "", "▲": "", "▼": "-", "△": "", "▽": "-",
+}
 MOTION_LANGS: tuple[str, ...] = ("ko",)              # 장면 글자가 한국어라 영어 렌더는 지원하지 않는다
 MOTION_HYPERFRAMES_PKG: str = os.getenv("MOTION_HYPERFRAMES_PKG", "hyperframes@0.9.72")
 MOTION_RENDER_TIMEOUT_SEC: int = _get_int("MOTION_RENDER_TIMEOUT_SEC", 1500)

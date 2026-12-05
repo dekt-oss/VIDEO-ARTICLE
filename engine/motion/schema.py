@@ -180,19 +180,48 @@ def _ok(tok: tuple[str, str, str], pool: set[tuple[str, str, str]], strict_sign:
 EXPLICIT_SIGN = "explicit"
 
 
+def _sign_mark(src: str, spans: list, i: int) -> tuple[int, str] | None:
+    """i번째 숫자 앞에 떨어져 있거나 기호로 적은 부호 → (표기 시작, 부호). 없으면 None."""
+    a, _, tok = spans[i]
+    head = src[:a].rstrip()
+    for mark, sign in config.MOTION_SIGN_MARKS.items():
+        if head.endswith(mark):
+            start = len(head) - len(mark)
+            # 붙은 하이픈('A-1')은 숫자 토큰이 이미 품는다 — 여기 걸리는 홑부호는 띄어 쓴 것이다.
+            # 같은 단위(또는 단위 없는) 숫자 뒤의 홑부호는 범위다('3% - 5%', '2025년 - 2026년').
+            prev = spans[i - 1] if i else None
+            if mark in ("-", "−", "+") and prev and prev[1] == len(src[:start].rstrip()) and prev[2][2] in ("", tok[2]):
+                return None
+            return start, sign
+    return None
+
+
+def _signed_spans(text: str, explicit: bool) -> tuple[str, list[tuple[int, int, tuple[str, str, str], tuple[str, str, str], bool]]]:
+    """(정규화한 글, [(지울 시작, 끝, 원래 토큰, 대조할 토큰, 부호를 적었나)]). explicit 이 아니면 부호 표기를 안 읽는다."""
+    src, spans = token_spans(text)
+    out = []
+    for i, (a, b, t) in enumerate(spans):
+        start, want, written = a, t, explicit and src[a] in "+-−"
+        if explicit and not written and (found := _sign_mark(src, spans, i)):
+            start, want, written = found[0], (found[1], t[1], t[2]), True   # 지울 땐 '▼' 까지
+        out.append((start, b, t, want, written))
+    return src, out
+
+
+def _bad_spans(text: str, facts: list[Any], strict_sign: bool | str) -> tuple[str, list[tuple[int, int, str]]]:
+    """(정규화한 글, 근거에 없는 숫자의 [(시작, 끝, 토큰 글자)]). 근거도 글과 같은 부호 규칙으로 읽는다."""
+    explicit = strict_sign == EXPLICIT_SIGN
+    pool = {x[3] for f in facts for s in _fact_texts(f) for x in _signed_spans(s, explicit)[1]}
+    src, spans = _signed_spans(text, explicit)
+    return src, [(a, b, "".join(t)) for a, b, t, want, written in spans
+                 if not _ok(want, pool, strict_sign is True or written)]
+
+
 def number_gate(slots: Any, facts: list[Any], strict_sign: bool | str = True) -> list[str]:
     """칸(또는 문장) 숫자 중 근거 사실에 (부호·숫자·단위)째 없는 것들(빈 목록이면 통과).
     ★ 토큰 정확 대조 — 근거 '15조' 에 화면 '5조' 는 통과하지 못한다(코덱스 코드 리뷰).
     strict_sign: True=화면 숫자(늘 부호 대조) · False=말(부호 안 봄) · EXPLICIT_SIGN=적은 부호만 대조."""
-    pool = {t for f in facts for s in _fact_texts(f) for t in tokens_in(s)}
-    bad = []
-    for s in _strings(_joined(slots)):
-        src, spans = token_spans(s)
-        for a, _, t in spans:
-            sign = strict_sign is True or (strict_sign == EXPLICIT_SIGN and src[a] in "+-−")
-            if not _ok(t, pool, sign):
-                bad.append("".join(t))
-    return sorted(set(bad))
+    return sorted({tok for s in _strings(_joined(slots)) for _, _, tok in _bad_spans(s, facts, strict_sign)[1]})
 
 
 def _joined(slots: Any) -> Any:
@@ -259,14 +288,12 @@ def _bar_units_match(slots: dict) -> bool:
 def _scrub_title(text: str, facts: list[Any], warns: list[str], strict_sign: bool | str = True,
                  code: str = "motion_title_number_dropped") -> str:
     """근거 없는 숫자 토큰을 **그 자리(단위 포함)째** 지운다(재검사 ❌B: 미등록 단위가 남았다)."""
-    bad = set(number_gate(text, facts, strict_sign=strict_sign))
+    src, bad = _bad_spans(text, facts, strict_sign)
     if not bad:
         return text.strip()
-    warns.append(f"{code}:{','.join(sorted(bad))[:40]}")
-    src, spans = token_spans(text)
-    for a, b, tok in reversed(spans):
-        if "".join(tok) in bad:
-            src = src[:a] + src[b:]
+    warns.append(f"{code}:{','.join(sorted({tok for _, _, tok in bad}))[:40]}")
+    for a, b, _ in reversed(bad):   # 위치별 — '▲100조 · ▼100조' 에서 틀린 쪽만 지운다
+        src = src[:a] + src[b:]
     return re.sub(r"\s{2,}", " ", src).strip(" ,·")
 
 
