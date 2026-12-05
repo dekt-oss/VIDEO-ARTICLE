@@ -27,7 +27,7 @@ VO = json.loads((root / 'assets' / 'vo' / 'vo.json').read_text(encoding='utf-8')
 assert len(VO) == len(BEATS), (len(VO), len(BEATS))
 GAP = 0.24
 LEAD = {'hook': 0.25, 'thumb': 0.0}
-TAIL = {'thumb': 0.5, 'end': 2.2, 'water': 0.5, 'mix': 0.7}
+TAIL = {'thumb': 0.5, 'end': 0.3, 'water': 0.15, 'mix': 0.15}   # 운영자 5차: 빈 시간 없이 타이트하게
 ORDER = ['thumb', 'hook', 'meter', 'label', 'mix', 'water', 'end']
 DY = 110
 BT, CAP, SCN = {}, {}, {}
@@ -77,7 +77,7 @@ def caps_js(w, off=0.0):
         js.append(f'tl.fromTo("{e}", {{ opacity: 0, scale: 0.96, filter: "blur(8px)" }}, {{ opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }}, {round(off + a, 3)});')
         if b is None:   # 장면의 마지막 자막은 다음 장면 첫 자막이 뜰 때까지 둔다
             nxt = [x for x in ORDER[ORDER.index(w) + 1:] if CAP[x]]
-            b = (STARTS[nxt[0]] + CAP[nxt[0]][0][1] - off) if nxt else SCN[w] - 0.15
+            b = (STARTS[nxt[0]] + CAP[nxt[0]][0][1] - off) if nxt else SCN[w] + 0.2   # 마지막 자막은 끝까지(빈 말풍선 금지)
         js.append(f'tl.to("{e}", {{ opacity: 0, duration: 0.06 }}, {round(off + b - 0.06, 3)});')
     return '\n    '.join(js)
 
@@ -458,11 +458,10 @@ js = [BLUR_IN.format('en'),
       f'tl.to("#en-app", {{ scale: 0.92, duration: 0.1, yoyo: true, repeat: 1, ease: "power2.inOut" }}, {b[0] + 1.5});',
       pop('#en-price', b[0] + 0.6),
       out_(['#en-app', '#en-price'], b[1] - 0.1, 0.15),
-      pop('#en-like', round(b[1] + d16 * 0.45, 2), -3), pop('#en-follow', round(b[1] + d16 * 0.65, 2), 3),
-      f'tl.to("#en-like", {{ scale: 0.88, duration: 0.09, yoyo: true, repeat: 1, ease: "power2.inOut" }}, {round(b[1] + d16 * 0.45 + 0.6, 2)});',
-      f'tl.to("#en-follow", {{ scale: 0.88, duration: 0.09, yoyo: true, repeat: 1, ease: "power2.inOut" }}, {round(b[1] + d16 * 0.65 + 0.6, 2)});',
-      out_(['#en-like', '#en-follow'], round(D - 0.5, 2), 0.25),
-      f'tl.to("#en-duo", {{ x: 0, y: 0, scale: 1, duration: 0.7, ease: "power2.inOut" }}, {round(D - 0.9, 2)});']
+      pop('#en-like', round(b[1] + d16 * 0.3, 2), -3), pop('#en-follow', round(b[1] + d16 * 0.45, 2), 3),
+      f'tl.to("#en-like", {{ scale: 0.88, duration: 0.09, yoyo: true, repeat: 1, ease: "power2.inOut" }}, {round(b[1] + d16 * 0.3 + 0.6, 2)});',
+      f'tl.to("#en-follow", {{ scale: 0.88, duration: 0.09, yoyo: true, repeat: 1, ease: "power2.inOut" }}, {round(b[1] + d16 * 0.45 + 0.6, 2)});',
+]
 out['end'] = scene('end', f'<div id="en-world-wrap" class="wwrap">{end_world}{html}</div>', '\n    '.join(js))
 
 for w, h in out.items():
@@ -496,8 +495,7 @@ for t, d, who in LINES:
 T_DDANG = STARTS['hook'] + BT['hook'][1]
 T_PRO = STARTS['water'] + BT['water'][2]
 spk_js += [f'tl.to("#jr", {{ x: 10, duration: 0.05, yoyo: true, repeat: 5 }}, {T_DDANG + 0.2:.2f});',
-           f'tl.fromTo("#jr-crown", {{ opacity: 0, y: -60 }}, {{ opacity: 1, y: 0, duration: 0.45, ease: "bounce.out" }}, {T_PRO + 0.3:.2f});',
-           f'tl.to("#jr-crown", {{ opacity: 0, duration: 0.2 }}, {STARTS["end"] + SCN["end"] - 0.9:.2f});']
+           f'tl.fromTo("#jr-crown", {{ opacity: 0, y: -60 }}, {{ opacity: 1, y: 0, duration: 0.45, ease: "bounce.out" }}, {T_PRO + 0.3:.2f});',]
 
 grain_lines = ''.join(f'<path d="M0 {y} C300 {y - 10} 700 {y + 12} 1080 {y - 4}" fill="none" stroke="#6E3A1C" stroke-width="5"/>' for y in (90, 170, 260, 360, 470))
 all_caps = ''.join(caps(w) for w in ORDER if CAP[w])
@@ -599,7 +597,7 @@ SFX = [('whisky/stamp', S['thumb'] + 0.02),
        ('click-soft', S['water'] + bw[0] + dur('water', 0) * 0.55),
        ('whisky/glass_set', S['water'] + bw[1] + 0.45), ('impact-bass-1', S['water'] + bw[1] + 0.6),
        ('sake/ding', S['water'] + bw[2] + 0.2),
-       ('whisky/swish', S['end']), ('pop', S['end'] + be[0] + 0.2), ('whisky/tap', S['end'] + be[0] + 1.5), ('whisky/glass_set', S['end'] + SCN['end'] - 0.6)]
+       ('whisky/swish', S['end']), ('pop', S['end'] + be[0] + 0.2), ('whisky/tap', S['end'] + be[0] + 1.5)]
 PEAK = {'pop': 0.12, 'click-soft': 0.073, 'impact-bass-1': 0.073, 'whisky/swish': 0.27, 'whisky/pour': 0.05}
 LEN = {'pop': 0.72, 'click-soft': 0.36, 'impact-bass-1': 2.1, 'whisky/glass_set': 0.5, 'whisky/stamp': 0.45, 'whisky/heavy': 0.7,
        'whisky/pour': 1.5, 'whisky/shine': 0.98, 'whisky/tap': 0.12, 'whisky/swish': 0.55,
