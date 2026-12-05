@@ -255,6 +255,7 @@ def test_tts_failure_raises_instead_of_silence(monkeypatch, tmp_path):
             raise RuntimeError("NoAudioReceived")
 
     monkeypatch.setattr(edge_tts, "Communicate", Boom)
+    monkeypatch.setattr(build.config, "MOTION_TTS_PROVIDER", "edge")
     with pytest.raises(RuntimeError, match="모션 TTS 실패"):
         build._tts("안녕", str(tmp_path / "a.mp3"))
 

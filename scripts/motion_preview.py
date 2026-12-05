@@ -1,4 +1,4 @@
-"""모션그래픽 지시서를 로컬에서 렌더해 본다(0원 — 그림 API 없음, Edge TTS·HyperFrames 만).
+"""모션그래픽 지시서를 로컬에서 렌더해 본다(기본 0원 — 그림 API 없음, Edge TTS·HyperFrames 만. 운영 음성 제미나이는 --gemini).
 
 사용:
   python -m scripts.motion_preview tests/fixtures/motion_usedcar.json            # 정규화→렌더
@@ -22,7 +22,10 @@ def main() -> None:
     ap.add_argument("fixture", nargs="?")
     ap.add_argument("--directive")
     ap.add_argument("--build-only", action="store_true")
+    ap.add_argument("--gemini", action="store_true", help="운영과 같은 제미나이 음성(편당 몇 센트). 없으면 무료 Edge")
     a = ap.parse_args()
+    from engine import config
+    config.MOTION_TTS_PROVIDER = "gemini" if a.gemini else "edge"   # 확인용 미리보기는 공짜가 기본
     if a.directive:
         from engine import report_db
         from engine.report_render import motion_meta
