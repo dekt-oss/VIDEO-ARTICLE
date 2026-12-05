@@ -200,6 +200,48 @@ def test_scrub_removes_only_the_wrong_signed_occurrence():
     assert out == "▲100조 · 순매수" and warns == ["motion_title_number_dropped:100조"]
 
 
+_PERIOD_FACTS = [{"display": "3Q26 외국인 -224조, 개인 +100조, 기관 +47.3조. 10월 급락"}]
+
+
+@pytest.mark.parametrize("text", [
+    "3Q26 + 224조", "3Q26 +224조", "3Q26+224조", "3Q26 (+)224조", "3Q26 ▲224조", "1H26 + 224조",
+    "3Q26 - 100조", "3Q26 -100조", "3Q26-100조", "3Q26 − 100조", "1H21 - 100조",
+    "10 + 224조",   # '+' 는 범위 구분자가 아니다
+])
+def test_sign_after_period_or_plus_is_not_a_range(text):
+    assert schema.number_gate(f"외국인 {text}", _PERIOD_FACTS, strict_sign=schema.EXPLICIT_SIGN)
+
+
+@pytest.mark.parametrize("text", ["3Q26 - 224조", "3Q26 -224조", "3Q26-224조", "3Q26 − 224조", "3Q26 + 100조", "3Q26 224조"])
+def test_matching_sign_after_period_passes(text):
+    assert schema.number_gate(f"외국인 {text}", _PERIOD_FACTS, strict_sign=schema.EXPLICIT_SIGN) == []
+
+
+@pytest.mark.parametrize("text", ["1Q26-3Q26", "1Q26 - 3Q26", "1H26 - 2H26"])
+def test_range_between_periods_is_not_a_sign(text):
+    facts = [{"display": "1Q26 3Q26 1H26 2H26"}]
+    assert schema.number_gate(text, facts, strict_sign=schema.EXPLICIT_SIGN) == []
+
+
+@pytest.mark.parametrize("where", ["line", "subtitle"])
+def test_plus_after_period_is_caught_in_lines_and_cover(where):
+    raw, fs = _raw(), copy.deepcopy(FX["fact_sheet"])
+    fs["number_facts"].append({"fact_id": "flows_q", **_PERIOD_FACTS[0]})
+    if where == "line":
+        raw["cuts"][5]["source_facts"] = ["flows_q"]
+        raw["cuts"][5]["lines"][1]["text"] = "외국인 3Q26 + 224조"
+    else:
+        raw["header"]["cover"]["source_facts"] = ["flows_q"]
+        raw["header"]["cover"]["subtitle"] = "외국인 3Q26 + 224조"
+    d = _norm(raw, fs)
+    if where == "line":
+        assert [x["who"] for x in d["cuts"][5]["lines"]] == ["guest"]
+        assert "motion_line_number_dropped:6:224조" in d["header"]["mode_warnings"]
+    else:
+        assert "224" not in d["header"]["cover"]["subtitle"]
+        assert any(x.startswith("motion_cover_number_dropped:subtitle") for x in d["header"]["mode_warnings"])
+
+
 # ── AC3 표지 ──
 def test_cover_text_numbers_are_removed_with_warning():
     raw = _raw()

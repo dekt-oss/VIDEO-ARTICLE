@@ -63,16 +63,23 @@ def _norm(s: str) -> str:
 
 
 _RANGE_RE = re.compile(r"(\d[\d.,]*)\s*[~∼\-–]\s*(\d[\d.,]*)\s*(" + "|".join(re.escape(u) for u in _UNITS) + r")")
+_PERIOD_HEAD_RE = re.compile(r"\d[QHqh]$")   # '3Q26'·'1H21' 의 뒤 두 자리 바로 앞
 _WON_UNIT = {"십억원": "십억", "조원": "조", "억원": "억", "만원": "만", "천억원": "천억", "천원": "천"}
 
 
-def _korean_amounts(text: str) -> str:
+def _korean_amounts(text: str, explicit: bool = False) -> str:
     """말로 쓴 금액을 Fact Sheet 표기로 맞춘다: '1조 1천억' → '1.1조', '2027~2028년' → '2027년 2028년'."""
     t = re.sub(r"(\d)\s*(?:%|％|퍼센트)\s*포인트", r"\1%p", str(text or ""))  # 15%p ≠ 15%
     t = re.sub(r"(\d)\s*(?:％|퍼센트)", r"\1%", t)  # 전각·말로 쓴 % 도 같은 토큰
     t = re.sub(r"(\d+)\s*조\s*(\d)\s*천\s*억", lambda m: f"{m.group(1)}.{m.group(2)}조", t)
     t = re.sub(r"(\d+)\s*조\s*(\d{1,4})\s*억", lambda m: f"{int(m.group(1)) + int(m.group(2)) / 10000:g}조", t)
-    return _RANGE_RE.sub(lambda m: f"{m.group(1)}{m.group(3)} {m.group(2)}{m.group(3)}", t)
+
+    def spread(m: re.Match) -> str:
+        if explicit and "-" in m.group(0) and _PERIOD_HEAD_RE.search(m.string, 0, m.start()):
+            return m.group(0)   # '3Q26 - 224조' 는 범위가 아니라 부호다
+        return f"{m.group(1)}{m.group(3)} {m.group(2)}{m.group(3)}"
+
+    return _RANGE_RE.sub(spread, t)
 
 
 # 목록에 없는 단위: 바로 붙은 한글 한 글자('곳'·'위'·'차') 또는 영문 1~4자('GWh'·'E').
@@ -81,11 +88,11 @@ _TAIL_RE = re.compile(r"[가-힣]|[A-Za-z]{1,4}")
 _PARTICLES = frozenset("은는이가을를에의도와과로만")
 
 
-def token_spans(text: str) -> tuple[str, list[tuple[int, int, tuple[str, str, str]]]]:
+def token_spans(text: str, explicit: bool = False) -> tuple[str, list[tuple[int, int, tuple[str, str, str]]]]:
     """(정규화한 글, [(시작, 끝, (부호, 숫자, 단위))]). **화면 칸·나레이션·근거가 같은 규칙**으로 나뉜다 —
     한쪽만 미등록 단위를 잡으면 근거와 똑같은 글자('12곳')도 어긋났다(독립 재검사 ⚠️1).
     '+' 는 부호 없음(+18.0% = 18.0%), '−' 는 '-'. '조원'·'억원' 은 '조'·'억'('100조 원' = '100조원')."""
-    src = _korean_amounts(text)
+    src = _korean_amounts(text, explicit)
     out = []
     for m in _NUM_RE.finditer(src):
         sign = "-" if m.group(1) in ("-", "−") else ""
@@ -188,17 +195,22 @@ def _sign_mark(src: str, spans: list, i: int) -> tuple[int, str] | None:
         if head.endswith(mark):
             start = len(head) - len(mark)
             # 붙은 하이픈('A-1')은 숫자 토큰이 이미 품는다 — 여기 걸리는 홑부호는 띄어 쓴 것이다.
-            # 같은 단위(또는 단위 없는) 숫자 뒤의 홑부호는 범위다('3% - 5%', '2025년 - 2026년').
+            # 같은 종류(단위가 같거나 앞이 무단위) 숫자 사이의 하이픈은 범위다('3% - 5%', '2025년 - 2026년').
+            # 기간('3Q26') 뒤는 또 기간일 때만 범위다. '+'·괄호·기호는 늘 부호다.
             prev = spans[i - 1] if i else None
-            if mark in ("-", "−", "+") and prev and prev[1] == len(src[:start].rstrip()) and prev[2][2] in ("", tok[2]):
-                return None
+            if mark in ("-", "−") and prev and prev[1] == len(src[:start].rstrip()):
+                if _PERIOD_HEAD_RE.search(src, 0, prev[0]):
+                    if tok[2].upper() in ("Q", "H"):
+                        return None
+                elif prev[2][2] in ("", tok[2]):
+                    return None
             return start, sign
     return None
 
 
 def _signed_spans(text: str, explicit: bool) -> tuple[str, list[tuple[int, int, tuple[str, str, str], tuple[str, str, str], bool]]]:
     """(정규화한 글, [(지울 시작, 끝, 원래 토큰, 대조할 토큰, 부호를 적었나)]). explicit 이 아니면 부호 표기를 안 읽는다."""
-    src, spans = token_spans(text)
+    src, spans = token_spans(text, explicit)
     out = []
     for i, (a, b, t) in enumerate(spans):
         start, want, written = a, t, explicit and src[a] in "+-−"
