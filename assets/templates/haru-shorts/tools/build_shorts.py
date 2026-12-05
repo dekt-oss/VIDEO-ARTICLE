@@ -272,7 +272,7 @@ def build(sid):
     (root / "compositions").mkdir(exist_ok=True)
     DUR = json.loads((root / "assets/audio/durations.json").read_text(encoding="utf-8"))
 
-    L, E, caps, audios, t = [], [], [], [], 0.15
+    L, E, caps, audios, t = [], [], [], [], sh.get("lead", 0.15)   # lead: 표지만 보이는 시간(첫 대사 시작)
     for i, ln in enumerate(sh["lines"]):
         dd = DUR[str(i)]
         L.append(t); E.append(t + dd)
@@ -284,7 +284,7 @@ def build(sid):
     css, body, js, fx = FN[sid](L, E, total)
     if sh.get("cover"):  # 첫 줄 동안 실사 사진 + 큰 훅 문구, 끝나면 본편으로
         shutil.copy(HERE / "shorts/cover" / sh["cover"], root / "assets/cover.png")
-        ce = E[0] + 0.1
+        ce = sh.get("cover_until") or (E[0] + 0.1)   # cover_until: 표지가 빠지는 시각(없으면 첫 대사 끝)
         css += """
   #cover { position:absolute; inset:0; z-index:50; overflow:hidden; background:#000; }
   #cover img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
