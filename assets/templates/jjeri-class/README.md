@@ -11,18 +11,18 @@
 | `timeline.json` | **정답 시간표**. 장면 시작·길이, 문장 시작, 말 길이, 앞 무음 건너뛰기(media_start) |
 | `golden/t*.jpg` | 정답 화면 12장(렌더본에서 그 초에 뽑은 프레임, 폭 540) |
 | `index.html`, `compositions/*.html` | HyperFrames 프로젝트 — 그대로 렌더된다 |
-| `tools/script.py` | 대본 한 곳(자막 = 내레이션). 음성 설정 `VOICE`·`RATE`·`SPEED` |
-| `tools/tts.py` | Edge TTS → `atempo` 배속 → 앞뒤 무음 측정 → `assets/vo/vo.json` |
+| `tools/script.py` | 대본 한 곳(자막 = 내레이션) |
+| `tools/tts.py` | 제미나이 TTS(엔진 술째리고 묶음) → 앞뒤 무음 측정 → `assets/vo/vo.json` |
 | `tools/build.py` | 장면 HTML·`index.html`·`timeline.json` 생성. 앞부분은 2판(무음판) 부품, `v3:` 아래가 현행 |
 | `tools/export_episode.py` | 샘플을 `episode.example.json` 으로 내보낸다 |
 | `릴스_설명란.txt` | 게시 캡션 초안 |
 | `CREDITS.md`, `assets/sfx/CREDITS.md` | 음악·효과음·글꼴·캐릭터 출처 |
 
-## 다시 만들기 (0원)
+## 다시 만들기 (음성을 다시 만들지 않으면 0원)
 
 ```bash
 cd assets/templates/jjeri-class
-python tools/tts.py            # 음성 18개(무료 Edge TTS, 네트워크 필요) — 이미 들어 있으니 대본을 바꿀 때만
+python tools/tts.py            # 음성 18개(제미나이 TTS, 유료 몇 센트) — 이미 들어 있으니 대본을 바꿀 때만
 python tools/build.py          # 장면·index.html·timeline.json
 npx --yes hyperframes@0.9.72 check --safe-zone reels
 npx --yes hyperframes@0.9.72 render -o renders/sample.mp4

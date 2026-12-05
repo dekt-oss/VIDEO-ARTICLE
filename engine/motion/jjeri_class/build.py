@@ -1,7 +1,6 @@
 """Build and render a local Jjeri HyperFrames project."""
 from __future__ import annotations
 
-import asyncio
 import json
 from pathlib import Path, PurePosixPath
 from tempfile import TemporaryDirectory
@@ -52,32 +51,8 @@ def voice_span(path):
 
 
 def _synthesize(text, path):
-    if config.DRINKS_TTS_PROVIDER == "gemini":
-        return _synthesize_gemini(text, path)
-    import edge_tts
-
-    raw = path.with_suffix(".raw.mp3")
-    for attempt in range(config.JJERI_TTS_RETRIES + 1):
-        try:
-            asyncio.run(edge_tts.Communicate(spoken(text), config.JJERI_VOICE,
-                                             rate=config.JJERI_RATE).save(str(raw)))
-            if not raw.is_file() or raw.stat().st_size == 0:
-                raise ValueError("TTS returned an empty file")
-            break
-        except Exception as exc:
-            if attempt == config.JJERI_TTS_RETRIES:
-                raise RuntimeError("Jjeri TTS failed after retries") from exc
-        finally:
-            if raw.is_file() and raw.stat().st_size == 0:
-                raw.unlink()
-    run("ffmpeg", "-y", "-v", "error", "-i", str(raw), "-af",
-        f"atempo={config.JJERI_ATEMPO}", "-b:a", config.JJERI_VOICE_MP3_BITRATE, str(path))
-    raw.unlink()
-    return voice_span(path)
-
-
-def _synthesize_gemini(text, path):
-    """술째리고 제미나이 묶음(Alnilam·1.40·같은 말투·피치 검사). 인증·결제 오류는 다시 부르지 않는다."""
+    """술째리고 제미나이 묶음(Alnilam·1.40·같은 말투·피치 검사). 인증·결제 오류는 다시 부르지 않는다. 실패는 예외(무음 대체 없음)."""
+    config.validate_tts_provider(config.DRINKS_TTS_PROVIDER, allowed=("gemini",), name="DRINKS_TTS")
     from engine.providers import gemini_tts
 
     for attempt in range(config.JJERI_TTS_RETRIES + 1):

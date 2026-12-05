@@ -19,7 +19,7 @@ def test_unit_price_from_pricing_table():
     assert cost.unit_price("veo-3.1-lite-generate-preview", "video_720p_per_sec") == Decimal("0.05")
     # 미등록 모델/단위 → 0(무료 또는 미과금).
     assert cost.unit_price("manim", "video_720p_per_sec") == Decimal("0")
-    assert cost.unit_price("edge-tts", "tts_per_char") == Decimal("0")
+    assert not [m for m in config.PRICING if m.startswith("edge")]   # Edge TTS 제거(2026-12-05)
 
 
 def test_compute_cost_is_decimal_exact():

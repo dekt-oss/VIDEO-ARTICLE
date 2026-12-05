@@ -1,10 +1,7 @@
-"""TTS 제공자. P-V0: placeholder(추정 길이만큼 무음). P-V1(M-V5): edge(Edge TTS, 무료).
+"""TTS 제공자: gemini(워커 기본, 2026-12-05 운영자: 제미나이만) · google · elevenlabs · placeholder(추정 길이만큼 무음, 시험용).
 
-Edge TTS 는 키가 필요 없고 WordBoundary 로 단어 타임스탬프를 준다 → 정밀 자막 싱크.
-반환: dict(path, sec, cost, words). words=[{text,start,end}](컷 로컬 초). placeholder 는 words=[].
-
-주의: Edge TTS 는 Microsoft 공개 엔드포인트(wss)에 연결한다. TLS 가로채기 프록시 환경에서는
-막힐 수 있으나, GitHub Actions/일반 네트워크에서는 정상 동작한다(엔진 실행 위치는 러너/로컬).
+반환: dict(path, sec, cost, words). words=[{text,start,end}](컷 로컬 초) — 지금 제공자는 전부 [] 다.
+★ 합성이 실패하면 **예외를 올려 잡을 실패시킨다.** 무음·다른 목소리로 바꾸지 않는다(소리 없는 영상이 나가는 걸 막는다).
 """
 
 from __future__ import annotations
@@ -34,8 +31,8 @@ def _probe_duration(path: str) -> float:
 
     ★★ **바이너리가 없는 경우를 잡는다**(2026-09-08 실측). 종전에는 `try` 가 float 파싱만
       감쌌고 `subprocess.run` 은 밖에 있었다 — ffprobe 가 PATH 에 없으면 여기서
-      `FileNotFoundError` 가 터져 호출부(`_edge_synthesize`)까지 올라갔고, 거기서
-      "edge TTS 실패 → 무음 폴백"으로 처리됐다. **길이를 못 잰 것뿐인데 나레이션이 통째로
+      `FileNotFoundError` 가 터져 합성 호출부까지 올라갔고, 거기서
+      "TTS 실패 → 무음 폴백"으로 처리됐다. **길이를 못 잰 것뿐인데 나레이션이 통째로
       사라졌다** — 실측에서 14컷 전부 무음이었고, 로그만 보면 TTS 가 실패한 것처럼 보였다.
       독스트링이 이미 "ffprobe 실패 시에만 단어 끝으로 폴백"이라고 약속하고 있었다.
       판정 불가(길이를 못 잼)와 실패(합성이 안 됨)를 섞지 않는다.
@@ -47,54 +44,12 @@ def _probe_duration(path: str) -> float:
             capture_output=True, text=True,
         )
     except (FileNotFoundError, OSError) as exc:
-        log.warning("ffprobe 없음 → 오디오 길이는 단어 타임스탬프로 폴백: %s", exc)
+        log.warning("ffprobe 없음 → 오디오 길이는 폴백값으로: %s", exc)
         return 0.0
     try:
         return float(proc.stdout.strip())
     except (ValueError, AttributeError):
         return 0.0
-
-
-def _edge_synthesize(text: str, out_path: str, voice: str) -> tuple[float, list[dict[str, Any]]]:
-    """edge-tts 로 합성 + 단어 타임스탬프. 반환: (measured_sec, words). ffmpeg 로 mp3→m4a.
-
-    ★ measured 는 '실제 오디오 파일 길이'(ffprobe)다. 예전엔 마지막 단어 끝을 반올림해
-    실제보다 짧아져(round down + 끝소리 무시) 나레이션이 잘리고 자막이 밀렸다.
-    """
-    import asyncio
-    import edge_tts
-
-    async def run() -> tuple[bytes, list[dict[str, Any]]]:
-        audio = b""
-        words: list[dict[str, Any]] = []
-        comm = edge_tts.Communicate(text, voice, rate=config.EDGE_TTS_RATE)
-        async for ch in comm.stream():
-            if ch["type"] == "audio":
-                audio += ch["data"]
-            elif ch["type"] == "WordBoundary":
-                start = ch["offset"] / 1e7
-                dur = ch["duration"] / 1e7
-                words.append({"text": ch["text"], "start": start, "end": start + dur})
-        return audio, words
-
-    # ★ wss 스트림이 멈추면 렌더 전체가 무한 대기하므로 하드 타임아웃을 건다.
-    async def _run_with_timeout() -> tuple[bytes, list[dict[str, Any]]]:
-        return await asyncio.wait_for(run(), timeout=config.TTS_TIMEOUT_SEC)
-
-    audio, words = asyncio.run(_run_with_timeout())
-    mp3 = out_path + ".mp3"
-    with open(mp3, "wb") as f:
-        f.write(audio)
-    # mp3 → m4a(aac) 통일(조립 파이프라인 코덱 일관성).
-    proc = subprocess.run(["ffmpeg", "-y", "-i", mp3, "-c:a", "aac", out_path],
-                          capture_output=True, text=True)
-    if proc.returncode != 0:
-        raise RuntimeError(f"edge-tts 변환 실패: {proc.stderr[-300:]}")
-    # 실제 파일 길이(초). ffprobe 실패 시에만 단어 끝으로 폴백.
-    measured = _probe_duration(out_path)
-    if measured <= 0.0:
-        measured = float(words[-1]["end"]) if words else float(config.CUT_MIN_SEC)
-    return measured, words
 
 
 def _mp3_bytes_to_m4a(raw: bytes, out_path: str, speed: float = 1.0) -> float:
@@ -121,8 +76,7 @@ def _mp3_bytes_to_m4a(raw: bytes, out_path: str, speed: float = 1.0) -> float:
 def _google_synthesize(text: str, out_path: str, lang: str) -> tuple[float, list[dict[str, Any]]]:
     """Google Cloud TTS(REST). 무료 100만자/월. **단어 타임스탬프 없음** → words=[].
 
-    ★ 자막은 호출측이 어절 청킹으로 만든다(subtitles.chunk_text_by_rate). Edge 보다
-      싱크가 거칠다 — 음질과 맞바꾼 것이고, 그 사실을 config 주석에 적어 뒀다.
+    ★ 자막은 호출측이 어절 청킹으로 만든다(subtitles.chunk_text_by_rate).
     """
     import base64
     import json
@@ -152,15 +106,14 @@ def _elevenlabs_synthesize(text: str, out_path: str) -> tuple[float, list[dict[s
     """ElevenLabs. 무료 1만자/월. **단어 타임스탬프 없음** → words=[].
 
     ★ 속도 파라미터가 없어 atempo 로 맞춘다(config.ELEVENLABS_SPEED).
-    ★ 무료 한도를 넘기면 401 이 온다 — 호출측이 잡아 무음 폴백하지만, 로그에 남겨
-      운영자가 "왜 이 편만 무음인가"를 알 수 있게 한다.
+    ★ 무료 한도를 넘기면 401 이 온다 — 잡이 실패하고 오류 문구에 그 가능성을 적는다.
     """
     import urllib.error
     import urllib.request
 
     # ★★ `config.secrets()` 라는 함수는 **없다**(2026-09-08 실측). 정본은 `config.SECRETS`
     #   인스턴스다. 그래서 이 경로는 호출되는 순간 AttributeError 가 났고, 호출부의
-    #   "그 컷만 무음 폴백" 이 그것을 삼켜 **일래븐랩스를 켜도 전부 무음**이 됐다.
+    #   당시의 "그 컷만 무음 폴백" 이 그것을 삼켜 **일래븐랩스를 켜도 전부 무음**이 됐다.
     #   운영자가 키까지 넣어 뒀는데 소리가 안 나던 이유다 — 한 번도 실행된 적 없는 줄이었다.
     key = config.SECRETS.elevenlabs_api_key
     if not key:
@@ -181,38 +134,36 @@ def _elevenlabs_synthesize(text: str, out_path: str) -> tuple[float, list[dict[s
 
 
 def synthesize(cut: dict[str, Any], out_path: str, lang: str = "ko") -> dict[str, Any]:
-    """컷 나레이션 → 오디오. ⑤언어별: narration_{lang} + 언어별 Edge TTS 보이스.
+    """컷 나레이션 → 오디오. ⑤언어별: narration_{lang}. 실패는 예외(잡 실패).
 
     lang 은 config.LANGUAGES 중 하나. narration_{lang} 이 비면 ko 로 폴백(부분 번역 누락 방지).
+    cut["tts_preset"] = 제미나이 라인 묶음(config.GEMINI_TTS_PRESETS 키, render.py 가 채운다). 없으면 논문 단독.
     """
-    provider = config.TTS_PROVIDER
+    provider = config.validate_tts_provider(config.TTS_PROVIDER, allow_placeholder=True)
     est = int(cut.get("estimated_sec") or config.CUT_MIN_SEC)
-    if provider in ("edge", "google", "elevenlabs", "gemini"):
-        # ★ 소리로 읽을 문장은 **자막과 다를 수 있다**(engine/speech_text.py): 영문 병기
-        #   괄호를 빼고 발음 교정을 적용한다. 2026-09-11 운영자 실측 — "네이처(Nature)" 를
-        #   한국어 TTS 가 "네이처 네이처" 로 두 번 읽었다. 화면에는 병기를 남긴다.
-        text = speech_text.for_speech(cut.get(f"narration_{lang}") or cut.get("narration_ko") or "")
-        if not text:
-            _silent_audio(out_path, est)
-            return {"path": out_path, "sec": est, "cost": 0.0, "words": []}
-        try:
-            if provider == "edge":
-                voice = config.EDGE_TTS_VOICE_BY_LANG.get(lang, config.EDGE_TTS_VOICE)
-                sec, words = _edge_synthesize(text, out_path, voice)
-            elif provider == "google":
-                sec, words = _google_synthesize(text, out_path, lang)
-            elif provider == "gemini":
-                from . import gemini_tts
-                sec, words = gemini_tts.synthesize(text, out_path), []
-            else:
-                sec, words = _elevenlabs_synthesize(text, out_path)
-        except Exception as exc:  # noqa: BLE001 — 그 컷만 무음 폴백(전체 중단 금지)
-            log.warning("%s TTS 실패(무음 폴백) cut=%s: %s",
-                        provider, cut.get("cut_no"), str(exc)[:140])
-            _silent_audio(out_path, est)
-            return {"path": out_path, "sec": est, "cost": 0.0, "words": []}
-        return {"path": out_path, "sec": sec, "cost": 0.0, "words": words}
-    if provider != "placeholder":
-        log.warning("알 수 없는 TTS_PROVIDER=%s → placeholder", provider)
-    _silent_audio(out_path, est)
-    return {"path": out_path, "sec": est, "cost": 0.0, "words": []}
+    # ★ 소리로 읽을 문장은 **자막과 다를 수 있다**(engine/speech_text.py): 영문 병기
+    #   괄호를 빼고 발음 교정을 적용한다. 2026-09-11 운영자 실측 — "네이처(Nature)" 를
+    #   한국어 TTS 가 "네이처 네이처" 로 두 번 읽었다. 화면에는 병기를 남긴다.
+    text = speech_text.for_speech(cut.get(f"narration_{lang}") or cut.get("narration_ko") or "")
+    if provider == "placeholder" or not text:
+        _silent_audio(out_path, est)
+        return {"path": out_path, "sec": est, "cost": 0.0, "words": []}
+    cost, words = 0.0, []
+    if provider == "gemini":
+        from . import gemini_tts
+
+        preset = cut.get("tts_preset") or "paper_solo"
+        # 조립 끝에서 전체를 RENDER_PLAYBACK_SPEED 배속하므로 여기서 나눠 둔다 — 완성 영상의 말 속도가 묶음 값이 된다(이중 배속 방지).
+        speed = config.GEMINI_TTS_PRESETS[preset]["speed"] / config.RENDER_PLAYBACK_SPEED
+        before = gemini_tts.SPENT["usd"]
+        sec = gemini_tts.synthesize(text, out_path, speed=speed, preset=preset)
+        cost = gemini_tts.SPENT["usd"] - before
+    elif provider == "google":
+        sec, words = _google_synthesize(text, out_path, lang)
+    else:
+        sec, words = _elevenlabs_synthesize(text, out_path)
+    # 길이를 못 잰 것(ffprobe)은 합성 실패가 아니다 — 소리는 남기고 길이만 폴백한다.
+    measured = sec
+    if measured <= 0.0:
+        measured = float(words[-1]["end"]) if words else float(config.CUT_MIN_SEC)
+    return {"path": out_path, "sec": measured, "cost": cost, "words": words}

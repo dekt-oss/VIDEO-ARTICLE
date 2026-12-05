@@ -21,7 +21,6 @@ def _load():
 def test_template_voices_match_presets(monkeypatch, tmp_path):
     S = _load()
     P = config.GEMINI_TTS_PRESETS
-    assert S.GEMINI is True                                   # 기본 제미나이
     assert (S.GVOICE["T"], S.GVOICE["H"]) == (P["haru_host"]["voice"], P["haru_guest"]["voice"])
     assert S.GTEMPO == P["haru_host"]["speed"] == P["haru_guest"]["speed"]
     seen = []
@@ -43,7 +42,6 @@ def test_template_auth_error_stops_at_first_call(monkeypatch, tmp_path):
         raise gemini_tts.GeminiTTSAuthError("gemini TTS 402")
     monkeypatch.setattr(gemini_tts, "synthesize", denied)
     monkeypatch.setattr(S, "HERE", tmp_path)
-    monkeypatch.setattr(S, "GEMINI", True)
     monkeypatch.setitem(S.SHORTS, "t", {"lines": [["T", "안녕"]]})
     import pytest
     with pytest.raises(gemini_tts.GeminiTTSAuthError):
@@ -52,6 +50,13 @@ def test_template_auth_error_stops_at_first_call(monkeypatch, tmp_path):
 
 
 def test_episode_follows_tts_engine_switch(monkeypatch):
-    # 논문 편이 TTS_ENGINE=edge 를 무시하고 유료 음성을 강제로 부르지 않는다(Codex P1)
+    # TTS_ENGINE=edge 는 조용히 무시하고 유료 음성을 부르는 게 아니라 오류다(2026-12-05 제미나이 전용). 편은 틀의 make_tts 를 그대로 쓴다.
     src = (TOOLS / "episodes" / "paper_2611_23375.py").read_text(encoding="utf-8")
-    assert "S.GEMINI = True" not in src
+    assert "S.GEMINI = True" not in src and "S.make_tts(" in src
+    S = _load()
+    import pytest
+    monkeypatch.setenv("TTS_ENGINE", "edge")
+    monkeypatch.setattr(gemini_tts, "synthesize", lambda *a, **k: pytest.fail("edge 설정에서 음성을 불렀다"))
+    monkeypatch.setitem(S.SHORTS, "t", {"lines": [["T", "안녕"]]})
+    with pytest.raises(ValueError, match="TTS_ENGINE"):
+        S.make_tts("t")

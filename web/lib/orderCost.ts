@@ -3,7 +3,7 @@
 // ★ 반드시 맞아야 하는 규칙 하나: **언어는 비용을 곱하지 않는다.**
 //   이미지·Veo 클립은 언어 독립 캐시라 KO 렌더가 만든 에셋을 EN 렌더가 그대로 쓴다
 //   (engine/assemble.py content_hash 에 lang 필드가 없다 — tests/test_shared_assets.py 가 고정).
-//   TTS 는 edge-tts 로 $0. 그래서 총액은 **버전 수**로만 늘어난다.
+//   TTS 는 제미나이로 편당 몇 센트라 이 어림에 넣지 않는다. 그래서 총액은 **버전 수**로만 늘어난다.
 //   이걸 틀리면 확인 모달이 실제의 두 배를 보여주고, 운영자가 하지 않아도 될 걱정을 한다.
 //
 // ★ 단가를 여기서 다시 계산하지 않는다. `header.cost_plan.estimated_total_generation_cost_usd`

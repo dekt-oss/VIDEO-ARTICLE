@@ -4,7 +4,7 @@
     python -m scripts.explainer_s2 --directive <경로.json>          # 다른 지시서 파일로 같은 계산
     python -m scripts.explainer_s2 preflight                        # 무료 GET 한 번(모델 조회) — 생성 호출이 아니다. GEMINI_API_KEY 필요
     python -m scripts.explainer_s2 status --plan-id <uuid>          # 읽기: 편 상태·슬롯·후보·결재
-    python -m scripts.explainer_s2 plan --plan-id <uuid> --yes --approve "…"    # 운영 0원: 지시서 작업 요청 → 워커 1회(TTS 실측 → 지시서·금액)
+    python -m scripts.explainer_s2 plan --plan-id <uuid> --yes --approve "…"    # 운영(음성 몇 센트): 지시서 작업 요청 → 워커 1회(제미나이 TTS 실측 → 지시서·금액)
     python -m scripts.explainer_s2 buy  --plan-id <uuid> --yes --approve "…"    # 운영(돈): 결재 등록(상한 $2.60) → 구매 요청(through_n=훅) → 워커 1회
 
 구매(buy)는 그 위에 운영자 PC 에서 이 한 회만 DRINKS_EXPLAINER_PROVIDER_SEND_ENABLED=1 을 켜야 움직인다. 코드가 켜지 않는다.
@@ -98,12 +98,12 @@ def status(args: argparse.Namespace) -> int:
 
 
 def plan(args: argparse.Namespace) -> int:
-    """지시서 작업(0원·edge TTS). 운영 DB 에 작업을 넣으므로 --yes 를 받는다."""
-    print(st.approval_sentence(STAGE, purpose="장면별 지시서 만들기(0원, TTS 실측)", cap_usd=0.0, estimate_usd=0.0, scope="explainer_plan 작업 1건 + 워커 1회"))
+    """지시서 작업(영상·그림 구매 없음, 제미나이 TTS 만). 운영 DB 에 작업을 넣으므로 --yes 를 받는다."""
+    print(st.approval_sentence(STAGE, purpose="장면별 지시서 만들기(영상·그림 0원, 제미나이 TTS 실측 몇 센트)", cap_usd=0.0, estimate_usd=0.0, scope="explainer_plan 작업 1건 + 워커 1회"))
     st.require_yes(args, "운영 DB 쓰기")
     rpc, dp = _rpc_and_storage()
     rpc("drinks_explainer_request_plan", {"plan_revision_id": args.plan_id, "provider": "omni"})
-    res = dp.run_queue(rpc, dp.Storage(), worker_id="s2-plan", tts="edge", max_jobs=1)
+    res = dp.run_queue(rpc, dp.Storage(), worker_id="s2-plan", tts="gemini", max_jobs=1)
     st.dump(st.preview_dir("explainer-s2") / "live-plan.json", res)
     print(json.dumps(res, ensure_ascii=False, default=str)[:2000])
     return status(args)
@@ -138,7 +138,7 @@ def buy(args: argparse.Namespace) -> int:
         approval_id = a["approval_id"]
         print(f"결재 등록: {approval_id} 상한 ${scope['cap_usd']:.2f}")
     rpc("drinks_explainer_request_buy", {"plan_revision_id": args.plan_id, "spend_approval_id": approval_id, "through_n": scope["through_n"]})
-    res = dp.run_queue(rpc, dp.Storage(), worker_id="s2-buy", tts="edge", max_jobs=1)
+    res = dp.run_queue(rpc, dp.Storage(), worker_id="s2-buy", tts="gemini", max_jobs=1)
     st.dump(st.preview_dir("explainer-s2") / "live-buy.json", {"approval_id": approval_id, "scope": {k: v for k, v in scope.items() if k != "rows"}, "worker": res})
     print(json.dumps(res, ensure_ascii=False, default=str)[:2000])
     print("다음(사람): 대시보드 제작 화면에서 후보를 보고 판정·선택한다. 첫 프레임 고정·실측 길이·청구 토큰은 status 로 본다.")
