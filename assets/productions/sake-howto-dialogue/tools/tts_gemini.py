@@ -37,3 +37,4 @@ for k, (sid, who, text) in enumerate(BEATS):
     out.append({'k': k, 'sid': sid, 'who': who, 'file': f'assets/vo/b{k:02d}.mp3', 'sec': round(d, 3), 'head': head, 'end': end})
     print(k, who, round(d, 2), spoken(text), flush=True)
     (vo / 'vo.json').write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding='utf-8')
+(vo / 'vo.json').write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding='utf-8')   # 다시 받지 않은 뒷줄까지 마저 쓴다

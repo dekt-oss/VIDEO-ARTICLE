@@ -13,9 +13,9 @@
   "sid": "hook",
   "who": "J",
   "file": "assets/vo/b01.mp3",
-  "sec": 2.52,
-  "head": 0.107,
-  "end": 2.395
+  "sec": 2.76,
+  "head": 0.086,
+  "end": 2.606
  },
  {
   "k": 2,
@@ -49,27 +49,27 @@
   "sid": "label",
   "who": "R",
   "file": "assets/vo/b05.mp3",
-  "sec": 2.232,
-  "head": 0.047,
-  "end": 2.043
+  "sec": 2.28,
+  "head": 0.0,
+  "end": 2.065
  },
  {
   "k": 6,
   "sid": "label",
   "who": "J",
   "file": "assets/vo/b06.mp3",
-  "sec": 3.768,
-  "head": 0.086,
-  "end": 3.663
+  "sec": 3.48,
+  "head": 0.204,
+  "end": 3.367
  },
  {
   "k": 7,
   "sid": "label",
   "who": "J",
   "file": "assets/vo/b07.mp3",
-  "sec": 3.528,
-  "head": 0.112,
-  "end": 3.441
+  "sec": 3.432,
+  "head": 0.122,
+  "end": 3.292
  },
  {
   "k": 8,
@@ -139,9 +139,9 @@
   "sid": "end",
   "who": "J",
   "file": "assets/vo/b15.mp3",
-  "sec": 2.544,
-  "head": 0.154,
-  "end": 2.399
+  "sec": 2.52,
+  "head": 0.07,
+  "end": 2.408
  },
  {
   "k": 16,

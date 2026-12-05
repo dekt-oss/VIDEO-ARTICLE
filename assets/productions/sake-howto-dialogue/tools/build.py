@@ -248,7 +248,7 @@ out['hook'] = scene('hook', f'<div id="hk-world-wrap" class="wwrap">{hook_world}
 b = BT['meter']; p = 'mt'
 Y0, KK, TX = 915, 8.5, 540
 # 2026-12-05 운영자: 이름 칩이 빽빽해 보기 힘들다 → 대표 넷만(유키비에·하나비에 / 누루캉·아츠캉), 상온·나머지 이름은 뺐다.
-REP = [('mt-n0', '유키비에', 5, -1, 34, COLD, '#DBEAFE'), ('mt-n1', '하나비에', 10, -1, -34, COLD, '#DBEAFE'),
+REP = [('mt-n0', '유키비에', 5, 1, 30, COLD, '#DBEAFE'), ('mt-n1', '하나비에', 10, 1, -30, COLD, '#DBEAFE'),
        ('mt-w2', '누루캉', 40, 1, 34, WARM, '#FFEDD5'), ('mt-w4', '아츠캉', 50, 1, -34, WARM, '#FFEDD5')]
 CHIP_AT = {}
 chips = ''
@@ -310,12 +310,12 @@ label_world = f'''<svg class="world" viewBox="0 0 1080 1920" xmlns="http://www.w
   <ellipse id="lb-gc" cx="300" cy="760" rx="300" ry="300" fill="url(#lb-cool)" opacity="0"/>
   <ellipse id="lb-gw" cx="790" cy="780" rx="300" ry="300" fill="url(#lb-warm)" opacity="0"/>
   <g id="lb-snow" opacity="0">{SNOW}</g>
-  <g id="lb-btw">{K.sake_bottle(p, 'lb-bt', 300, 950, 0.95, label_id='lb-l', labels=('吟醸',), frost=True)}</g>
-  {W.apple('lb-apple', 140, 780, 0.9)}{K.banana('lb-banana', 150, 880, 1.1)}
-  <g id="lb-tkw">{K.tokkuri(p, 'lb-tk', 760, 950, 1.1)}{K.steam('lb-st', 760, 660, 3, 120)}{K.ochoko(p, 'lb-oc', 930, 950, 0.95)}</g>
+  <g id="lb-btw">{K.sake_bottle(p, 'lb-bt', 340, 950, 0.95, label_id='lb-l', labels=('吟醸',), frost=True)}</g>
+  {W.apple('lb-apple', 190, 780, 0.9)}{K.banana('lb-banana', 200, 880, 1.1)}
+  <g id="lb-tkw">{K.tokkuri(p, 'lb-tk', 760, 950, 1.1)}{K.steam('lb-st', 760, 660, 3, 120)}{K.ochoko(p, 'lb-oc', 905, 950, 0.8)}</g>
 </svg>'''
 html = (boom('lb-q', '?', 540, 600, 130, '#E5E7EB')
-        + chip_at('lb-t0', '과일 향 → 차갑게', 300, 470, f'border-color:{COLD}; color:{COLD}; font-size:38px; background:#EFF6FF;')
+        + chip_at('lb-t0', '과일 향 → 차갑게', 330, 470, f'border-color:{COLD}; color:{COLD}; font-size:38px; background:#EFF6FF;')
         + chip_at('lb-t1', '쌀 맛·드라이 → 따뜻하게', 740, 470, f'border-color:{WARM}; color:{WARM}; font-size:36px; background:#FFF7ED;'))
 d6, d7 = dur('label', 1), dur('label', 2)
 js = [BLUR_IN.format('lb'),
@@ -324,10 +324,10 @@ js = [BLUR_IN.format('lb'),
       pop('#lb-q', b[0] + 0.7), out_(['#lb-q'], b[1] - 0.1),
       # 6 과일 향 → 차갑게 (파란빛·눈송이·사과·바나나)
       fade_in('#lb-gc', b[1] + 0.1, 0.4), fade_in('#lb-snow', b[1] + 0.3, 0.4),
-      f'tl.to("#lb-btw", {{ scale: 1.08, duration: 0.3, yoyo: true, repeat: 1, svgOrigin: "300 950" }}, {b[1] + 0.1});',
+      f'tl.to("#lb-btw", {{ scale: 1.08, duration: 0.3, yoyo: true, repeat: 1, svgOrigin: "340 950" }}, {b[1] + 0.1});',
       pop('#lb-t0', b[1] + 0.3), pop('#lb-apple', b[1] + 0.6, -8), pop('#lb-banana', b[1] + 0.8, 6),
       f'tl.to("#lb-tkw", {{ opacity: 0.35, duration: 0.3 }}, {b[1] + 0.1});',
-      f'tl.to("#lb-btw", {{ scale: 1.08, duration: 0.25, yoyo: true, repeat: 1, svgOrigin: "300 950" }}, {round(b[1] + d6 * 0.7, 2)});',
+      f'tl.to("#lb-btw", {{ scale: 1.08, duration: 0.25, yoyo: true, repeat: 1, svgOrigin: "340 950" }}, {round(b[1] + d6 * 0.7, 2)});',
       # 7 쌀 맛·드라이 식중주 → 따뜻하게 (주황빛·김)
       f'tl.to("#lb-tkw", {{ opacity: 1, duration: 0.3 }}, {b[2]});',
       f'tl.to(["#lb-btw", "#lb-apple", "#lb-banana", "#lb-snow", "#lb-gc"], {{ opacity: 0.35, duration: 0.3 }}, {b[2]});',
