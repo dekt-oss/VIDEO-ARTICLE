@@ -56,8 +56,10 @@ def caps_js(w, off=0.0):
     for k, (t, a, b, v) in enumerate(CAP[w]):
         e = f'#{w}-cap{k}'
         js.append(f'tl.fromTo("{e}", {{ opacity: 0, scale: 0.96, filter: "blur(8px)" }}, {{ opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }}, {round(off + a, 3)});')
-        end = b if b is not None else SCN[w] - 0.15
-        js.append(f'tl.to("{e}", {{ opacity: 0, filter: "blur(6px)", duration: 0.12, ease: "power2.in" }}, {round(off + end - 0.12, 3)});')
+        if b is None:   # 장면의 마지막 자막은 다음 장면 첫 자막이 뜰 때까지 둔다(빈 말풍선 깜빡임 방지)
+            nxt = [x for x in ORDER[ORDER.index(w) + 1:] if CAP[x]]
+            b = (STARTS[nxt[0]] + CAP[nxt[0]][0][1] - off) if nxt else SCN[w] - 0.15
+        js.append(f'tl.to("{e}", {{ opacity: 0, duration: 0.06 }}, {round(off + b - 0.06, 3)});')
     return '\n    '.join(js)
 
 
@@ -170,13 +172,12 @@ TH_CSS = """
     .th-t { position: absolute; left: 0; right: 0; text-align: center; font-family: 'Wanted Sans'; font-weight: 800; letter-spacing: -0.04em;
              -webkit-text-stroke: 10px #120A05; paint-order: stroke fill; }
 """
-thumb_html = (f'<div class="th-t" style="top:380px; font-size:118px; color:#fff;">18년이 12년보다</div>'
+thumb_html = (f'<div class="th-t" style="top:390px; font-size:96px; color:#fff;">위스키 18년이 12년보다</div>'
               f'<div class="th-t" style="top:520px; font-size:150px; color:{YEL};">무조건</div>'
               f'<div class="th-t" style="top:690px; font-size:118px; color:#fff;">더 맛있다고?</div>'
               f'<div id="th-no" class="th-t" style="top:860px; font-size:96px; color:#fff;"><span style="background:#DC2626; -webkit-text-stroke:0; border:6px solid #120A05; border-radius:24px; padding:6px 34px;">아닐 수도!</span></div>'
               '<div class="th-t" style="top:1350px; left:64px; right:auto; width:300px; font-size:72px; color:#FDE68A;">12년</div><div class="th-t" style="top:1350px; left:715px; right:auto; width:300px; font-size:72px; color:#FDBA74;">18년</div>')
-js = ['tl.fromTo("#th-no", { scale: 1.6, opacity: 0, rotation: -8 }, { scale: 1, opacity: 1, rotation: -4, duration: 0.25, ease: "power4.in" }, 0.25);',
-      'tl.to("#th-wrap", { opacity: 0, filter: "blur(10px)", duration: 0.18, ease: "power2.in" }, ' + str(round(SCN['thumb'] - 0.18, 2)) + ');']
+js = ['tl.fromTo("#th-no", { scale: 1.6, opacity: 0, rotation: -8 }, { scale: 1, opacity: 1, rotation: -4, duration: 0.25, ease: "power4.in" }, 0.25);']
 out['thumb'] = scene('thumb', f'<style>{TH_CSS}</style><div id="th-wrap" style="position:absolute; inset:0;">{thumb_world}{thumb_html}</div>', '\n    '.join(js))
 
 # ===================== 세계 1: 두 잔 대결 (문장 0~3) =====================
@@ -196,7 +197,7 @@ html = (chip_at('du-f12', f'{mini_icon("lemon")}상큼한 생과일', 340, 470, 
         + f'<span id="du-k0" class="chip">{mini_icon("spiky")}거친 맛</span><span id="du-a0" class="arrow">→</span>'
         + f'<span id="du-k1" class="chip">{mini_icon("round")}둥근 맛</span><span id="du-a1" class="arrow">+</span>'
         + f'<span id="du-k2" class="chip" style="background:{YEL};">묵직한 입안</span></div>'
-        + boom('du-boom0', '?!', 540, 560, 110) + boom('du-boom3', '묵직~', 820, 600, 64, '#FBBF77'))
+        + boom('du-boom0', '?!', 540, 560, 110) + boom('du-boom3', '묵직~', 900, 720, 64, '#FBBF77'))
 FR12 = ['#du-lemon', '#du-apple']; FR18 = ['#du-peach', '#du-raisin']
 js = ['tl.set("#du-cam", { x: 0, y: 0, scale: 1, svgOrigin: "0 0" }, 0);',
       # 0 훅: 두 잔이 미끄러져 들어와 '쨍'
@@ -221,19 +222,18 @@ js = ['tl.set("#du-cam", { x: 0, y: 0, scale: 1, svgOrigin: "0 0" }, 0);',
       f'tl.fromTo("#du-orb", {{ opacity: 0 }}, {{ opacity: 1, duration: 0.35 }}, {b[3] + 1.0});',
       f'tl.to("#du-a1", {{ opacity: 1, duration: 0.2 }}, {b[3] + 1.5});', pop('#du-k2', b[3] + 1.6),
       out_(['#du-orb'], b[3] + 2.6, 0.3),
-      f'tl.to("#du-g18", {{ y: 10, duration: 0.18, ease: "power3.in", yoyo: true, repeat: 1 }}, {b[3] + 1.9});', pop('#du-boom3', b[3] + 1.9, 4),
-      f'tl.to("#du-world-wrap", {{ opacity: 0, filter: "blur(8px)", duration: 0.2, ease: "power2.in" }}, {round(D - 0.2, 2)});']
+      f'tl.to("#du-g18", {{ y: 10, duration: 0.18, ease: "power3.in", yoyo: true, repeat: 1 }}, {b[3] + 1.9});', pop('#du-boom3', b[3] + 1.9, 4)]
 out['duel'] = scene('duel', f'<div id="du-world-wrap" class="wwrap">{duel_world}{html}</div>', '\n    '.join(js))
 
 # ===================== 세계 2: 숙성 창고 — 천사의 몫 (문장 4~5) =====================
 b = BT['cask']; D = SCN['cask']; p = 'ck'
-LV0 = 670
+LV0 = 655
 drops = ''.join(drop(f'ck-d{k}', 520 + (k % 3) * 20, 560, 11) for k in range(9))
 cask_world = f'''<svg class="world" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg">{W.defs(p)}
   <g id="ck-cam">
     {W.warehouse(p)}
-    {W.barrel_front(p, 'ck-barrel', 540, 540, 1030, 200, 246, 'ck-liq', LV0)}
-    {W.wisps(p, 'ck-v', 540, 540, 5)}
+    {W.barrel_front(p, 'ck-barrel', 540, 520, 905, 180, 220, 'ck-liq', LV0)}
+    {W.wisps(p, 'ck-v', 540, 520, 5)}
     {drops}{W.angel(p, 'ck-angel', 830, 640)}
   </g>
 </svg>'''
@@ -242,8 +242,8 @@ hud = '<div class="hud">' + ''.join(f'<span id="ck-h{k}">⏳ {t}</span>' for k, 
 html = (hud + chip_at('ck-rate', '매년 술 1~3% 증발', 760, 470, f'background:{YEL};')
         + chip_at('ck-name', '천사의 몫', 800, 470, 'font-size:40px;')
         + chip_at('ck-why', '줄어든 양 + 기다린 시간', 470, 470, f'border-color:{TOMATO};'))
-lv_end = 90
-js = ['tl.fromTo("#ck-world-wrap", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 0);',
+lv_end = 70
+js = ['tl.fromTo("#ck-world-wrap", { filter: "blur(10px)" }, { filter: "blur(0px)", duration: 0.25, ease: "power3.out" }, 0);',
       'tl.set("#ck-cam", { x: 0, y: 0, scale: 1, svgOrigin: "0 0" }, 0);',
       'tl.fromTo("#ck-cam", { scale: 1.12, x: -65, y: -90 }, { scale: 1, x: 0, y: 0, duration: 1.2, ease: "power2.out" }, 0);',
       f'tl.set("#ck-h0", {{ opacity: 1 }}, {b[0]});',
@@ -257,8 +257,7 @@ js = ['tl.fromTo("#ck-world-wrap", { opacity: 0, filter: "blur(8px)" }, { opacit
       f'tl.fromTo("#ck-angel", {{ opacity: 0, y: 60 }}, {{ opacity: 1, y: 0, duration: 0.5, ease: "back.out(1.6)" }}, {b[1] + 0.1});',
       f'tl.to("#ck-angel", {{ y: -12, duration: 0.4, yoyo: true, repeat: 5, ease: "sine.inOut" }}, {b[1] + 0.6});',
       pop('#ck-name', b[1] + 0.4),
-      pop('#ck-why', b[1] + 2.2),
-      f'tl.to("#ck-world-wrap", {{ opacity: 0, filter: "blur(8px)", duration: 0.15, ease: "power2.in" }}, {round(D - 0.15, 2)});']
+      pop('#ck-why', b[1] + 2.2)]
 out['cask'] = scene('cask', f'<div id="ck-world-wrap" class="wwrap">{cask_world}{html}</div>', '\n    '.join(js))
 
 # ===================== 세계 3: 쿨일라 두 병 (문장 6~8) =====================
@@ -278,7 +277,7 @@ html = (chip_at('pt-name', '쿨일라 12 vs 18', 540, 470, 'font-size:38px;')
         + chip_at('pt-s12', f'{mini_icon("wave")}바다 향{mini_icon("smoke")}연기 향', 300, 470, f'border-color:{C12};')
         + chip_at('pt-pick', '개성파 픽 = 12년', 740, 540, f'background:{YEL};')
         + boom('pt-boom', '팡!', 300, 600, 110, '#E5E7EB'))
-js = ['tl.fromTo("#pt-world-wrap", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 0);',
+js = ['tl.fromTo("#pt-world-wrap", { filter: "blur(10px)" }, { filter: "blur(0px)", duration: 0.25, ease: "power3.out" }, 0);',
       'tl.set("#pt-cam", { x: 0, y: 0, scale: 1, svgOrigin: "0 0" }, 0);',
       'tl.fromTo("#pt-b12", { y: -500, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: "power3.in" }, 0.1);',
       'tl.fromTo("#pt-b18", { y: -500, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: "power3.in" }, 0.3);',
@@ -300,8 +299,7 @@ js = ['tl.fromTo("#pt-world-wrap", { opacity: 0, filter: "blur(8px)" }, { opacit
       cam('#pt-cam', b[2] + 0.1, 1.2, 340, 760, 0.7, 420, 780),
       f'tl.fromTo("#pt-heart", {{ opacity: 0, scale: 0.3 }}, {{ opacity: 1, scale: 1, duration: 0.4, ease: "back.out(2)", svgOrigin: "470 640" }}, {b[2] + 0.6});',
       f'tl.to("#pt-heart", {{ scale: 1.12, duration: 0.25, yoyo: true, repeat: 5, ease: "sine.inOut", svgOrigin: "470 640" }}, {b[2] + 1.0});',
-      pop('#pt-pick', b[2] + 1.4),
-      f'tl.to("#pt-world-wrap", {{ opacity: 0, filter: "blur(8px)", duration: 0.15, ease: "power2.in" }}, {round(D - 0.15, 2)});']
+      pop('#pt-pick', b[2] + 1.4)]
 out['peat'] = scene('peat', f'<div id="pt-world-wrap" class="wwrap">{peat_world}{html}</div>', '\n    '.join(js))
 
 # ===================== 세계 4: 막내 나이 (문장 9) =====================
@@ -323,15 +321,14 @@ blend_world = f'''<svg class="world" viewBox="0 0 1080 1920" xmlns="http://www.w
 </svg>'''
 html = (chip_at('bl-rule', '표시 나이 = 가장 어린 술', 540, 420, f'background:{YEL};')
         + boom('bl-boom', '막내!', 850, 790, 64, YEL))
-js = ['tl.fromTo("#bl-world-wrap", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 0);',
+js = ['tl.fromTo("#bl-world-wrap", { filter: "blur(10px)" }, { filter: "blur(0px)", duration: 0.25, ease: "power3.out" }, 0);',
       'tl.set("#bl-cam", { x: 0, y: 0, scale: 1, svgOrigin: "0 0" }, 0);',
       *[f'tl.fromTo("#bl-c{k}", {{ opacity: 0, scale: 0.6 }}, {{ opacity: 1, scale: 1, duration: 0.35, ease: "back.out(1.7)", svgOrigin: "{x} {HY}" }}, {round(0.2 + k * 0.2, 2)});' for k, (x, _) in enumerate(CASKS)],
       *[f'tl.fromTo("#bl-s{k}", {{ attr: {{ "stroke-dashoffset": 1.1 }} }}, {{ attr: {{ "stroke-dashoffset": 0 }}, duration: 0.5, ease: "power2.in" }}, {round(0.6 + k * 0.15, 2)});' for k in range(3)],
       out_([f'#bl-s{k}' for k in range(3)], 1.8, 0.3),
       f'tl.to(["#bl-c0", "#bl-c1"], {{ opacity: 0.45, duration: 0.3 }}, {b[0] + 1.7});',
       f'tl.fromTo("#bl-crown", {{ opacity: 0, y: -40 }}, {{ opacity: 1, y: 0, duration: 0.4, ease: "bounce.out" }}, {b[0] + 1.9});',
-      pop('#bl-rule', b[0] + 1.2), pop('#bl-boom', b[0] + 2.1, 6),
-      f'tl.to("#bl-world-wrap", {{ opacity: 0, filter: "blur(8px)", duration: 0.15, ease: "power2.in" }}, {round(D - 0.15, 2)});']
+      pop('#bl-rule', b[0] + 1.2), pop('#bl-boom', b[0] + 2.1, 6)]
 out['blend'] = scene('blend', f'<div id="bl-world-wrap" class="wwrap">{blend_world}{html}</div>', '\n    '.join(js))
 
 # ===================== 세계 5: 결론·퀴즈·팔로우 → 첫 장면(두 잔)으로 돌아와 반복 재생 =====================
@@ -345,7 +342,7 @@ html = (chip_at('qz-free', '정답 없음 → 입맛대로!', 540, 470, f'font-s
         + f'''<div style="position:absolute; left:240px; top:470px; width:600px; display:flex; justify-content:center;">
       <div id="qz-follow" style="opacity:0; display:flex; align-items:center; gap:18px; background:{TOMATO}; color:#fff; border:5px solid {INK}; border-radius:999px; padding:12px 36px; font-family:'Wanted Sans'; font-weight:800; font-size:54px;">＋ 팔로우</div></div>'''
         + chip_at('qz-handle', '술째리고 @sooljjerigo', 540, 580, 'font-size:34px;'))
-js = ['tl.fromTo("#qz-world-wrap", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.25, ease: "power4.out" }, 0);',
+js = ['tl.fromTo("#qz-world-wrap", { filter: "blur(10px)" }, { filter: "blur(0px)", duration: 0.25, ease: "power3.out" }, 0);',
       'tl.set("#qz-duo", { x: 108, y: 230, scale: 0.8, svgOrigin: "0 0" }, 0);',
       pop('#qz-free', b[0] + 0.4),
       'tl.to("#qz-g12", { y: -10, duration: 0.3, yoyo: true, repeat: 1 }, ' + str(b[0] + 1.6) + ');',
@@ -388,10 +385,7 @@ frame = f"""<template>
     #fr-handle {{ position: absolute; left: 0; right: 0; top: 1376px; text-align: center; font-family: 'Pretendard'; font-weight: 700; font-size: 32px; color: #F6D9B8; opacity: 0.85; }}
   </style>
   <div id="root" data-composition-id="frame" data-width="1080" data-height="1920">
-    <svg id="fr-counter" viewBox="0 0 1080 590" xmlns="http://www.w3.org/2000/svg">
-      <rect x="0" y="0" width="1080" height="590" fill="#8A4A26"/><rect x="0" y="0" width="1080" height="30" fill="#A8693A"/><rect x="0" y="30" width="1080" height="8" fill="#5A2E14"/>{grain_lines}
-    </svg>
-    <div id="fr-handle" data-layout-ignore>술째리고 &nbsp;@sooljjerigo</div>
+
   </div>
   <script>
     const tl = gsap.timeline({{ paused: true }});
@@ -404,16 +398,23 @@ frame = f"""<template>
 front = f"""<template>
   <style>{CSS}
     #root {{ color: {CREAM}; }}
-    #fr-top {{ position: absolute; left: 0; top: 0; width: 1080px; height: 640px; background: linear-gradient(180deg, rgba(10,6,3,0.92) 0%, rgba(10,6,3,0.7) 55%, rgba(10,6,3,0) 100%); }}
+    #fr-top {{ position: absolute; left: 0; top: 0; width: 1080px; height: 640px; background: linear-gradient(180deg, rgba(10,6,3,0.55) 0%, rgba(10,6,3,0.35) 60%, rgba(10,6,3,0) 100%); }}
     #fr-badgebox {{ position: absolute; left: 0; right: 0; top: 330px; text-align: center; }}
     #fr-badge {{ display: inline-block; font-weight: 700; font-size: 30px; color: #fff; background: {TOMATO}; border-radius: 999px; padding: 6px 24px; }}
     .ch {{ position: absolute; left: 0; right: 0; top: 384px; text-align: center; font-family: 'Wanted Sans'; font-weight: 800; font-size: 80px; line-height: 1.1; letter-spacing: -0.035em; color: {CREAM}; opacity: 0; }}
     #fr-jjeri {{ position: absolute; left: 34px; top: 1084px; width: 218px; }}
     #fr-bubble {{ position: absolute; left: 262px; top: 1040px; width: 754px; height: 200px; background: {CREAM}; border: 5px solid {INK}; border-radius: 30px; box-shadow: 0 8px 0 rgba(0,0,0,0.25); }}
     #fr-tail {{ position: absolute; left: 224px; top: 1114px; width: 44px; height: 52px; }}
+    #fr-counter {{ position: absolute; left: 0; top: 1330px; width: 1080px; height: 590px; }}
+    #fr-handle {{ position: absolute; left: 0; right: 0; top: 1376px; text-align: center; font-family: 'Pretendard'; font-weight: 700; font-size: 32px; color: #F6D9B8; opacity: 0.85; }}
   </style>
   <div id="root" data-composition-id="front" data-width="1080" data-height="1920">
+
     <div id="fr-chrome">
+    <svg id="fr-counter" viewBox="0 0 1080 590" xmlns="http://www.w3.org/2000/svg">
+      <rect x="0" y="0" width="1080" height="590" fill="#8A4A26"/><rect x="0" y="0" width="1080" height="30" fill="#A8693A"/><rect x="0" y="30" width="1080" height="8" fill="#5A2E14"/>{grain_lines}
+    </svg>
+    <div id="fr-handle" data-layout-ignore>술째리고 &nbsp;@sooljjerigo</div>
       <div id="fr-top"></div>
       <div id="fr-badgebox"><span id="fr-badge">째리의 술 해부 · 위스키</span></div>
       {ch_html}

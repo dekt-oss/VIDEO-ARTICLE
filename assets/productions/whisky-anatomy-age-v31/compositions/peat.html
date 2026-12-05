@@ -58,7 +58,7 @@
   </div>
   <script>
     const tl = gsap.timeline({ paused: true });
-    tl.fromTo("#pt-world-wrap", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 0);
+    tl.fromTo("#pt-world-wrap", { filter: "blur(10px)" }, { filter: "blur(0px)", duration: 0.25, ease: "power3.out" }, 0);
     tl.set("#pt-cam", { x: 0, y: 0, scale: 1, svgOrigin: "0 0" }, 0);
     tl.fromTo("#pt-b12", { y: -500, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: "power3.in" }, 0.1);
     tl.fromTo("#pt-b18", { y: -500, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: "power3.in" }, 0.3);
@@ -92,7 +92,6 @@
     tl.fromTo("#pt-heart", { opacity: 0, scale: 0.3 }, { opacity: 1, scale: 1, duration: 0.4, ease: "back.out(2)", svgOrigin: "470 640" }, 7.406);
     tl.to("#pt-heart", { scale: 1.12, duration: 0.25, yoyo: true, repeat: 5, ease: "sine.inOut", svgOrigin: "470 640" }, 7.806);
     tl.fromTo("#pt-pick", { scale: 0.5, opacity: 0, rotation: -6 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.38, ease: "back.out(1.7)", transformOrigin: "50% 50%" }, 8.206);
-    tl.to("#pt-world-wrap", { opacity: 0, filter: "blur(8px)", duration: 0.15, ease: "power2.in" }, 9.38);
     window.__timelines["peat"] = tl;
   </script>
 </template>
