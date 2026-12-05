@@ -317,3 +317,15 @@ def test_bar_badge_does_not_cover_values():
     css, body, js = templates.bar_compare("x", s, lambda i: 0.0, 5.0)
     tops = [int(t) for t in re.findall(r'class="x-val"[^>]*top:(-?\d+)px', body)]
     assert tops and min(tops) >= 420, tops
+
+
+def test_plain_motion_output_is_byte_identical_after_dialogue_form():
+    # 대화형(D1) 추가 전 코드(e05d6ee)의 출력 해시. 엔진 버전 값만 뺀다(올리면 바뀌는 게 정상).
+    import hashlib
+    from engine.motion import directive
+    d = _norm()
+    assert d["header"].pop("engine_version") == config.DIRECTIVE_ENGINE_VERSION
+    digest = lambda t: hashlib.sha256(t.encode()).hexdigest()
+    assert digest(json.dumps(d, ensure_ascii=False)) == "bffdf4634abeed7728c53091a876406af4e6b1425393d436ba2ebf9a841b78eb"
+    assert digest(directive.MOTION_SYSTEM) == "9bae59cb3ffa9d23322648c7716d7609f61893cc67b8995fb875b6163b788f9c"
+

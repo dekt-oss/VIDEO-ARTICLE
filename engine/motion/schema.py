@@ -9,6 +9,8 @@
   설명 카드(text_card)로 바꾸고 경고를 남긴다 — 차단하지 않는다(fail-open, 기존 원칙).
 ★ 출처 줄(자료: 증권사 pN)은 LLM 이 쓰지 않는다. 가리킨 사실의 `source_page` 로 코드가 만든다
   — 지어낸 쪽수 금지(CLAUDE.md).
+★ 하나 박사 대화형(form="haru", docs/plans/2026-12-05-template-engine-dialogue-default.md): 컷은 대사
+  줄(lines)이고 검문은 **한 줄 단위**다. 헤더에 form·cover(표지=섬네일) 칸이 더 붙는다.
 """
 
 from __future__ import annotations
@@ -29,7 +31,7 @@ TEMPLATE_CUES: dict[str, int] = {
 # 숫자 토큰 = 부호 + 숫자 + 붙은 단위. **토큰째 정확히** 대조한다(코덱스 코드 리뷰: 부분문자열 비교는
 # 근거 "15조"에 화면 "5조", 근거 "-15.9%"에 화면 "15.9%"를 통과시켰다). "20~30%" 는 20 과 30% 로 나뉜다.
 # 단위는 긴 것부터(조원 > 조). 앞에 숫자·소수점이 붙어 있으면 토큰 중간이라 잡지 않는다.
-_UNITS = ("%p", "%", "bp", "배", "조원", "조", "억원", "억", "만원", "만km", "만명", "만대", "만", "천억원", "천억",
+_UNITS = ("%p", "%", "bp", "배", "십억원", "십억", "조원", "조", "억원", "억", "만원", "만km", "만명", "만대", "만", "천억원", "천억",
           "천원", "천", "원", "달러", "명", "대", "개", "년", "월", "일", "분기", "x", "X")
 # ★ 앞 글자가 무엇이든(한글·영문) 숫자는 전부 검문한다. 영문 뒤 숫자를 모델명(EV6·HBM4)으로 보고
 #   건너뛰었더니 'PER12 배'·'PBR0.8'·'ROE99퍼센트' 가 근거 없이 나갔다(독립 재검사 ❌C, 두 번).
@@ -61,7 +63,7 @@ def _norm(s: str) -> str:
 
 
 _RANGE_RE = re.compile(r"(\d[\d.,]*)\s*[~∼\-–]\s*(\d[\d.,]*)\s*(" + "|".join(re.escape(u) for u in _UNITS) + r")")
-_WON_UNIT = {"조원": "조", "억원": "억", "만원": "만", "천억원": "천억", "천원": "천"}
+_WON_UNIT = {"십억원": "십억", "조원": "조", "억원": "억", "만원": "만", "천억원": "천억", "천원": "천"}
 
 
 def _korean_amounts(text: str) -> str:
@@ -244,17 +246,135 @@ def _bar_units_match(slots: dict) -> bool:
     return len({t[2] for t in toks}) == 1
 
 
-def _scrub_title(text: str, facts: list[Any], warns: list[str]) -> str:
+def _scrub_title(text: str, facts: list[Any], warns: list[str], strict_sign: bool = True,
+                 code: str = "motion_title_number_dropped") -> str:
     """근거 없는 숫자 토큰을 **그 자리(단위 포함)째** 지운다(재검사 ❌B: 미등록 단위가 남았다)."""
-    bad = set(number_gate(text, facts))
+    bad = set(number_gate(text, facts, strict_sign=strict_sign))
     if not bad:
         return text.strip()
-    warns.append(f"motion_title_number_dropped:{','.join(sorted(bad))[:40]}")
+    warns.append(f"{code}:{','.join(sorted(bad))[:40]}")
     src, spans = token_spans(text)
     for a, b, tok in reversed(spans):
         if "".join(tok) in bad:
             src = src[:a] + src[b:]
     return re.sub(r"\s{2,}", " ", src).strip(" ,·")
+
+
+# ── 하나 박사 대화형 ─────────────────────────────────────────
+SPEAKERS = ("host", "guest")   # 하나 박사 · 궁금이
+# 차트 x축의 기간 라벨(3Q22·1H26·2026E·FY26·'26년·3분기·10월)은 값이 아니라 이름표라 숫자 검문을 하지 않는다.
+#   ★ 전체 일치만 — 뒤에 다른 글자가 붙으면 보통 문장처럼 검문한다.
+_PERIOD_RE = re.compile(r"[1-4]Q\d{2}[EF]?|[12]H\d{2}[EF]?|(?:FY)?(?:19|20)\d{2}[EF]?|FY\d{2}[EF]?"
+                        r"|'?(?:19|20)?\d{2}년|[1-4]분기|(?:1[0-2]|[1-9])월")
+
+
+def is_haru(directive: dict | None) -> bool:
+    """형태 판별은 이 한 곳. 값은 호출자 인자(form)가 header.form 에 기록한 것뿐이다."""
+    return ((directive or {}).get("header") or {}).get("form") == config.MOTION_FORM_HARU
+
+
+def _dialogue_lines(raw: Any, facts: list[Any], i: int, warns: list[str]) -> list[dict[str, str]]:
+    """대사를 **한 줄 단위**로 검문한다. 근거 없는 숫자가 든 줄은 통째로 뺀다(문장 부분삭제를 섞지 않는다)."""
+    out: list[dict[str, str]] = []
+    for ln in raw if isinstance(raw, list) else []:
+        ln = ln if isinstance(ln, dict) else {}
+        who, text = str(ln.get("who") or "").strip(), str(ln.get("text") or "").strip()
+        if not text:
+            warns.append(f"motion_line_empty:{i}")
+        elif who not in SPEAKERS:
+            warns.append(f"motion_line_bad_speaker:{i}:{who[:20]}")
+        elif bad := number_gate(text, facts, strict_sign=False):
+            warns.append(f"motion_line_number_dropped:{i}:{','.join(bad)[:60]}")
+        else:
+            out.append({"who": who, "text": text})
+    return out
+
+
+def _series_value(item: dict, facts: list[Any], by_id: dict[str, dict]) -> tuple[str, dict | None]:
+    """차트 한 칸의 값 → (단위 포함 값, fact_id 로 가리킨 사실). 근거가 안 맞으면 ("", None)."""
+    ref = str(item.get("fact_id") or item.get("value") or "").strip()
+    fact = by_id.get(ref)
+    if fact:
+        try:
+            num, unit = float(fact["value"]), str(fact.get("unit") or "").strip()
+        except (KeyError, TypeError, ValueError):
+            return "", None
+        value = f"{int(num) if num.is_integer() else num}{unit}"
+    else:
+        value = str(item.get("value") or "").strip()
+    src, spans = token_spans(value)
+    # 값 칸은 '단위 붙은 숫자 하나'뿐이어야 한다 — 맨 숫자는 근거의 아무 숫자와나 맞는다.
+    if len(spans) != 1 or spans[0][:2] != (0, len(src)) or not spans[0][2][2]:
+        return "", None
+    if number_gate(value, [fact] if fact else facts):
+        return "", None
+    return value, fact
+
+
+def _cover_chart(raw: Any, facts: list[Any], fact_sheet: dict | None,
+                 warns: list[str]) -> tuple[dict | None, list[Any]]:
+    """표지 차트. **전부 아니면 없음** — 한 칸이라도 근거가 안 맞으면 chart=None. 반환: (차트, fact_id 로 쓴 사실)."""
+    if not isinstance(raw, dict):
+        return None, []
+    nfs = (fact_sheet or {}).get("number_facts") or []
+    by_id = {str(f["fact_id"]): f for f in nfs if isinstance(f, dict) and f.get("fact_id")}
+    items = raw.get("series") if isinstance(raw.get("series"), list) else []
+    series, used, units = [], [], set()
+    for it in items:
+        it = it if isinstance(it, dict) else {}
+        label = str(it.get("label") or "").strip()
+        value, fact = _series_value(it, facts, by_id)
+        if fact:
+            used.append(fact)
+        if not value or not label or (not _PERIOD_RE.fullmatch(label)
+                                      and number_gate(label, facts + used, strict_sign=False)):
+            warns.append(f"motion_cover_chart_dropped:{(label or '?')[:20]}")
+            return None, []
+        units.add(tokens_in(value)[0][2])
+        series.append({"label": label, "value": value})
+    if len(series) < 2 or len(units) != 1:
+        warns.append("motion_cover_chart_dropped:series")
+        return None, []
+    pool = facts + used
+    mark = {}
+    for key in ("callout", "badge"):
+        text = str(raw.get(key) or "").strip()
+        if bad := number_gate(text, pool):
+            warns.append(f"motion_cover_number_dropped:{key}:{','.join(bad)[:40]}")
+            text = ""   # 숫자만 지우면 '→'·'+' 찌꺼기가 남는다 — 칸째 비운다
+        mark[key] = text
+    hi = raw.get("highlight")
+    return {
+        "kind": raw.get("kind") if raw.get("kind") in ("bar", "line") else "bar",
+        "title": _scrub_title(str(raw.get("title") or ""), pool, warns, False, "motion_cover_number_dropped:chart_title"),
+        "series": series,
+        "highlight": hi if type(hi) is int and 0 <= hi < len(series) else len(series) - 1,
+        **mark,
+    }, used
+
+
+def _cover(raw: Any, fact_sheet: dict | None, broker: str, title_fallback: list[str],
+           warns: list[str]) -> dict | None:
+    """표지(첫 화면=섬네일) 칸. 숫자는 본편과 같은 검문, 쪽수 줄은 코드가 만든다."""
+    if not isinstance(raw, dict):
+        warns.append("motion_cover_missing")
+        return None
+    keys = [str(k) for k in (raw.get("source_facts") or []) if str(k).strip()]
+    facts, missing = resolve_facts(keys, fact_sheet)
+    if missing:
+        warns.append(f"motion_fact_key_unresolved:cover:{','.join(missing)[:60]}")
+    chart, used = _cover_chart(raw.get("chart"), facts, fact_sheet, warns)
+    pool = facts + [f for f in used if f not in facts]
+
+    def clean(field: str, text: Any) -> str:
+        return _scrub_title(str(text or ""), pool, warns, False, f"motion_cover_number_dropped:{field}")
+
+    lines = raw.get("title_lines") if isinstance(raw.get("title_lines"), list) else []
+    title = [t for t in (clean("title_lines", x) for x in lines) if t][:2]
+    return {"tag": clean("tag", raw.get("tag")), "title_lines": title or title_fallback,
+            "subtitle": clean("subtitle", raw.get("subtitle")), "chart": chart,
+            "sticker": clean("sticker", raw.get("sticker")), "source_facts": keys,
+            "source": source_line(pool, broker)}
 
 
 TEMPLATE_LABEL_KO: dict[str, str] = {
@@ -270,8 +390,13 @@ def screen_summary(tpl: str, slots: dict) -> str:
     return f"[{TEMPLATE_LABEL_KO.get(tpl, tpl)}] " + " · ".join(words)[:200]
 
 
-def normalize_motion_directive(obj: dict, fact_sheet: dict | None, broker: str = "") -> dict[str, Any]:
-    """LLM 출력 → 저장 모양 지시서. 경고는 header.mode_warnings(승인 화면이 이미 보는 자리)."""
+def normalize_motion_directive(obj: dict, fact_sheet: dict | None, broker: str = "",
+                               form: str | None = None) -> dict[str, Any]:
+    """LLM 출력 → 저장 모양 지시서. 경고는 header.mode_warnings(승인 화면이 이미 보는 자리).
+    form 은 호출자가 정한다(None = 일반 설명형, config.MOTION_FORM_HARU = 대화형) — LLM 출력에서 읽지 않는다."""
+    if form not in (None, config.MOTION_FORM_HARU):
+        raise ValueError(f"알 수 없는 모션 형태: {form!r}")
+    haru = form == config.MOTION_FORM_HARU
     header_in = obj.get("header") if isinstance(obj.get("header"), dict) else {}
     warns: list[str] = []
     cuts: list[dict[str, Any]] = []
@@ -283,7 +408,6 @@ def normalize_motion_directive(obj: dict, fact_sheet: dict | None, broker: str =
     if len(raw) < config.MOTION_MIN_CUTS:
         warns.append(f"motion_too_few_cuts:{len(raw)}")
     for i, c in enumerate(raw, 1):
-        narr = str(c.get("narration_ko") or "").strip()
         m = c.get("motion") if isinstance(c.get("motion"), dict) else {}
         tpl = str(m.get("template") or "")
         slots = m.get("slots") if isinstance(m.get("slots"), dict) else {}
@@ -292,25 +416,35 @@ def normalize_motion_directive(obj: dict, fact_sheet: dict | None, broker: str =
         all_facts += facts
         if missing:
             warns.append(f"motion_fact_key_unresolved:{i}:{','.join(missing)[:60]}")
-        narr, nbad = scrub_narration(narr, facts)
-        if nbad:
-            warns.append(f"motion_narration_number_dropped:{i}:{','.join(nbad)[:60]}")
+        if haru:
+            lines = _dialogue_lines(c.get("lines"), facts, i, warns)
+            narr = " ".join(x["text"] for x in lines)   # 근거 판정·큐 낱말·승인 화면이 읽는 파생 값
+            # 폴백 카드는 하나 박사 말로 만든다 — 궁금이의 오해가 '리포트 요약'이 되면 안 된다.
+            said = " ".join(x["text"] for x in lines if x["who"] == "host")
+            if lines and not said:
+                warns.append(f"motion_cut_dropped_no_host_line:{i}")
+                continue
+        else:
+            narr, nbad = scrub_narration(str(c.get("narration_ko") or "").strip(), facts)
+            if nbad:
+                warns.append(f"motion_narration_number_dropped:{i}:{','.join(nbad)[:60]}")
+            said = narr
         if not narr:
             warns.append(f"motion_cut_dropped_no_grounded_narration:{i}")
             continue
         if tpl not in templates.TEMPLATES:
             warns.append(f"motion_unknown_template:{i}:{tpl[:20]}")
-            tpl, slots = "text_card", _fallback_slots(narr)
+            tpl, slots = "text_card", _fallback_slots(said)
         bad = number_gate(slots, facts)
         if bad:
             warns.append(f"motion_number_ungrounded:{i}:{','.join(bad)[:60]}")
-            tpl, slots = "text_card", _fallback_slots(narr)
+            tpl, slots = "text_card", _fallback_slots(said)
         if tpl == "icon_ratio" and not _icon_counts(slots, config.MOTION_MAX_ICONS):
             warns.append(f"motion_icon_ratio_without_values:{i}")
-            tpl, slots = "text_card", _fallback_slots(narr)
+            tpl, slots = "text_card", _fallback_slots(said)
         if tpl == "bar_compare" and not _bar_units_match(slots):
             warns.append(f"motion_bar_needs_same_unit_values:{i}")
-            tpl, slots = "text_card", _fallback_slots(narr)
+            tpl, slots = "text_card", _fallback_slots(said)
         cue_words = [str(w) for w in (m.get("cue_words") or []) if str(w).strip()]
         lost = [w for w in cue_words if w not in narr]
         if lost:
@@ -329,12 +463,14 @@ def normalize_motion_directive(obj: dict, fact_sheet: dict | None, broker: str =
             "motion_source": "still",
             "motion": {"template": tpl, "slots": slots, "cue_words": cue_words,
                        "source": source_line(facts, broker)},
+            **({"lines": lines} if haru else {}),
         })
     # 상단 제목 띠는 영상 내내 떠 있다 — 숫자 검문을 거친다(독립 검사: '999조 시장' 통과).
     #   근거는 모든 컷이 가리킨 사실의 합. 어긋난 숫자 토큰은 지우고 경고한다.
     title = [_scrub_title(str(x), all_facts, warns) for x in (header_in.get("title_lines") or []) if str(x).strip()][:2]
     title = [t for t in title if t]
     hook = _scrub_title(str(header_in.get("hook_ko") or ""), all_facts, warns)
+    cover = _cover(header_in.get("cover"), fact_sheet, broker, title, warns) if haru else None
     header = {
         "aspect_ratio": "9:16",
         "hook_ko": hook or (title[0] if title else ""),
@@ -349,6 +485,8 @@ def normalize_motion_directive(obj: dict, fact_sheet: dict | None, broker: str =
         "cost_plan": {"estimated_total_generation_cost_usd": 0.0, "unique_asset_count": 0,
                       "video_clip_count": 0, "video_generated_sec": 0},
     }
+    if haru:
+        header.update(form=form, cover=cover)
     if not cuts:
         header["block_reasons"] = ["motion_no_cuts"]
         header["approval_blocked"] = True
