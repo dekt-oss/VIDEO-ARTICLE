@@ -54,7 +54,7 @@ def dur(w, k):
 
 
 KW = [('유키비에', COLD), ('하나비에', COLD), ("'비에'", COLD), ('누루캉', WARM), ('아츠캉', WARM), ("'캉'", WARM),
-      ('긴조', LBL), ('혼조조', LBL), ('준마이', LBL), ('겐슈', MIX), ('미즈와리', MIX), ('하이볼', MIX),
+      ('긴조', LBL), ('차갑게!', COLD), ('따뜻하게.', WARM), ('겐슈', MIX), ('미즈와리', MIX), ('하이볼', MIX),
       ('와라기미즈', '#0369A1'), ('술째리고', TOMATO), ('땡!', '#DC2626')]
 
 
@@ -247,11 +247,17 @@ out['hook'] = scene('hook', f'<div id="hk-world-wrap" class="wwrap">{hook_world}
 # ===================== 세계 2: meter — 온도마다 이름 (대사 2~4) =====================
 b = BT['meter']; p = 'mt'
 Y0, KK, TX = 915, 8.5, 540
-NAMES_COLD = [('유키비에', 5), ('하나비에', 10), ('스즈비에', 15)]
-NAMES_WARM = [('히나타캉', 30), ('히토하다캉', 35), ('누루캉', 40), ('조캉', 45), ('아츠캉', 50), ('도비키리캉', 55)]
-chips = ''.join(svg_chip(f'mt-n{k}', f'{n} {t}℃', TX - 50, K.T2Y(t, Y0, KK), 'end', fill='#DBEAFE', stroke=COLD, color=COLD) for k, (n, t) in enumerate(NAMES_COLD))
-chips += svg_chip('mt-room', '상온 20℃', TX - 50, K.T2Y(20, Y0, KK), 'end', fill='#F1F5F9', stroke='#64748B', color='#475569')
-chips += ''.join(svg_chip(f'mt-w{k}', f'{n} {t}℃', TX + 50, K.T2Y(t, Y0, KK), 'start', fill='#FFEDD5', stroke=WARM, color=WARM) for k, (n, t) in enumerate(NAMES_WARM))
+# 2026-12-05 운영자: 이름 칩이 빽빽해 보기 힘들다 → 대표 넷만(유키비에·하나비에 / 누루캉·아츠캉), 상온·나머지 이름은 뺐다.
+REP = [('mt-n0', '유키비에', 5, -1, 34, COLD, '#DBEAFE'), ('mt-n1', '하나비에', 10, -1, -34, COLD, '#DBEAFE'),
+       ('mt-w2', '누루캉', 40, 1, 34, WARM, '#FFEDD5'), ('mt-w4', '아츠캉', 50, 1, -34, WARM, '#FFEDD5')]
+CHIP_AT = {}
+chips = ''
+for cid, n, t, side, dy, col, bg in REP:
+    ty = K.T2Y(t, Y0, KK); cy = ty + dy
+    x = TX + side * 70
+    chips += (f'<g id="{cid}" opacity="0"><path d="M{TX + side * 30} {ty} L{x} {cy}" stroke="{col}" stroke-width="4"/>'
+              + svg_chip(f'{cid}-c', f'{n} {t}℃', x, cy, 'start' if side > 0 else 'end', size=36, fill=bg, stroke=col, color=col) + '</g>')
+    CHIP_AT[cid] = (x, cy)
 meter_world = f'''<svg class="world" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg">{defs(p)}
   {bar_bg(p, 9, 950)}
   {K.thermometer(p, 'mt-th', TX, Y0, KK, 58, 'mt-m')}
@@ -261,7 +267,6 @@ meter_world = f'''<svg class="world" viewBox="0 0 1080 1920" xmlns="http://www.w
 </svg>'''
 html = (boom('mt-q', '?', 540, 470, 120, '#E5E7EB')
 )
-ALL_N = [f'#mt-n{k}' for k in range(3)] + ['#mt-room'] + [f'#mt-w{k}' for k in range(6)]
 
 
 def merc(t_c, at, d=0.6):
@@ -271,16 +276,15 @@ def merc(t_c, at, d=0.6):
     return f'tl.to("#mt-m", {{ scaleY: {s}, duration: {d}, ease: "power2.inOut", svgOrigin: "{TX} {Y0 + 20}" }}, {round(at, 2)});'
 
 
-def hi(sel, at, cx, cy):
-    return (f'tl.to("{sel}", {{ opacity: 1, scale: 1.3, duration: 0.3, ease: "back.out(2)", svgOrigin: "{cx} {cy}" }}, {round(at, 2)});')
+def hi(sel, at, cx=None, cy=None):
+    x, y = CHIP_AT[sel.lstrip('#')]
+    return (f'tl.fromTo("{sel}", {{ opacity: 0, scale: 0.6 }}, {{ opacity: 1, scale: 1, duration: 0.35, ease: "back.out(2)", svgOrigin: "{x} {y}" }}, {round(at, 2)});')
 
 
 d3, d4 = dur('meter', 1), dur('meter', 2)
 js = [BLUR_IN.format('mt'),
       f'tl.set("#mt-m", {{ scaleY: 0.35, svgOrigin: "{TX} {Y0 + 20}" }}, 0);',
       'tl.fromTo("#mt-th", { y: 300, opacity: 0 }, { y: 0, opacity: 1, duration: 0.5, ease: "back.out(1.4)" }, 0.1);',
-      'tl.set(["' + '", "'.join(ALL_N) + '"], { opacity: 0 }, 0);',
-      *[f'tl.to("{s}", {{ opacity: 0.38, duration: 0.2 }}, {round(0.6 + k * 0.12, 2)});' for k, s in enumerate(ALL_N)],
       pop('#mt-q', b[0] + 0.4), out_(['#mt-q'], b[1] - 0.1),
       # 3 비에: 유키비에 5 · 하나비에 10
       merc(5, b[1] + d3 * 0.42),
@@ -294,44 +298,43 @@ js = [BLUR_IN.format('mt'),
       *steam_js('mt-st', b[2] + d4 * 0.68, rounds=3, gap=0.7)]
 out['meter'] = scene('meter', f'<div id="mt-world-wrap" class="wwrap">{meter_world}{html}</div>', '\n    '.join(js))
 
-# ===================== 세계 3: label — 라벨 보고 온도 고르기 (대사 5~7) =====================
+# ===================== 세계 3: label — 차갑게? 따뜻하게? 맛으로 고르기 (대사 5~7) =====================
+# 2026-12-05 운영자: 긴조·혼조조 분류표는 와닿지 않는다 → "과일 향은 차갑게 / 쌀 맛 진하고 드라이한 식중주는 따뜻하게"로 쉽게.
 b = BT['label']; p = 'lb'
-TX2, Y2 = 800, 880
-BANDS = {'g': (10, 15, '#60A5FA'), 'h': (5, 10, '#3B82F6'), 'j1': (18, 22, '#34D399'), 'j2': (40, 50, '#FB923C')}
-bands = ''.join(f'<rect id="lb-b{k}" x="{TX2 - 44}" y="{K.T2Y(hi_, Y2, KK)}" width="88" height="{round((hi_ - lo) * KK, 1)}" rx="8" fill="{c}" opacity="0" stroke="{INK}" stroke-width="3"/>'
-                for k, (lo, hi_, c) in BANDS.items())
-tick_lbl = ''.join(f'<text x="{TX2 + 60}" y="{K.T2Y(v, Y2, KK)}" dominant-baseline="central" font-family="Pretendard" font-weight="700" font-size="28" fill="#F6D9B8">{v}℃</text>' for v in (0, 10, 20, 30, 40, 50))
+SNOW = ''.join(f'<g transform="translate({x} {y})" opacity="0.9"><path d="M0 -14 L0 14 M-12 -7 L12 7 M-12 7 L12 -7" stroke="#DBEAFE" stroke-width="4" stroke-linecap="round"/></g>'
+               for x, y in [(150, 520), (460, 560), (120, 700), (470, 760)])
 label_world = f'''<svg class="world" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg">{defs(p)}
+  <defs><radialGradient id="lb-cool" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#5AB4FF" stop-opacity="0.55"/><stop offset="1" stop-color="#5AB4FF" stop-opacity="0"/></radialGradient>
+  <radialGradient id="lb-warm" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#FF9A3C" stop-opacity="0.6"/><stop offset="1" stop-color="#FF9A3C" stop-opacity="0"/></radialGradient></defs>
   {bar_bg(p, 13, 950)}
-  {K.thermometer(p, 'lb-th', TX2, Y2, KK, 58, 'lb-m')}{bands}{tick_lbl}
-  <g id="lb-btw">{K.sake_bottle(p, 'lb-bt', 380, 950, 1.0, label_id='lb-l', labels=('吟醸', '本醸造', '純米'))}</g>
-  {W.apple('lb-apple', 200, 720, 0.9)}{K.banana('lb-banana', 210, 830, 1.1)}
+  <ellipse id="lb-gc" cx="300" cy="760" rx="300" ry="300" fill="url(#lb-cool)" opacity="0"/>
+  <ellipse id="lb-gw" cx="790" cy="780" rx="300" ry="300" fill="url(#lb-warm)" opacity="0"/>
+  <g id="lb-snow" opacity="0">{SNOW}</g>
+  <g id="lb-btw">{K.sake_bottle(p, 'lb-bt', 300, 950, 0.95, label_id='lb-l', labels=('吟醸',), frost=True)}</g>
+  {W.apple('lb-apple', 140, 780, 0.9)}{K.banana('lb-banana', 150, 880, 1.1)}
+  <g id="lb-tkw">{K.tokkuri(p, 'lb-tk', 760, 950, 1.1)}{K.steam('lb-st', 760, 660, 3, 120)}{K.ochoko(p, 'lb-oc', 930, 950, 0.95)}</g>
 </svg>'''
-html = (boom('lb-q', '몇 도?', 380, 470, 84, '#E5E7EB')
-        + chip_at('lb-t0', '긴조 → 10~15℃ 시원하게', 540, 470, f'border-color:{LBL}; font-size:38px;')
-        + chip_at('lb-t1', '혼조조 → 5~10℃ 차갑게', 540, 470, f'border-color:{LBL}; font-size:38px;')
-        + chip_at('lb-t2', '준마이 → 상온 · 데워도 OK', 540, 470, f'border-color:{LBL}; font-size:38px;'))
-d7 = dur('label', 2)
-T_J = round(b[2] + d7 * 0.5, 2)
+html = (boom('lb-q', '?', 540, 600, 130, '#E5E7EB')
+        + chip_at('lb-t0', '과일 향 → 차갑게', 300, 470, f'border-color:{COLD}; color:{COLD}; font-size:38px; background:#EFF6FF;')
+        + chip_at('lb-t1', '쌀 맛·드라이 → 따뜻하게', 740, 470, f'border-color:{WARM}; color:{WARM}; font-size:36px; background:#FFF7ED;'))
+d6, d7 = dur('label', 1), dur('label', 2)
 js = [BLUR_IN.format('lb'),
-      f'tl.set("#lb-m", {{ scaleY: 0.3, svgOrigin: "{TX2} {Y2 + 20}" }}, 0);',
-      'tl.set(["#lb-l-1", "#lb-l-2"], { opacity: 0 }, 0);',
-      'tl.set("#lb-btw", { x: 600, rotation: 12, svgOrigin: "380 950" }, 0);', 'tl.fromTo("#lb-btw", { x: 600, rotation: 12 }, { x: 0, rotation: 0, duration: 0.5, ease: "back.out(1.2)", svgOrigin: "380 950" }, 0.1);',
-      'tl.fromTo("#lb-th", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 0.3);',
-      pop('#lb-q', b[0] + 0.6, -4), out_(['#lb-q'], b[1] - 0.1),
-      # 6 긴조: 라벨 吟醸 확대 + 사과·바나나 + 10~15 띠
-      f'tl.to("#lb-btw", {{ scale: 1.08, duration: 0.3, yoyo: true, repeat: 1, svgOrigin: "380 700" }}, {b[1] + 0.1});',
-      pop('#lb-t0', b[1] + 0.3), pop('#lb-apple', b[1] + 1.2, -8), pop('#lb-banana', b[1] + 1.4, 6),
-      fade_in('#lb-bg', b[1] + 1.8),
-      out_(['#lb-t0', '#lb-apple', '#lb-banana', '#lb-bg'], b[2] - 0.1),
-      # 7 혼조조 5~10 → 준마이 상온·데움
-      f'tl.set("#lb-l-0", {{ opacity: 0 }}, {b[2]}); tl.set("#lb-l-1", {{ opacity: 1 }}, {b[2]});',
-      f'tl.fromTo("#lb-btw", {{ rotation: -6 }}, {{ rotation: 0, duration: 0.4, ease: "elastic.out(1, 0.4)", svgOrigin: "380 950" }}, {b[2]});',
-      pop('#lb-t1', b[2] + 0.2), fade_in('#lb-bh', b[2] + 0.6),
-      out_(['#lb-t1', '#lb-bh'], T_J - 0.1),
-      f'tl.set("#lb-l-1", {{ opacity: 0 }}, {T_J}); tl.set("#lb-l-2", {{ opacity: 1 }}, {T_J});',
-      f'tl.fromTo("#lb-btw", {{ rotation: 6 }}, {{ rotation: 0, duration: 0.4, ease: "elastic.out(1, 0.4)", svgOrigin: "380 950" }}, {T_J});',
-      pop('#lb-t2', T_J + 0.1), fade_in('#lb-bj1', T_J + 0.3), fade_in('#lb-bj2', T_J + 1.0)]
+      'tl.fromTo("#lb-btw", { x: -500 }, { x: 0, duration: 0.45, ease: "power3.out" }, 0.1);',
+      'tl.fromTo("#lb-tkw", { x: 500 }, { x: 0, duration: 0.45, ease: "power3.out" }, 0.25);',
+      pop('#lb-q', b[0] + 0.7), out_(['#lb-q'], b[1] - 0.1),
+      # 6 과일 향 → 차갑게 (파란빛·눈송이·사과·바나나)
+      fade_in('#lb-gc', b[1] + 0.1, 0.4), fade_in('#lb-snow', b[1] + 0.3, 0.4),
+      f'tl.to("#lb-btw", {{ scale: 1.08, duration: 0.3, yoyo: true, repeat: 1, svgOrigin: "300 950" }}, {b[1] + 0.1});',
+      pop('#lb-t0', b[1] + 0.3), pop('#lb-apple', b[1] + 0.6, -8), pop('#lb-banana', b[1] + 0.8, 6),
+      f'tl.to("#lb-tkw", {{ opacity: 0.35, duration: 0.3 }}, {b[1] + 0.1});',
+      f'tl.to("#lb-btw", {{ scale: 1.08, duration: 0.25, yoyo: true, repeat: 1, svgOrigin: "300 950" }}, {round(b[1] + d6 * 0.7, 2)});',
+      # 7 쌀 맛·드라이 식중주 → 따뜻하게 (주황빛·김)
+      f'tl.to("#lb-tkw", {{ opacity: 1, duration: 0.3 }}, {b[2]});',
+      f'tl.to(["#lb-btw", "#lb-apple", "#lb-banana", "#lb-snow", "#lb-gc"], {{ opacity: 0.35, duration: 0.3 }}, {b[2]});',
+      fade_in('#lb-gw', b[2] + 0.1, 0.4),
+      f'tl.to("#lb-tkw", {{ scale: 1.06, duration: 0.3, yoyo: true, repeat: 1, svgOrigin: "800 950" }}, {b[2] + 0.1});',
+      pop('#lb-t1', b[2] + 0.3),
+      *steam_js('lb-st', b[2] + 0.5, rounds=3, gap=0.9)]
 out['label'] = scene('label', f'<div id="lb-world-wrap" class="wwrap">{label_world}{html}</div>', '\n    '.join(js))
 
 # ===================== 세계 4: mix — 겐슈 · 미즈와리 · 하이볼 (대사 8~11) =====================
@@ -447,7 +450,7 @@ for w, h in out.items():
 
 # ---------- 고정 틀: 뒤판 + 앞판(배지·제목·째리·주린이·말풍선·자막) ----------
 S0 = STARTS['hook']
-CHAPTERS = [(S0, '사케, 어떻게 마셔?'), (STARTS['meter'], '온도마다 이름이 있다'), (STARTS['label'], '라벨 보고 온도 고르기'),
+CHAPTERS = [(S0, '사케, 어떻게 마셔?'), (STARTS['meter'], '온도마다 이름이 있다'), (STARTS['label'], '내 사케는 차갑게? 따뜻하게?'),
             (STARTS['mix'], '물 타도 돼?'), (STARTS['water'], '와라기미즈'), (STARTS['end'], '사케 가격은?'),
             (STARTS['end'] + BT['end'][1], '도움 됐다면?')]
 ch_html = ''.join(f'<div id="fr-ch{k}" class="ch">{t}</div>' for k, (s, t) in enumerate(CHAPTERS))
@@ -564,9 +567,9 @@ SFX = [('whisky/stamp', S['thumb'] + 0.5),
        ('click-soft', S['meter'] + bm[1] + 0.2), ('sake/ice', S['meter'] + bm[1] + dur('meter', 1) * 0.45), ('click-soft', S['meter'] + bm[1] + dur('meter', 1) * 0.78),
        ('click-soft', S['meter'] + bm[2] + 0.2), ('click-soft', S['meter'] + bm[2] + dur('meter', 2) * 0.36), ('click-soft', S['meter'] + bm[2] + dur('meter', 2) * 0.58),
        ('sake/steam', S['meter'] + bm[2] + dur('meter', 2) * 0.68),
-       ('whisky/swish', S['label']), ('whisky/glass_set', S['label'] + 0.55), ('pop', S['label'] + bl[0] + 0.6),
-       ('click-soft', S['label'] + bl[1] + 0.3), ('pop', S['label'] + bl[1] + 1.2), ('pop', S['label'] + bl[1] + 1.4),
-       ('click-soft', S['label'] + bl[2] + 0.2), ('click-soft', S['label'] + T_J + 0.1),
+       ('whisky/swish', S['label']), ('whisky/glass_set', S['label'] + 0.55), ('pop', S['label'] + bl[0] + 0.7),
+       ('sake/ice', S['label'] + bl[1] + 0.3), ('pop', S['label'] + bl[1] + 0.6), ('pop', S['label'] + bl[1] + 0.8),
+       ('click-soft', S['label'] + bl[2] + 0.3), ('sake/steam', S['label'] + bl[2] + 0.5),
        ('whisky/swish', S['mix']), ('whisky/glass_set', S['mix'] + 0.55), ('pop', S['mix'] + bx[0] + 0.7),
        ('click-soft', S['mix'] + bx[1] + 0.3), ('whisky/heavy', S['mix'] + bx[1] + dur('mix', 1) * 0.75),
        ('whisky/pour', S['mix'] + bx[2] + 0.85), ('click-soft', S['mix'] + bx[2] + dur('mix', 2) * 0.55),

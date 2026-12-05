@@ -9,6 +9,9 @@ sys.path.insert(0, str(here))
 sys.path.insert(0, str(root.parents[2]))
 from script import BEATS, PRESET, VOICE, spoken
 from engine.providers import gemini_tts
+from engine import voice_qc
+import math
+REF_HZ = {'J': 155.0}   # 째리 11줄 실측 중앙값(2026-12-05, 158Hz) 근처 — 튄 줄은 190Hz대
 
 vo = root / 'assets' / 'vo'
 src = (here / 'tts.py').read_text(encoding='utf-8')
@@ -23,7 +26,13 @@ for k, (sid, who, text) in enumerate(BEATS):
     if ONLY and k not in ONLY:
         out.append(old[k]); continue
     f = vo / f'b{k:02d}.mp3'
-    d = gemini_tts.synthesize(spoken(text), str(f), voice=VOICE[who], preset=PRESET[who])
+    # 목소리 높이 고정(운영자 2026-12-05 "째리 목소리가 바뀐다"): 기준 높이에서 8% 넘게 벗어나면 다시 받는다(최대 4번).
+    for tries in range(4):
+        d = gemini_tts.synthesize(spoken(text), str(f), voice=VOICE[who], preset=PRESET[who])
+        med = voice_qc.stats(str(f), 1)[0]
+        if who not in REF_HZ or abs(math.log(med / REF_HZ[who])) < 0.08:
+            break
+        print('  높이 벗어남', round(med), '→ 다시', flush=True)
     head, end = speech_span(f, d)
     out.append({'k': k, 'sid': sid, 'who': who, 'file': f'assets/vo/b{k:02d}.mp3', 'sec': round(d, 3), 'head': head, 'end': end})
     print(k, who, round(d, 2), spoken(text), flush=True)
