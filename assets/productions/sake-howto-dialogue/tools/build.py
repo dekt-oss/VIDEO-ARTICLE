@@ -27,7 +27,7 @@ VO = json.loads((root / 'assets' / 'vo' / 'vo.json').read_text(encoding='utf-8')
 assert len(VO) == len(BEATS), (len(VO), len(BEATS))
 GAP = 0.24
 LEAD = {'hook': 0.25, 'thumb': 0.0}
-TAIL = {'thumb': 1.2, 'end': 2.2, 'water': 0.5, 'mix': 0.7}
+TAIL = {'thumb': 0.5, 'end': 2.2, 'water': 0.5, 'mix': 0.7}
 ORDER = ['thumb', 'hook', 'meter', 'label', 'mix', 'water', 'end']
 DY = 110
 BT, CAP, SCN = {}, {}, {}
@@ -54,7 +54,7 @@ def dur(w, k):
 
 
 KW = [('유키비에', COLD), ('하나비에', COLD), ("'비에'", COLD), ('누루캉', WARM), ('아츠캉', WARM), ("'캉'", WARM),
-      ('긴조', LBL), ('차갑게!', COLD), ('따뜻하게.', WARM), ('겐슈', MIX), ('미즈와리', MIX), ('하이볼', MIX),
+      ('긴조', LBL), ('차갑게!', COLD), ('따뜻하게.', WARM), ('겐슈', MIX), ('미즈와리', MIX), ('하이볼', MIX), ('다시와리', '#B45309'),
       ('와라기미즈', '#0369A1'), ('술째리고', TOMATO), ('땡!', '#DC2626')]
 
 
@@ -337,7 +337,7 @@ js = [BLUR_IN.format('lb'),
       *steam_js('lb-st', b[2] + 0.5, rounds=3, gap=0.9)]
 out['label'] = scene('label', f'<div id="lb-world-wrap" class="wwrap">{label_world}{html}</div>', '\n    '.join(js))
 
-# ===================== 세계 4: mix — 겐슈 · 미즈와리 · 하이볼 (대사 8~11) =====================
+# ===================== 세계 4: mix — 겐슈 · 미즈와리 · 하이볼 · 다시와리 (대사 8~12) =====================
 b = BT['mix']; p = 'mx'
 stream = (f'<path id="mx-pour" d="M700 640 C660 650 640 700 640 790" stroke="#9AD3F5" stroke-width="12" stroke-linecap="round" fill="none" '
           f'pathLength="1" stroke-dasharray="1 1.2" stroke-dashoffset="1.1"/>')
@@ -350,13 +350,27 @@ mix_world = f'''<svg class="world" viewBox="0 0 1080 1920" xmlns="http://www.w3.
     {stream}
   </g>
   <g id="mx-hb">{K.highball(p, 'mx-hbg', 540, 950, 1.25)}</g>
+  <g id="mx-dw" opacity="0">
+    <ellipse cx="560" cy="950" rx="230" ry="26" fill="#000" opacity="0.25"/>
+    <path d="M330 790 Q340 950 560 950 Q780 950 790 790 Z" fill="#7F1D1D" stroke="#1F0A00" stroke-width="6"/>
+    <path d="M360 830 Q560 870 760 830" stroke="#FBBF24" stroke-width="10" fill="none" opacity="0.7"/>
+    <ellipse cx="560" cy="790" rx="230" ry="34" fill="#C58B3A" stroke="#1F0A00" stroke-width="6"/>
+    <ellipse cx="560" cy="786" rx="200" ry="24" fill="#E0A955"/>
+    <path d="M470 770 L500 738 L530 770 Z" fill="#F5F0E1" stroke="#1F0A00" stroke-width="4"/>
+    <rect x="560" y="752" width="70" height="34" rx="10" fill="#B45309" stroke="#1F0A00" stroke-width="4"/>
+    <ellipse cx="420" cy="778" rx="34" ry="14" fill="#FDE68A" stroke="#1F0A00" stroke-width="4"/>
+    <g id="mx-dwoc">{K.ochoko(p, 'mx-dwo', 860, 950, 0.8)}</g>
+    {K.steam('mx-dst', 560, 640, 3, 120)}
+  </g>
 </svg>'''
 html = (boom('mx-ugh', '으…', 330, 470, 84, '#E5E7EB')
         + chip_at('mx-gen', '겐슈 = 물 안 탄 그대로', 540, 470, f'border-color:{MIX}; font-size:38px;')
         + chip_at('mx-mz', '물 조금 = 미즈와리', 540, 470, f'border-color:{MIX}; font-size:38px;')
         + chip_at('mx-hbc', '사케 1 : 탄산수 1', 540, 470, f'border-color:{MIX}; font-size:38px; background:{YEL};')
-        + boom('mx-strong', '도수 UP', 330, 560, 60, '#FCA5A5'))
-d9, d10, d11 = dur('mix', 1), dur('mix', 2), dur('mix', 3)
+        + boom('mx-strong', '도수 UP', 330, 560, 60, '#FCA5A5')
+        + chip_at('mx-dwc', '사케 + 오뎅 국물 = 다시와리', 540, 470, f'border-color:#B45309; color:#7C2D12; font-size:36px; background:#FFF7ED;')
+        + chip_at('mx-next', '다음 편에서 자세히!', 540, 545, f'border-color:{TOMATO}; color:#fff; font-size:34px; background:{TOMATO};'))
+d9, d10, d11, d12m = dur('mix', 1), dur('mix', 2), dur('mix', 3), dur('mix', 4)
 js = [BLUR_IN.format('mx'),
       'tl.set(["#mx-hb", "#mx-oc", "#mx-wgw"], { opacity: 0 }, 0);',
       'tl.fromTo("#mx-btw", { y: -500, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: "power3.in" }, 0.1);',
@@ -381,7 +395,13 @@ js = [BLUR_IN.format('mx'),
       f'tl.to("#mx-hbg-sk", {{ opacity: 0.95, duration: 0.4 }}, {b[3] + 0.5});',
       f'tl.to("#mx-hbg-sd", {{ opacity: 0.85, duration: 0.4 }}, {round(b[3] + d11 * 0.55, 2)});',
       *[f'tl.fromTo("#mx-hbg-b{k}", {{ opacity: 0, y: 0 }}, {{ opacity: 0.9, y: -230, duration: 1.0, ease: "power1.in", repeat: 1 }}, {round(b[3] + d11 * 0.6 + k * 0.09, 2)});' for k in range(8)],
-      pop('#mx-hbc', round(b[3] + d11 * 0.6, 2))]
+      pop('#mx-hbc', round(b[3] + d11 * 0.35, 2)),
+      # 12 다시와리: 오뎅 국물 그릇 + 사케 한 잔, 다음 편 예고
+      out_(['#mx-hb', '#mx-hbc'], b[4] - 0.1, 0.25),
+      f'tl.fromTo("#mx-dw", {{ opacity: 0, y: 60 }}, {{ opacity: 1, y: 0, duration: 0.4, ease: "power3.out" }}, {b[4]});',
+      pop('#mx-dwc', b[4] + 0.4),
+      *steam_js('mx-dst', b[4] + 0.5, rounds=3, gap=0.9),
+      pop('#mx-next', round(b[4] + d12m * 0.62, 2))]
 out['mix'] = scene('mix', f'<div id="mx-world-wrap" class="wwrap">{mix_world}{html}</div>', '\n    '.join(js))
 
 # ===================== 세계 5: water — 와라기미즈 · 소주 유머 (대사 12~14) =====================
@@ -451,7 +471,7 @@ for w, h in out.items():
 # ---------- 고정 틀: 뒤판 + 앞판(배지·제목·째리·주린이·말풍선·자막) ----------
 S0 = STARTS['hook']
 CHAPTERS = [(S0, '사케, 어떻게 마셔?'), (STARTS['meter'], '온도마다 이름이 있다'), (STARTS['label'], '내 사케는 차갑게? 따뜻하게?'),
-            (STARTS['mix'], '물 타도 돼?'), (STARTS['water'], '와라기미즈'), (STARTS['end'], '사케 가격은?'),
+            (STARTS['mix'], '물 타도 돼?'), (STARTS['mix'] + BT['mix'][4], '다시와리도 있다'), (STARTS['water'], '와라기미즈'), (STARTS['end'], '사케 가격은?'),
             (STARTS['end'] + BT['end'][1], '도움 됐다면?')]
 ch_html = ''.join(f'<div id="fr-ch{k}" class="ch">{t}</div>' for k, (s, t) in enumerate(CHAPTERS))
 ch_js = []
@@ -559,7 +579,7 @@ front = f"""<template>
 # ---------- 소리 (배경음 없음) ----------
 S = STARTS
 bh, bm, bl, bx, bw, be = BT['hook'], BT['meter'], BT['label'], BT['mix'], BT['water'], BT['end']
-SFX = [('whisky/stamp', S['thumb'] + 0.5),
+SFX = [('whisky/stamp', S['thumb'] + 0.02),
        ('whisky/swish', S['hook']), ('whisky/glass_set', S['hook'] + 0.45), ('sake/steam', S['hook'] + 0.5), ('pop', S['hook'] + bh[0] + 1.9),
        ('sake/buzzer', S['hook'] + bh[1]), ('whisky/swish', S['hook'] + bh[1] + 0.8), ('whisky/glass_set', S['hook'] + bh[1] + 1.2),
        ('whisky/shine', S['hook'] + bh[1] + 1.0),
@@ -574,6 +594,7 @@ SFX = [('whisky/stamp', S['thumb'] + 0.5),
        ('click-soft', S['mix'] + bx[1] + 0.3), ('whisky/heavy', S['mix'] + bx[1] + dur('mix', 1) * 0.75),
        ('whisky/pour', S['mix'] + bx[2] + 0.85), ('click-soft', S['mix'] + bx[2] + dur('mix', 2) * 0.55),
        ('sake/ice', S['mix'] + bx[3] + 0.1), ('sake/fizz', S['mix'] + bx[3] + dur('mix', 3) * 0.55), ('click-soft', S['mix'] + bx[3] + dur('mix', 3) * 0.6),
+       ('pop', S['mix'] + bx[4] + 0.4), ('sake/steam', S['mix'] + bx[4] + 0.5), ('click-soft', S['mix'] + bx[4] + dur('mix', 4) * 0.62),
        ('whisky/swish', S['water']), ('whisky/swish', S['water'] + bw[0] + 0.5), ('whisky/glass_set', S['water'] + bw[0] + 0.95),
        ('click-soft', S['water'] + bw[0] + dur('water', 0) * 0.55),
        ('whisky/glass_set', S['water'] + bw[1] + 0.45), ('impact-bass-1', S['water'] + bw[1] + 0.6),
