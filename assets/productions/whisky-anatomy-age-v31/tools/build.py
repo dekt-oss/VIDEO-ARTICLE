@@ -242,7 +242,7 @@ js = ['tl.set("#du-cam", { x: 0, y: 0, scale: 1, svgOrigin: "0 0" }, 0);',
       'tl.fromTo("#du-g18", { x: 0 }, { x: 14, duration: 0.12, yoyo: true, repeat: 3, ease: "sine.inOut" }, 0.6);',
       # 1 18년 인정: 카메라가 18년 잔으로, 도장 쾅
       cam('#du-cam', b[1] + 0.1, 1.25, 740, 800, 0.8, 600, 790),
-      f'tl.fromTo("#du-stamp", {{ opacity: 0, scale: 1.8 }}, {{ opacity: 1, scale: 1, duration: 0.25, ease: "power4.in", transformOrigin: "880px 640px" }}, {b[1] + 1.2});',
+      f'tl.fromTo("#du-stamp", {{ opacity: 0, scale: 1.8 }}, {{ opacity: 1, scale: 1, duration: 0.25, ease: "power4.in", svgOrigin: "880 640" }}, {b[1] + 1.2});',
       cam('#du-cam', b[2] - 0.3, 1, 0, 0, 0.6, 0, 0), out_(['#du-stamp'], b[2] - 0.3),
       # 2 과일 비교
       pop('#du-f12', b[2] + 0.3), pop('#du-f18', b[2] + 1.9),
@@ -257,10 +257,10 @@ out['duel'] = scene('duel', f'<div id="du-world-wrap">{duel_world}{html}</div>',
 # ===================== 세계 2: 통 — 천사의 몫 (문장 4~5) =====================
 b = BT['cask']; D = SCN['cask']; p = 'ck'
 drops = ''.join(drop(f'ck-d{k}', 520 + (k % 3) * 20, 540, 11) for k in range(9))
-angel = (f'<g id="ck-angel" opacity="0"><ellipse cx="506" cy="610" rx="34" ry="16" fill="#fff" stroke="{INK}" stroke-width="3" transform="rotate(-25 506 610)"/>'
+angel = (f'<g id="ck-angel" opacity="0"><g transform="translate(280 10)"><ellipse cx="506" cy="610" rx="34" ry="16" fill="#fff" stroke="{INK}" stroke-width="3" transform="rotate(-25 506 610)"/>'
          f'<ellipse cx="574" cy="610" rx="34" ry="16" fill="#fff" stroke="{INK}" stroke-width="3" transform="rotate(25 574 610)"/>'
          f'<path d="M540 570 C560 598 562 632 540 648 C518 632 520 598 540 570 Z" fill="#E0A04A" stroke="{INK}" stroke-width="3"/>'
-         f'<ellipse cx="540" cy="560" rx="22" ry="7" fill="none" stroke="{YEL}" stroke-width="5"/></g>')
+         f'<ellipse cx="540" cy="560" rx="22" ry="7" fill="none" stroke="{YEL}" stroke-width="5"/></g></g>')
 cask_world = f'''<svg class="world" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg">{wdefs(p)}
   <g id="ck-cam">
     {barrel(p, 'ck-barrel', 'ck-liq', top=600, bot=980)}
@@ -270,8 +270,8 @@ cask_world = f'''<svg class="world" viewBox="0 0 1080 1920" xmlns="http://www.w3
 years = ['1년', '5년', '10년', '15년', '18년']
 hud = '<div class="hud">' + ''.join(f'<span id="ck-h{k}">⏳ {t}</span>' for k, t in enumerate(years)) + '</div>'
 html = (hud + chip_at('ck-rate', '매년 술 1~3% 증발', 760, 470, f'background:{YEL};')
-        + chip_at('ck-name', '천사의 몫', 540, 470, 'font-size:40px;')
-        + chip_at('ck-why', '줄어든 양 + 기다린 시간', 540, 540, f'border-color:{TOMATO};')
+        + chip_at('ck-name', '천사의 몫', 820, 470, 'font-size:40px;')
+        + chip_at('ck-why', '줄어든 양 + 기다린 시간', 470, 470, f'border-color:{TOMATO};')
         + '<div class="note" id="ck-note">째리 생각</div>')
 lv_end = 90
 js = ['tl.fromTo("#ck-world-wrap", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 0);',
@@ -297,7 +297,7 @@ peat_world = f'''<svg class="world" viewBox="0 0 1080 1920" xmlns="http://www.w3
     {A.plate(p, 540, 970, 400)}
     {bottle(p, 'pt-b12', 340, 12, 600, 965)}
     {bottle(p, 'pt-b18', 740, 18, 600, 965)}
-    {heart('pt-heart', 340, 560, 1.3)}
+    {heart('pt-heart', 455, 700, 1.3)}
   </g>
 </svg>'''
 html = (chip_at('pt-name', '쿨일라 12 vs 18', 540, 470, 'font-size:38px;')
@@ -320,8 +320,8 @@ js = ['tl.fromTo("#pt-world-wrap", { opacity: 0, filter: "blur(8px)" }, { opacit
       out_(['#pt-s18', '#pt-s12', '#pt-boom'], b[2] - 0.1),
       # 8 하트 + 개성파 픽
       cam('#pt-cam', b[2] + 0.1, 1.2, 340, 780, 0.7, 420, 790),
-      f'tl.fromTo("#pt-heart", {{ opacity: 0, scale: 0.3 }}, {{ opacity: 1, scale: 1, duration: 0.4, ease: "back.out(2)", transformOrigin: "340px 560px" }}, {b[2] + 0.6});',
-      f'tl.to("#pt-heart", {{ scale: 1.12, duration: 0.25, yoyo: true, repeat: 5, ease: "sine.inOut", transformOrigin: "340px 560px" }}, {b[2] + 1.0});',
+      f'tl.fromTo("#pt-heart", {{ opacity: 0, scale: 0.3 }}, {{ opacity: 1, scale: 1, duration: 0.4, ease: "back.out(2)", svgOrigin: "455 700" }}, {b[2] + 0.6});',
+      f'tl.to("#pt-heart", {{ scale: 1.12, duration: 0.25, yoyo: true, repeat: 5, ease: "sine.inOut", svgOrigin: "455 700" }}, {b[2] + 1.0});',
       pop('#pt-pick', b[2] + 1.4),
       f'tl.to("#pt-world-wrap", {{ opacity: 0, filter: "blur(8px)", duration: 0.15, ease: "power2.in" }}, {round(D - 0.15, 2)});']
 out['peat'] = scene('peat', f'<div id="pt-world-wrap">{peat_world}{html}</div>', '\n    '.join(js))
