@@ -4,10 +4,10 @@
  "series": "째리의 술 해부",
  "topic": "막걸리",
  "voice": {
-  "provider": "edge",
-  "voice": "ko-KR-HyunsuMultilingualNeural",
-  "rate": "+10%",
-  "atempo": 1.055
+  "provider": "gemini",
+  "model": "gemini-2.5-flash-preview-tts",
+  "voice": "Alnilam",
+  "speed": 1.4
  },
  "keywords": [
   {

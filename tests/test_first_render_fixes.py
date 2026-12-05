@@ -90,6 +90,6 @@ def test_tts_rate_follows_the_operator_not_my_diagnosis():
     되짚어 보면 끊김의 원인은 속도가 아니라 **컷 골격이 문장 중간을 자른 것**(cut_skeleton)과
     꼬리 여백 0초였고 둘 다 따로 고쳤다. 속도는 운영자 취향이다 — 내 진단이 아니다.
 
-    ★ 2026-09-12 운영자 지시("나레이션을 좀 자연스럽게")로 **+10%** 로 한 단계 내렸다.
+    ★ 2026-12-05 Edge 제거 — 지금 속도는 운영자가 듣고 통과시킨 제미나이 묶음 값이다(2026-12-03).
       여전히 내 진단이 아니라 운영자 지시다 — 값이 바뀌면 이 줄도 함께 바뀐다."""
-    assert config.EDGE_TTS_RATE == "+10%"
+    assert config.GEMINI_TTS_PRESETS["paper_solo"]["speed"] == 1.25

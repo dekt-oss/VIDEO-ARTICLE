@@ -5,10 +5,10 @@
  "episode": "1교시",
  "topic": "버번 vs 셰리 캐스크",
  "voice": {
-  "provider": "edge",
-  "voice": "ko-KR-HyunsuMultilingualNeural",
-  "rate": "+10%",
-  "atempo": 1.055
+  "provider": "gemini",
+  "model": "gemini-2.5-flash-preview-tts",
+  "voice": "Alnilam",
+  "speed": 1.4
  },
  "keywords": [
   {

@@ -19,8 +19,6 @@ BEATS = [
     ('s11', '궁금하면 술째리고에서\n바로 검색해 보세요.'),
     ('s12', '여러분은 버번파? 셰리파?\n댓글로 알려 주세요!'),
 ]
-VOICE, RATE = 'ko-KR-HyunsuMultilingualNeural', '+10%'  # 주류공장 엔진 기본값과 같음. 주의: Hyunsu 는 +15%·+16% 에서 문장에 따라 NoAudioReceived(2026-11-26 실측)
-SPEED = 1.055  # 소유자 지시(2026-11-26) '5% 빠르게' — 음 높이 유지 배속(ffmpeg atempo)
 
 
 def spoken(t: str) -> str:

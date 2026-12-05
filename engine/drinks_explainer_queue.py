@@ -2,7 +2,7 @@
 
 한 편은 제작 작업 세 종류로 나뉜다(drink_production_jobs.renderer). 사람 판정을 기다리는 동안 작업을 붙들고 있을 수 없어서다.
 
-    explainer_plan    0원. TTS 실측 → 편집표 → 장면별 지시서(그림·움직임 문장, 시각 주장표, 길이, 금액). 사기 전 검사가 전부 여기 있다
+    explainer_plan    음성 값만(제미나이). TTS 실측 → 편집표 → 장면별 지시서(그림·움직임 문장, 시각 주장표, 길이, 금액). 사기 전 검사가 전부 여기 있다
     explainer_buy     돈. 슬롯 순서대로 시작 그림 + 클립 시도 → 자동 판정. 사람 선택이 필요한 자리에서 멈추고 작업을 닫는다
     explainer_render  0원. 선택된 클립만 잘라 잇는다(drinks_explainer.render_explainer) → 자동 검사 → 파일 묶음 → 사람 검수 대기
 
@@ -253,8 +253,7 @@ def build_clay_directive(plan_id: str, job: dict[str, Any], visual_claims: Optio
     return {"version": 1, "provider": config.DRINKS_CLAY_PROVIDER, "variant": "clay", "resolution": f"{clay.W}x{clay.H}", "price_as_of": config.DRINKS_EXPLAINER_PRICES["as_of"],
             "hook_text": title, "hook_scene": 1, "playback_speed": 1.0, "raw_ms": final_ms, "final_ms": final_ms,
             "edit_cuts": sum(len(s["lines"]) for s in slots), "slots": slots, "warnings": [],
-            "voice": ({"name": config.GEMINI_TTS_VOICE, "model": config.GEMINI_TTS_MODEL, "speed": config.GEMINI_TTS_SPEED}
-                      if config.DRINKS_TTS_PROVIDER == "gemini" else {"name": config.DRINKS_CLAY_TTS_VOICE, "rate": config.DRINKS_CLAY_TTS_RATE}),
+            "voice": {"name": config.GEMINI_TTS_VOICE, "model": config.GEMINI_TTS_MODEL, "speed": config.GEMINI_TTS_SPEED},
             "estimate": {"images_usd": images_usd, "clips_usd": 0.0, "estimate_usd": round(images_usd, 2), "reserve_usd": round(reserve, 4), "suggested_cap_usd": round(cap, 2)},
             "unverified": ["그림 속 째리 모양", "주인공 얼굴이 장면마다 같은지"]}
 
@@ -294,7 +293,7 @@ def directive_hash(directive: dict[str, Any]) -> str:
 
 
 # ─────────────────────────────────────────────────────────────
-# TTS(무료)
+# TTS
 # ─────────────────────────────────────────────────────────────
 
 def _placeholder_tts(text: str, path: str) -> None:
@@ -314,11 +313,6 @@ def synth_narrations(scenes: list[dict[str, Any]], out_dir: str, tts: str, deps:
         if deps.tts_fn is not None:
             p = os.path.join(out_dir, f"{i:02d}.wav")
             deps.tts_fn(text, p)
-        elif tts == "edge":
-            from .providers import tts as tts_provider
-
-            p = os.path.join(out_dir, f"{i:02d}.m4a")
-            tts_provider._edge_synthesize(text, p, config.EDGE_TTS_VOICE)
         elif tts == "gemini":
             from .providers import gemini_tts
 
@@ -328,7 +322,7 @@ def synth_narrations(scenes: list[dict[str, Any]], out_dir: str, tts: str, deps:
             p = os.path.join(out_dir, f"{i:02d}.wav")
             _placeholder_tts(text, p)
         else:
-            raise dx.ExplainerStop("paid_disabled", f"설명형 TTS 는 edge·gemini·placeholder 만 씁니다: {tts}")
+            raise dx.ExplainerStop("paid_disabled", f"설명형 TTS 는 gemini·placeholder 만 씁니다: {tts}")
         out[i] = p
     return out
 
@@ -756,9 +750,10 @@ def _finish(job: dict[str, Any], rpc: Rpc, outcome: str, code: Optional[str], me
 BUDGET_CODES = {"budget_exceeded"}
 
 
-def process_explainer_job(job: dict[str, Any], rpc: Rpc, storage: Any, *, tts: str = "edge", deps: Optional[Deps] = None) -> dict[str, Any]:
+def process_explainer_job(job: dict[str, Any], rpc: Rpc, storage: Any, *, tts: str = "gemini", deps: Optional[Deps] = None) -> dict[str, Any]:
     deps = deps or Deps()
-    prev_tts, config.DRINKS_TTS_PROVIDER = config.DRINKS_TTS_PROVIDER, tts   # clay.speak 가 이 값을 본다 — --tts edge 면 사진클레이도 Edge. 끝나면 되돌린다
+    config.validate_tts_provider(tts, allowed=("gemini",), allow_placeholder=True, name="tts")
+    prev_tts, config.DRINKS_TTS_PROVIDER = config.DRINKS_TTS_PROVIDER, tts   # clay.speak 가 이 값을 본다. 끝나면 되돌린다
     renderer = job.get("renderer")
     work = tempfile.mkdtemp(prefix=f"drinks_ex_{str(job['job_id'])[:8]}_")
     try:

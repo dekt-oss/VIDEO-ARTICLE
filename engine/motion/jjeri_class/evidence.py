@@ -12,7 +12,7 @@ from .schema import SLOTS, TEXT, price_issue, validate_episode
 
 SERIES = "째리의 술 수업"
 MUSIC_CREDIT = '음악: "Upbeat Corporate" — Soundrider/Dope (CC BY)'
-VOICE_CREDIT = "내레이션: AI 음성(Microsoft Edge TTS)"
+VOICE_CREDIT = "내레이션: AI 음성(Google Gemini TTS)"
 NEUTRAL_TEXT = {
     "한눈에 보기", "집 규칙", "당신은 어느 쪽?", "저는 ○○파예요", "댓글로 알려 주세요!",
     "술째리고에서 검색", "라벨에서 캐스크 이름을 먼저 찾아보세요.", "궁금하면 술째리고에서 바로 검색해 보세요.",

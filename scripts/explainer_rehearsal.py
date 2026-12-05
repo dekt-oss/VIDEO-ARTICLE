@@ -1,7 +1,7 @@
 """설명형 릴스 S1 무료 조립 리허설(기획 v2 §3-10). 돈·네트워크·공급자 호출 0.
 
     python -m scripts.explainer_rehearsal              # 가짜 클립 9개(64초) + 시험음 나레이션 → 48초 조립 → 자동 검사 → 강제 시험
-    python -m scripts.explainer_rehearsal --tts edge   # 나레이션만 무료 TTS(edge)로. 네트워크를 쓴다 — 기본은 안 쓴다
+    python -m scripts.explainer_rehearsal --tts gemini # 나레이션만 제미나이 TTS(유료 몇 센트, 네트워크) — 기본은 안 쓴다
 
 ★ 화면은 ffmpeg testsrc2(움직이는 시험 영상)이고 말은 자리 표시 문장이다. 술에 관한 사실을 한 줄도 말하지 않는다.
 ★ 합격해도 "돌아간다"일 뿐이다. 길이·속도가 설명으로 충분한지는 운영자가 화면으로 본다(§3-10 S1).
@@ -103,11 +103,11 @@ def make_narration(beats: list[dx.Beat], audio_dir: Path, tts: str) -> list[dx.B
     audio_dir.mkdir(parents=True, exist_ok=True)
     out = []
     for b in beats:
-        if tts == "edge":   # 선택 사항: 네트워크를 쓴다. 기본 실행에서는 닿지 않는다. 길이는 실측이 되므로 계획과 달라진다.
-            from engine.providers import tts as tts_provider
+        if tts == "gemini":   # 선택 사항(유료·네트워크). 기본 실행에서는 닿지 않는다. 길이는 실측이 되므로 계획과 달라진다.
+            from engine.providers import gemini_tts
 
             p = str(audio_dir / f"{b.beat_id}.m4a")
-            tts_provider._edge_synthesize(b.narration, p, config.EDGE_TTS_VOICE)
+            gemini_tts.synthesize(b.narration, p)
         else:
             p = str(audio_dir / f"{b.beat_id}.wav")
             make_tone(p, b.tts_ms)
@@ -256,7 +256,7 @@ def run(out_root: Path, *, tts: str = "") -> dict[str, Any]:
     assets = make_assets(out_root / "clips")
     beats = make_narration(plan_beats(), out_root / "narration", tts)
     planned = {a: ms for a, _, ms in ASSET_PLAN}
-    with Tripwire(allow_network=tts == "edge") as wire:
+    with Tripwire(allow_network=tts == "gemini") as wire:
         rendered = dx.render_explainer(beats, assets, hook_text=HOOK, out_path=str(out_root / "final.mp4"), work_dir=str(out_root / "work"))
         qa = dx.run_auto_qa(rendered.out_path, rendered.manifest)
     paid = list(wire.hits)
@@ -288,7 +288,7 @@ def run(out_root: Path, *, tts: str = "") -> dict[str, Any]:
 
 def main(argv: Optional[list[str]] = None) -> int:
     ap = argparse.ArgumentParser(description="설명형 S1 무료 조립 리허설")
-    ap.add_argument("--tts", choices=["edge"], default="", help="나레이션을 무료 TTS 로(네트워크 사용). 없으면 시험음")
+    ap.add_argument("--tts", choices=["gemini"], default="", help="나레이션을 제미나이 TTS 로(유료·네트워크). 없으면 시험음")
     args = ap.parse_args(argv)
     for stream in (sys.stdout, sys.stderr):
         if hasattr(stream, "reconfigure"):

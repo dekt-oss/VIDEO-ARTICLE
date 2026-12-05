@@ -117,7 +117,7 @@ async function renderOnce(format: "video" | "carousel", pages = 3) {
     ? [{ asset_id: await reg("final_video", 1, "video/mp4"), role: "final_video", position: 1 },
        { asset_id: await reg("cover", 1, "image/png"), role: "cover", position: 1 }]
     : await Promise.all(Array.from({ length: pages }, async (_, i) => ({ asset_id: await reg("page", i + 1, "image/png"), role: "page", position: i + 1 })));
-  await worker("drinks_record_cost", { ...lease, cost: { kind: "tts", provider: "edge", cost_usd: 0 } });
+  await worker("drinks_record_cost", { ...lease, cost: { kind: "tts", provider: "gemini", cost_usd: 0 } });
   return { job: got.job, lease, assets, fin: () => worker("drinks_finish_render", { ...lease, outcome: "succeeded", assets, qa: { warnings: [] } }) };
 }
 const VIDEO_CK = { scene_types_labeled: true, no_real_product_implied: true, claims_match_evidence: true, audio_subtitles_ok: true, vertical_ok: true };

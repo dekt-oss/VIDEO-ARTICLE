@@ -1,11 +1,11 @@
 """모션그래픽 지시서 → HyperFrames 프로젝트 → mp4. 그림·영상 생성 API 를 부르지 않는다.
 
-흐름: 컷별 Edge TTS(+1.2배속) → 길이·큐 시각 → 장면 HTML·자막·효과음 → index.html
+흐름: 컷별 제미나이 TTS → 길이·큐 시각 → 장면 HTML·자막·효과음 → index.html
       → `npx hyperframes render` → 음량 정규화(-14 LUFS).
 손작업 원본: content_samsung_auto_2027/side_usedcar/_build/{tts,gen,scenes}.py.
 
 반환 계약(report_render 가 소비): {"mp4", "total_sec", "cut_map", "warnings"}.
-★ TTS 는 실패하면 **잡을 실패시킨다**(공용 tts.synthesize 는 무음으로 폴백한다 — 소리 없는
+★ TTS 는 실패하면 **잡을 실패시킨다**(소리 없는
   모션그래픽은 쓸모가 없고, 조용히 done 이 되면 아무도 모른다. 메모리: 로컬 렌더 env 사고).
 """
 
@@ -53,33 +53,10 @@ def _dur(path: str) -> float:
 def _tts(text: str, out_mp3: str, *, provider: str | None = None, preset: str = "report_solo") -> float:
     """나레이션 한 컷 → mp3(48kHz). 실패하면 재시도 후 예외(잡 실패).
 
-    provider: "gemini" 면 제미나이 묶음(config.GEMINI_TTS_PRESETS[preset] — 리포트는 하나 박사 Laomedeia·1.25),
-    아니면 Edge 현수 1.2배속. 기본은 config.MOTION_TTS_PROVIDER(운영자 듣기 확인 전까지 edge).
+    제미나이 묶음 config.GEMINI_TTS_PRESETS[preset](리포트는 하나 박사 Laomedeia·1.25). provider 는 gemini 만 받는다.
     """
-    if (provider or config.MOTION_TTS_PROVIDER) == "gemini":
-        return _tts_gemini(text, out_mp3, preset)
-    import asyncio
-    import edge_tts
-
-    raw = out_mp3 + ".raw.mp3"
-    last: Exception | None = None
-    for _ in range(config.MOTION_TTS_RETRIES + 1):
-        try:
-            async def go() -> None:
-                await edge_tts.Communicate(text, config.EDGE_TTS_VOICE, rate=config.EDGE_TTS_RATE).save(raw)
-            asyncio.run(asyncio.wait_for(go(), timeout=config.TTS_TIMEOUT_SEC))
-            if os.path.getsize(raw) > 0:
-                break
-        except Exception as exc:  # noqa: BLE001 — 일시 오류(NoAudioReceived)는 재시도
-            last = exc
-    else:
-        raise RuntimeError(f"모션 TTS 실패: {last}")
-    p = _run(["ffmpeg", "-v", "error", "-y", "-i", raw, "-filter:a", f"atempo={config.MOTION_TTS_SPEED}",
-              "-ar", "48000", out_mp3])
-    if p.returncode != 0:
-        raise RuntimeError(f"모션 TTS 변환 실패: {p.stderr[-200:]}")
-    os.remove(raw)
-    return _dur(out_mp3)
+    config.validate_tts_provider(provider or config.MOTION_TTS_PROVIDER, allowed=("gemini",), name="MOTION_TTS_PROVIDER")
+    return _tts_gemini(text, out_mp3, preset)
 
 
 def _tts_gemini(text: str, out_mp3: str, preset: str) -> float:
@@ -126,7 +103,7 @@ def speech_spans(path: str, total: float) -> list[tuple[float, float]]:
 def char_to_time(spans: list[tuple[float, float]], frac: float) -> float:
     """말하는 구간 합에서 글자 비율 위치의 시각.
 
-    shortcut: Edge 한국어는 단어 시각을 안 준다(config EDGE_TTS 주석) — 글자 수 비례라 ±0.2~0.3초
+    shortcut: 제미나이 TTS 는 단어 시각을 안 준다 — 글자 수 비례라 ±0.2~0.3초
     어긋날 수 있다. 숫자를 풀어 읽는 문장(15.9% → 십오 점 구)에서 더 어긋난다. 단어 시각이 오면 교체.
     """
     need = max(0.0, min(1.0, frac)) * sum(b - a for a, b in spans)

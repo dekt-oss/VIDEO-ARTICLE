@@ -1,4 +1,4 @@
-"""모션그래픽 지시서를 로컬에서 렌더해 본다(0원 — 그림 API 없음, Edge TTS·HyperFrames 만).
+"""모션그래픽 지시서를 로컬에서 렌더해 본다(그림 API 0원 — 음성은 제미나이 TTS 편당 몇 센트, 조립은 HyperFrames).
 
 사용:
   python -m scripts.motion_preview tests/fixtures/motion_usedcar.json            # 정규화→렌더

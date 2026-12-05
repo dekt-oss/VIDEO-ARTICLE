@@ -48,7 +48,7 @@ jobs:
       GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
       IMAGE_PROVIDER: gemini
       VIDEO_PROVIDER: veo
-      TTS_PROVIDER: edge          # 무료 Edge TTS — 나레이션이 기존 버전과 같아야 하므로 유료 불필요
+      TTS_PROVIDER: gemini        # 제미나이 TTS(편당 몇 센트, 위 GEMINI_API_KEY)
       BEFORE_URL: ${{ github.event.inputs.before_url }}
       STEP: ${{ github.event.inputs.step || 'refs' }}
     steps:
@@ -80,7 +80,7 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           # render.yml 과 같은 목록에서 이 샘플에 불필요한 것(anthropic·manim)을 뺀 것.
-          pip install python-dotenv tenacity httpx supabase Pillow edge-tts
+          pip install python-dotenv tenacity httpx supabase Pillow numpy
 
       # ★ 웹툰 버전 DoD ① — 종횡비가 실제로 9:16 으로 나오는지 실측한다.
       #   개발 샌드박스에는 GEMINI_API_KEY 가 없어 여기서만 확인할 수 있다.

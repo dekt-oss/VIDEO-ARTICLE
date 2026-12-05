@@ -24,7 +24,7 @@ jobs:
       TIMEZONE: "Asia/Seoul"
       WORKER_ID: ${{ github.run_id }}
       DRINKS_STORAGE: supabase
-      DRINKS_TTS: gemini   # 소유자 지시 2026-11-28(제미나이 TTS Alnilam). 되돌리려면 edge
+      DRINKS_TTS: gemini   # 소유자 지시 2026-11-28(제미나이 TTS Alnilam). Edge 는 2026-12-05 제거
       IMAGE_PROVIDER: reuse
       VIDEO_PROVIDER: placeholder
       TTS_PROVIDER: gemini

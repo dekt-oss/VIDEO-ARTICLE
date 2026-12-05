@@ -11,8 +11,6 @@ BEATS = [
     ('glass', '도수는 6~8도가 흔하지만\n3도부터 12도까지 있어요.'),
     ('quiz',  '퀴즈! 윗술만 떠내면 무슨 술?\n숫자로 댓글 남겨 주세요!'),
 ]
-VOICE, RATE = 'ko-KR-HyunsuMultilingualNeural', '+10%'  # 현수 +15%·+16% 는 문장에 따라 NoAudioReceived(2026-11-27)
-SPEED = 1.055  # 1교시와 같은 배속
 
 
 def spoken(t: str) -> str:

@@ -5,7 +5,7 @@ engine.directive(LLM 지시서 생성)와 달리 이 도구는 초안 scenes 를
 (프롬프트/나레이션/컷길이 = 초안 값 그대로). 빠른 확인·테스트용.
 
 실행:
-  IMAGE_PROVIDER=gemini TTS_PROVIDER=edge python -m engine.render_draft <paper_id> [ko|en]
+  IMAGE_PROVIDER=gemini TTS_PROVIDER=gemini python -m engine.render_draft <paper_id> [ko|en]
 
 필요:
   .env — SUPABASE_URL / SUPABASE_SERVICE_KEY (초안 조회), GEMINI_API_KEY (nano banana 이미지).

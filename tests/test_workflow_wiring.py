@@ -123,3 +123,35 @@ def test_drinks_develop_worker_requires_both_flags_for_anatomy(monkeypatch, gene
 
     assert worker.main(["--max-jobs", "1"]) == 0
     assert claimed == [{"worker_id": "workflow-test", **expected}]
+
+
+#: 음성을 합성하는 워커. 주류(drinks_produce)는 제공자를 DRINKS_TTS 로 고르고 TTS 전용 키 이름을 쓴다.
+SPEAKERS = ("engine.render", "engine.report_render", "engine.drinks_produce", "scripts.sample_continuity.run")
+
+
+def test_no_workflow_installs_or_selects_edge():
+    for f in sorted(WF.glob("*.yml")):
+        src = f.read_text(encoding="utf-8")
+        assert not re.search("edge" + "[_-]tts", src), f.name
+        for line in src.splitlines():
+            if re.match(r"\s*(\w*TTS_PROVIDER|DRINKS_TTS):", line):
+                assert "edge" not in line.split("#")[0], f"{f.name}: {line.strip()}"
+
+
+def test_every_speaking_step_gets_gemini_and_its_key():
+    seen = set()
+    for f in sorted(WF.glob("*.yml")):
+        doc = yaml.safe_load(f.read_text(encoding="utf-8")) or {}
+        for job in (doc.get("jobs") or {}).values():
+            for step in job.get("steps") or []:
+                run = "\n".join(ln for ln in str(step.get("run") or "").splitlines() if not ln.lstrip().startswith("#"))
+                mods = set(_RUN.findall(run)) & set(SPEAKERS)
+                if not mods:
+                    continue
+                env = {**(doc.get("env") or {}), **(job.get("env") or {}), **(step.get("env") or {})}
+                where = f"{f.name}: {step.get('name')}"
+                provider = env.get("DRINKS_TTS" if "engine.drinks_produce" in mods else "TTS_PROVIDER")
+                assert "gemini" in str(provider), where
+                assert env.get("GEMINI_API_KEY") or env.get("GEMINI_TTS_API_KEY"), where
+                seen.add(f.name)
+    assert {"queues.yml", "report-video.yml", "render.yml", "sample-continuity.yml", "drinks-produce.yml"} <= seen
