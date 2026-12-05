@@ -72,7 +72,7 @@ HARU_SYSTEM = f"""너는 증권사 리포트를 1분 안팎 세로 쇼츠로 옮
 - who 는 "host"(하나 박사) 또는 "guest"(궁금이)만.
 - 궁금이는 **시청자가 할 법한 질문·오해**를 말한다. 숫자·주장은 **하나 박사가** 말한다(궁금이 줄의 숫자도 검문한다).
 - 반말 친구 톤. 말하듯 짧고 쉽게. 어려운 용어는 하나 박사가 바로 풀어 준다.
-- 컷마다 하나 박사 줄이 1개 이상 있어야 한다(질문만 있는 컷은 코드가 버린다).
+- 컷마다 하나 박사 줄이 1개 이상 있어야 한다(질문만 남은 컷은 화면이 숫자 없는 설명 카드로 바뀐다).
 - 끝 컷은 하나 박사의 채널 멘트(좋아요·팔로우 부탁).
 - "투자 권유 아님"은 **대사에 넣지 마라** — 화면 스티커·설명란에 적는다.
 
@@ -84,8 +84,9 @@ HARU_SYSTEM = f"""너는 증권사 리포트를 1분 안팎 세로 쇼츠로 옮
 
 ★ 표지(header.cover — 영상 첫 화면이자 섬네일):
 - title_lines 2줄은 "A인데 B했다" 갈등형, subtitle 은 질문. 어그로여도 **사실과 어긋나면 안 된다**.
-- chart: 리포트 그래프 값 그대로. series 의 value 는 **단위 포함**(전 칸 같은 단위)이거나 value 대신 number_facts 의 "fact_id".
-  근거 값이 Fact Sheet 에 없으면 chart 는 null. callout·badge·sticker 는 리포트 본문 표현만.
+- chart: 리포트 그래프 값 그대로 — number_facts 중 "chart"(그래프 id) 표시가 있는 사실만, 한 차트는 한 그래프만.
+  series 의 label 은 그 사실의 "period", value 는 그 사실의 값+단위이거나 value 대신 그 "fact_id".
+  그래프 표시 사실이 없으면 chart 는 null. callout·badge·sticker 는 리포트 본문 표현만.
 - source_facts 에 표지의 모든 숫자 근거 키를 적는다.
 
 {TEMPLATE_SPEC}

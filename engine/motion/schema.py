@@ -116,7 +116,7 @@ def numbers_in(text: str) -> list[str]:
 
 
 # 근거 풀에서 빼는 키 — 값이 아니라 위치·기간·검증 메타다. 넣으면 쪽수 9 가 '9조'의 근거가 됐다(독립 검사).
-_NON_VALUE_KEYS = frozenset({"fact_id", "scope", "interpretation", "source_page", "period", "validation",
+_NON_VALUE_KEYS = frozenset({"fact_id", "scope", "interpretation", "source_page", "period", "chart", "validation",
                              "chunk_id", "table_or_figure", "basis", "attribution"})
 
 
@@ -175,13 +175,23 @@ def _ok(tok: tuple[str, str, str], pool: set[tuple[str, str, str]], strict_sign:
     return False
 
 
-def number_gate(slots: Any, facts: list[Any], strict_sign: bool = True) -> list[str]:
+# 대화형 대사·표지 글: 부호를 **글에 적은** 숫자('-100조'·'+5%')만 부호까지 대조한다. 부호 없는 크기
+#   ('외국인은 224조 던졌다')는 방향을 낱말로 말하는 것이라 통과(독립 리뷰 F2: '-100조 순매도' 통과).
+EXPLICIT_SIGN = "explicit"
+
+
+def number_gate(slots: Any, facts: list[Any], strict_sign: bool | str = True) -> list[str]:
     """칸(또는 문장) 숫자 중 근거 사실에 (부호·숫자·단위)째 없는 것들(빈 목록이면 통과).
-    ★ 토큰 정확 대조 — 근거 '15조' 에 화면 '5조' 는 통과하지 못한다(코덱스 코드 리뷰)."""
+    ★ 토큰 정확 대조 — 근거 '15조' 에 화면 '5조' 는 통과하지 못한다(코덱스 코드 리뷰).
+    strict_sign: True=화면 숫자(늘 부호 대조) · False=말(부호 안 봄) · EXPLICIT_SIGN=적은 부호만 대조."""
     pool = {t for f in facts for s in _fact_texts(f) for t in tokens_in(s)}
-    screen = strict_sign   # 화면 칸 검사(=부호 엄격)는 단위도 엄격하게
-    bad = ["".join(t) for s in _strings(_joined(slots)) for t in tokens_in(s, strict_units=screen)
-           if not _ok(t, pool, strict_sign)]
+    bad = []
+    for s in _strings(_joined(slots)):
+        src, spans = token_spans(s)
+        for a, _, t in spans:
+            sign = strict_sign is True or (strict_sign == EXPLICIT_SIGN and src[a] in "+-−")
+            if not _ok(t, pool, sign):
+                bad.append("".join(t))
     return sorted(set(bad))
 
 
@@ -246,7 +256,7 @@ def _bar_units_match(slots: dict) -> bool:
     return len({t[2] for t in toks}) == 1
 
 
-def _scrub_title(text: str, facts: list[Any], warns: list[str], strict_sign: bool = True,
+def _scrub_title(text: str, facts: list[Any], warns: list[str], strict_sign: bool | str = True,
                  code: str = "motion_title_number_dropped") -> str:
     """근거 없는 숫자 토큰을 **그 자리(단위 포함)째** 지운다(재검사 ❌B: 미등록 단위가 남았다)."""
     bad = set(number_gate(text, facts, strict_sign=strict_sign))
@@ -262,10 +272,6 @@ def _scrub_title(text: str, facts: list[Any], warns: list[str], strict_sign: boo
 
 # ── 하나 박사 대화형 ─────────────────────────────────────────
 SPEAKERS = ("host", "guest")   # 하나 박사 · 궁금이
-# 차트 x축의 기간 라벨(3Q22·1H26·2026E·FY26·'26년·3분기·10월)은 값이 아니라 이름표라 숫자 검문을 하지 않는다.
-#   ★ 전체 일치만 — 뒤에 다른 글자가 붙으면 보통 문장처럼 검문한다.
-_PERIOD_RE = re.compile(r"[1-4]Q\d{2}[EF]?|[12]H\d{2}[EF]?|(?:FY)?(?:19|20)\d{2}[EF]?|FY\d{2}[EF]?"
-                        r"|'?(?:19|20)?\d{2}년|[1-4]분기|(?:1[0-2]|[1-9])월")
 
 
 def is_haru(directive: dict | None) -> bool:
@@ -283,56 +289,56 @@ def _dialogue_lines(raw: Any, facts: list[Any], i: int, warns: list[str]) -> lis
             warns.append(f"motion_line_empty:{i}")
         elif who not in SPEAKERS:
             warns.append(f"motion_line_bad_speaker:{i}:{who[:20]}")
-        elif bad := number_gate(text, facts, strict_sign=False):
+        elif bad := number_gate(text, facts, strict_sign=EXPLICIT_SIGN):
             warns.append(f"motion_line_number_dropped:{i}:{','.join(bad)[:60]}")
         else:
             out.append({"who": who, "text": text})
     return out
 
 
-def _series_value(item: dict, facts: list[Any], by_id: dict[str, dict]) -> tuple[str, dict | None]:
-    """차트 한 칸의 값 → (단위 포함 값, fact_id 로 가리킨 사실). 근거가 안 맞으면 ("", None)."""
+def _graph_value(fact: dict) -> str:
+    """그래프 사실의 값 → 단위 포함 글자('55187십억원'). 값·단위가 없으면 ""."""
+    try:
+        num, unit = float(fact["value"]), str(fact.get("unit") or "").strip()
+    except (KeyError, TypeError, ValueError):
+        return ""
+    return f"{int(num) if num.is_integer() else num}{unit}" if unit else ""
+
+
+def _series_fact(item: dict, graph: list[dict]) -> dict | None:
+    """차트 한 칸 → 그 칸의 그래프 사실. fact_id(또는 값)가 그래프 사실 하나와 값·단위째 맞고, 라벨이 그 사실의
+    period 와 같아야 한다. 못 찾거나 둘 이상이면 None."""
+    label = str(item.get("label") or "").strip()
     ref = str(item.get("fact_id") or item.get("value") or "").strip()
-    fact = by_id.get(ref)
-    if fact:
-        try:
-            num, unit = float(fact["value"]), str(fact.get("unit") or "").strip()
-        except (KeyError, TypeError, ValueError):
-            return "", None
-        value = f"{int(num) if num.is_integer() else num}{unit}"
-    else:
-        value = str(item.get("value") or "").strip()
-    src, spans = token_spans(value)
-    # 값 칸은 '단위 붙은 숫자 하나'뿐이어야 한다 — 맨 숫자는 근거의 아무 숫자와나 맞는다.
-    if len(spans) != 1 or spans[0][:2] != (0, len(src)) or not spans[0][2][2]:
-        return "", None
-    if number_gate(value, [fact] if fact else facts):
-        return "", None
-    return value, fact
+    toks = tokens_in(str(item.get("value") or ""))
+    cands = [f for f in graph if _graph_value(f) and str(f.get("period") or "").strip() == label
+             and (str(f.get("fact_id") or "") == ref or (len(toks) == 1 and toks == tokens_in(_graph_value(f))))]
+    return cands[0] if label and len(cands) == 1 else None
 
 
 def _cover_chart(raw: Any, facts: list[Any], fact_sheet: dict | None,
                  warns: list[str]) -> tuple[dict | None, list[Any]]:
-    """표지 차트. **전부 아니면 없음** — 한 칸이라도 근거가 안 맞으면 chart=None. 반환: (차트, fact_id 로 쓴 사실)."""
+    """표지 차트. **근거는 그래프 사실(number_facts 의 `chart`=그래프 id)뿐** — 본문 숫자('개인 +100조')가
+    막대가 되면 안 된다(독립 리뷰 F1). 한 차트 = 한 그래프 id, **전부 아니면 없음**.
+    그래프 표시 사실이 없는 Fact Sheet(아직 전부)는 경고 없이 chart=None. 반환: (차트, 쓴 그래프 사실)."""
     if not isinstance(raw, dict):
         return None, []
     nfs = (fact_sheet or {}).get("number_facts") or []
-    by_id = {str(f["fact_id"]): f for f in nfs if isinstance(f, dict) and f.get("fact_id")}
+    graph = [f for f in nfs if isinstance(f, dict) and str(f.get("chart") or "").strip()]
+    if not graph:
+        return None, []
     items = raw.get("series") if isinstance(raw.get("series"), list) else []
-    series, used, units = [], [], set()
+    series, used = [], []
     for it in items:
         it = it if isinstance(it, dict) else {}
-        label = str(it.get("label") or "").strip()
-        value, fact = _series_value(it, facts, by_id)
-        if fact:
-            used.append(fact)
-        if not value or not label or (not _PERIOD_RE.fullmatch(label)
-                                      and number_gate(label, facts + used, strict_sign=False)):
-            warns.append(f"motion_cover_chart_dropped:{(label or '?')[:20]}")
+        fact = _series_fact(it, graph)
+        if not fact or fact in used:
+            warns.append(f"motion_cover_chart_dropped:{(str(it.get('label') or '') or '?')[:20]}")
             return None, []
-        units.add(tokens_in(value)[0][2])
-        series.append({"label": label, "value": value})
-    if len(series) < 2 or len(units) != 1:
+        used.append(fact)
+        series.append({"label": str(fact["period"]).strip(), "value": _graph_value(fact)})
+    if len(series) < 2 or len({str(f["chart"]).strip() for f in used}) != 1 \
+            or len({tokens_in(x["value"])[0][2] for x in series}) != 1:
         warns.append("motion_cover_chart_dropped:series")
         return None, []
     pool = facts + used
@@ -346,7 +352,8 @@ def _cover_chart(raw: Any, facts: list[Any], fact_sheet: dict | None,
     hi = raw.get("highlight")
     return {
         "kind": raw.get("kind") if raw.get("kind") in ("bar", "line") else "bar",
-        "title": _scrub_title(str(raw.get("title") or ""), pool, warns, False, "motion_cover_number_dropped:chart_title"),
+        "title": _scrub_title(str(raw.get("title") or ""), pool, warns, EXPLICIT_SIGN,
+                              "motion_cover_number_dropped:chart_title"),
         "series": series,
         "highlight": hi if type(hi) is int and 0 <= hi < len(series) else len(series) - 1,
         **mark,
@@ -367,7 +374,7 @@ def _cover(raw: Any, fact_sheet: dict | None, broker: str, title_fallback: list[
     pool = facts + [f for f in used if f not in facts]
 
     def clean(field: str, text: Any) -> str:
-        return _scrub_title(str(text or ""), pool, warns, False, f"motion_cover_number_dropped:{field}")
+        return _scrub_title(str(text or ""), pool, warns, EXPLICIT_SIGN, f"motion_cover_number_dropped:{field}")
 
     lines = raw.get("title_lines") if isinstance(raw.get("title_lines"), list) else []
     title = [t for t in (clean("title_lines", x) for x in lines) if t][:2]
@@ -422,8 +429,9 @@ def normalize_motion_directive(obj: dict, fact_sheet: dict | None, broker: str =
             # 폴백 카드는 하나 박사 말로 만든다 — 궁금이의 오해가 '리포트 요약'이 되면 안 된다.
             said = " ".join(x["text"] for x in lines if x["who"] == "host")
             if lines and not said:
-                warns.append(f"motion_cut_dropped_no_host_line:{i}")
-                continue
+                # 하나 박사 줄이 다 빠져도 근거 있는 궁금이 줄은 남긴다 — 화면만 사실 없는 폴백 카드로(독립 리뷰 F3).
+                warns.append(f"motion_cut_no_host_line:{i}")
+                tpl, slots = "text_card", _fallback_slots(said)   # said="" → 숫자·주장 없는 카드
         else:
             narr, nbad = scrub_narration(str(c.get("narration_ko") or "").strip(), facts)
             if nbad:

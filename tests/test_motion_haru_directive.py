@@ -75,15 +75,28 @@ def test_only_the_ungrounded_line_is_dropped_including_guest_lines():
     assert "motion_line_number_dropped:1:999%" in d["header"]["mode_warnings"]
 
 
-def test_cut_without_lines_or_without_host_is_dropped():
+def test_cut_without_any_line_is_dropped_but_guest_only_cut_is_kept():
     raw = _raw()
     for ln in raw["cuts"][0]["lines"]:
         ln["text"] = "999조야."
     raw["cuts"][1]["lines"][1]["text"] = "888조야."                      # 궁금이 질문만 남는다
     d = _norm(raw)
     w = d["header"]["mode_warnings"]
-    assert "motion_cut_dropped_no_grounded_narration:1" in w and "motion_cut_dropped_no_host_line:2" in w
-    assert len(d["cuts"]) == len(raw["cuts"]) - 2 and d["cuts"][0]["cut_no"] == 1
+    assert "motion_cut_dropped_no_grounded_narration:1" in w and "motion_cut_no_host_line:2" in w
+    assert len(d["cuts"]) == len(raw["cuts"]) - 1 and d["cuts"][0]["cut_no"] == 1
+    kept = d["cuts"][0]
+    assert [x["who"] for x in kept["lines"]] == ["guest"] and kept["motion"]["template"] == "text_card"
+
+
+def test_host_line_dropped_keeps_grounded_guest_line_with_factless_card():
+    raw = _raw()
+    raw["cuts"][0]["lines"][1]["text"] = "999조야."                      # 하나 박사 줄만 근거 없음
+    d = _norm(raw)
+    c = d["cuts"][0]
+    assert len(d["cuts"]) == len(raw["cuts"]) and "motion_cut_no_host_line:1" in d["header"]["mode_warnings"]
+    assert [(x["who"], x["text"]) for x in c["lines"]] == [("guest", raw["cuts"][0]["lines"][0]["text"])]
+    assert c["motion"]["template"] == "text_card"
+    assert not any(ch.isdigit() for v in c["motion"]["slots"].values() for ch in str(v))   # 사실을 주장하지 않는다
 
 
 def test_bad_speaker_and_empty_line_are_dropped_with_warning():
@@ -109,6 +122,31 @@ def test_form_comes_from_caller_only():
     assert not schema.is_haru(d) and "cover" not in d["header"]
     with pytest.raises(ValueError):
         schema.normalize_motion_directive(raw, FX["fact_sheet"], FX["broker"], form="duo")
+
+
+# ── 부호: 적은 부호는 근거와 같아야, 부호 없는 크기는 통과 ──
+@pytest.mark.parametrize("where", ["line", "subtitle"])
+def test_explicit_sign_flip_is_caught_in_lines_and_cover(where):
+    raw = _raw()
+    if where == "line":
+        raw["cuts"][5]["lines"][1]["text"] = "개인은 -100조 순매도했어."
+    else:
+        raw["header"]["cover"]["subtitle"] = "개인은 -100조 순매도"
+    d = _norm(raw)
+    w = d["header"]["mode_warnings"]
+    if where == "line":
+        assert [x["who"] for x in d["cuts"][5]["lines"]] == ["guest"] and "motion_line_number_dropped:6:-100조" in w
+    else:
+        assert "100" not in d["header"]["cover"]["subtitle"] and any(x.startswith("motion_cover_number_dropped:subtitle") for x in w)
+
+
+def test_unsigned_magnitude_and_matching_explicit_sign_pass():
+    raw = _raw()
+    raw["cuts"][5]["lines"][1]["text"] = "외국인은 224조 던졌고, 개인은 +100조, 외국인은 -224조야."
+    raw["header"]["cover"]["subtitle"] = "외국인 -224조 · 개인 +100조"
+    d = _norm(raw)
+    assert not [w for w in d["header"]["mode_warnings"] if "number" in w] and len(d["cuts"][5]["lines"]) == 2
+    assert d["header"]["cover"]["subtitle"] == "외국인 -224조 · 개인 +100조"
 
 
 # ── AC3 표지 ──
@@ -151,15 +189,44 @@ def test_chart_is_all_or_nothing(bad):
     assert any(w.startswith("motion_cover_chart_dropped") for w in d["header"]["mode_warnings"])
 
 
-def test_chart_fact_id_reference_and_period_labels_without_evidence():
+def test_chart_fact_id_reference_uses_graph_fact_period():
     raw = _raw()
     cv = raw["header"]["cover"]
     cv["source_facts"] = ["kospi_q3", "kospi_per", "flows"]
-    cv["chart"]["series"] = [{"label": "1H21", "fact_id": "op_3q22"}, {"label": "2026E", "fact_id": "op_3q26"}]
+    cv["chart"]["series"] = [{"label": "3Q22", "fact_id": "op_3q22"}, {"label": "3Q26", "fact_id": "op_3q26"}]
     d = _norm(raw)
     ch = d["header"]["cover"]["chart"]
-    assert ch["series"] == [{"label": "1H21", "value": "55187십억원"}, {"label": "2026E", "value": "270587십억원"}]
+    assert ch["series"] == [{"label": "3Q22", "value": "55187십억원"}, {"label": "3Q26", "value": "270587십억원"}]
     assert ch["highlight"] == 1 and d["header"]["mode_warnings"] == []   # 범위 밖 강조 → 마지막 칸
+
+
+@pytest.mark.parametrize("series", [
+    [{"label": "3Q22", "value": "100조"}, {"label": "3Q26", "value": "271조"}],   # 본문 숫자(개인 순매수)를 막대로
+    [{"label": "2029E", "value": "55187십억원"}, {"label": "3Q23", "value": "52877십억원"}],   # 라벨이 그래프 기간과 다름
+    [{"label": "1H21", "fact_id": "op_3q22"}, {"label": "3Q26", "fact_id": "op_3q26"}],
+    [{"label": "3Q22", "fact_id": "op_3q22"}, {"label": "3Q22", "fact_id": "op_3q22"}],   # 같은 칸 두 번
+])
+def test_chart_series_must_come_from_graph_facts_with_their_periods(series):
+    raw = _raw()
+    raw["header"]["cover"]["chart"]["series"] = series
+    d = _norm(raw)
+    assert d["header"]["cover"]["chart"] is None
+    assert any(w.startswith("motion_cover_chart_dropped") for w in d["header"]["mode_warnings"])
+
+
+def test_chart_cannot_mix_two_graphs():
+    fs = copy.deepcopy(FX["fact_sheet"])
+    fs["number_facts"][-1]["chart"] = "other_graph"
+    d = _norm(fs=fs)
+    assert d["header"]["cover"]["chart"] is None and "motion_cover_chart_dropped:series" in d["header"]["mode_warnings"]
+
+
+def test_chart_without_graph_marked_facts_is_none_without_warning():
+    fs = copy.deepcopy(FX["fact_sheet"])
+    for f in fs["number_facts"]:
+        f.pop("chart", None)
+    d = _norm(fs=fs)
+    assert d["header"]["cover"]["chart"] is None and d["header"]["mode_warnings"] == []
 
 
 def test_report_without_chart_evidence_goes_on_with_no_chart():

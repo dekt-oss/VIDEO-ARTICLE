@@ -51,35 +51,45 @@
     "value": 55187,
     "unit": "십억원",
     "metric": "3분기 코스피 영업이익",
-    "source_page": 5
+    "source_page": 5,
+    "chart": "kospi_op_3q",
+    "period": "3Q22"
    },
    {
     "fact_id": "op_3q23",
     "value": 52877,
     "unit": "십억원",
     "metric": "3분기 코스피 영업이익",
-    "source_page": 5
+    "source_page": 5,
+    "chart": "kospi_op_3q",
+    "period": "3Q23"
    },
    {
     "fact_id": "op_3q24",
     "value": 68341,
     "unit": "십억원",
     "metric": "3분기 코스피 영업이익",
-    "source_page": 5
+    "source_page": 5,
+    "chart": "kospi_op_3q",
+    "period": "3Q24"
    },
    {
     "fact_id": "op_3q25",
     "value": 84272,
     "unit": "십억원",
     "metric": "3분기 코스피 영업이익",
-    "source_page": 5
+    "source_page": 5,
+    "chart": "kospi_op_3q",
+    "period": "3Q25"
    },
    {
     "fact_id": "op_3q26",
     "value": 270587,
     "unit": "십억원",
     "metric": "3분기 코스피 영업이익",
-    "source_page": 5
+    "source_page": 5,
+    "chart": "kospi_op_3q",
+    "period": "3Q26"
    }
   ]
  },
