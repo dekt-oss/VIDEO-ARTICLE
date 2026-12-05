@@ -216,16 +216,16 @@ TH_CSS = """
 p = 'th'
 thumb_bg = f'<svg class="world" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg">{defs(p)}{W.backdrop(p)}{W.bokeh(p, 5, 26, 700, 1300)}</svg>'
 # 2026-12-05 운영자: "썸네일 좀 더 후킹되게" → 실제 붓는 장면(오제키 공식 영상 프레임) + 궁금증 문구 + 대란 스티커.
+# 문구는 운영자 선택(2026-12-05, 제미나이 추천 1번 그대로): 日 양조장 공식 경고 / 사케+우동국물 / “너무 위험해”.
 # 340만은 돈베에 발매 글 숫자라 오제키 영상 옆에 두면 그 영상 조회수로 오해된다 → 숫자는 썸네일에 쓰지 않는다.
 STAR = ' '.join(f'{540 + (150 if k % 2 == 0 else 108) * __import__("math").cos(k * 3.14159 / 12):.0f},{540 + (150 if k % 2 == 0 else 108) * __import__("math").sin(k * 3.14159 / 12):.0f}' for k in range(24))
-thumb_html = (f'<div style="position:absolute; left:0; right:0; top:250px; text-align:center;"><span style="display:inline-block; background:#DC2626; color:#fff; font-family:\'Wanted Sans\'; font-weight:800; font-size:62px; padding:8px 30px; border-radius:16px; border:5px solid #120A05; transform:rotate(-2deg);">일본 술꾼들 난리 난</span></div>'
-              f'<div class="th-t" style="top:360px; font-size:128px; color:#fff;">사케에 국물을</div>'
-              f'<div class="th-t" style="top:500px; font-size:190px; color:{YEL};">부으면?!</div>'
+thumb_html = (f'<div style="position:absolute; left:0; right:0; top:250px; text-align:center;"><span style="display:inline-block; background:#DC2626; color:#fff; font-family:\'Wanted Sans\'; font-weight:800; font-size:62px; padding:8px 30px; border-radius:16px; border:5px solid #120A05; transform:rotate(-2deg);">日 양조장 공식 경고</span></div>'
+              f'<div class="th-t" style="top:360px; font-size:136px; color:#fff;">사케+우동국물</div>'
+              f'<div class="th-t" style="top:505px; font-size:170px; color:{YEL};">“너무 위험해”</div>'
               + photo('th-p0', 'pour.jpg', 540, 760, 520, 884, rot=-3)
               + f'<svg style="position:absolute; left:640px; top:690px; width:400px; height:400px;" viewBox="390 390 300 300"><polygon points="{STAR}" fill="{YEL}" stroke="#120A05" stroke-width="8" stroke-linejoin="round"/>'
               f'<text x="540" y="522" text-anchor="middle" font-family="Wanted Sans" font-weight="800" font-size="44" fill="#120A05">일본 SNS</text>'
               f'<text x="540" y="578" text-anchor="middle" font-family="Wanted Sans" font-weight="800" font-size="60" fill="#DC2626">대란!</text></svg>'
-              + '<div style="position:absolute; left:40px; top:1380px; transform:rotate(-8deg);"><span class="th-c" style="background:#fff; color:#DC2626; font-size:58px; border-color:#DC2626;">위험한 조합⚠</span></div>'
               + '<div style="position:absolute; right:60px; top:1530px; transform:rotate(5deg);"><span class="th-c" style="background:#FB923C; color:#1F0A00; font-size:54px;">다시와리</span></div>')
 js = ['tl.set(["#th-p0"], { opacity: 1 }, 0);']
 out['thumb'] = scene('thumb', f'<style>{TH_CSS}{PHOTO_CSS}</style><div style="position:absolute; inset:0;">{thumb_bg}{thumb_html}</div>', '\n    '.join(js))
