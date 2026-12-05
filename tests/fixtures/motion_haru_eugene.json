@@ -1,0 +1,441 @@
+{
+ "meta": {
+  "title": "2026년 3분기 어닝 서프라이즈 전략과 Review",
+  "date": "2026.11.25",
+  "broker": "유진투자증권 퀀트"
+ },
+ "broker": "유진투자증권",
+ "fact_sheet": {
+  "number_facts": [
+   {
+    "fact_id": "posco",
+    "display": "포스코퓨처엠 3분기 영업이익 예상치 대비 +228%, 실적 발표 15일(+15D) 뒤 주가 -19.58%",
+    "source_page": 14
+   },
+   {
+    "fact_id": "kospi_q3",
+    "display": "3분기 코스피 영업이익 271조, 작년 같은 분기보다 +221%",
+    "source_page": 5
+   },
+   {
+    "fact_id": "kospi_year",
+    "display": "올해 코스피 영업이익 예상: 연초 예상 440조, 지금 예상 997조",
+    "source_page": 4
+   },
+   {
+    "fact_id": "kospi_share",
+    "display": "3분기 코스피 영업이익 중 삼성전자 + SK하이닉스 70%, 둘 빼면 +31%",
+    "source_page": 5
+   },
+   {
+    "fact_id": "kospi_per",
+    "display": "코스피 PER = 역사적 저점",
+    "source_page": 8
+   },
+   {
+    "fact_id": "flows",
+    "display": "연초 이후 누적 순매수: 외국인 -224조, 개인 +100조, 기관 +47.3조. 10월 급락에도 외국인은 안 돌아옴",
+    "source_page": 10
+   },
+   {
+    "fact_id": "surprise_pair",
+    "display": "똑같이 실적 서프라이즈, 발표 15일 뒤 주가: LS ELECTRIC +44.24%, 삼성E&A -17.08%",
+    "source_page": 14
+   },
+   {
+    "fact_id": "sectors",
+    "display": "이익은 오르는데 주가는 빠진 업종: 통신서비스, 호텔·레저, 소매유통"
+   },
+   {
+    "fact_id": "op_3q22",
+    "value": 55187,
+    "unit": "십억원",
+    "metric": "3분기 코스피 영업이익",
+    "source_page": 5,
+    "chart": "kospi_op_3q",
+    "period": "3Q22"
+   },
+   {
+    "fact_id": "op_3q23",
+    "value": 52877,
+    "unit": "십억원",
+    "metric": "3분기 코스피 영업이익",
+    "source_page": 5,
+    "chart": "kospi_op_3q",
+    "period": "3Q23"
+   },
+   {
+    "fact_id": "op_3q24",
+    "value": 68341,
+    "unit": "십억원",
+    "metric": "3분기 코스피 영업이익",
+    "source_page": 5,
+    "chart": "kospi_op_3q",
+    "period": "3Q24"
+   },
+   {
+    "fact_id": "op_3q25",
+    "value": 84272,
+    "unit": "십억원",
+    "metric": "3분기 코스피 영업이익",
+    "source_page": 5,
+    "chart": "kospi_op_3q",
+    "period": "3Q25"
+   },
+   {
+    "fact_id": "op_3q26",
+    "value": 270587,
+    "unit": "십억원",
+    "metric": "3분기 코스피 영업이익",
+    "source_page": 5,
+    "chart": "kospi_op_3q",
+    "period": "3Q26"
+   }
+  ]
+ },
+ "directive": {
+  "header": {
+   "title_lines": [
+    "실적은 역대급인데",
+    "주가는 왜?"
+   ],
+   "hook_ko": "실적은 역대급인데 주가는 왜?",
+   "cover": {
+    "tag": "증권사 리포트 해부",
+    "title_lines": [
+     "이익은 역대급인데",
+     "외국인은 224조 던졌다"
+    ],
+    "subtitle": "개인은 100조 샀다 · 누가 맞을까?",
+    "chart": {
+     "kind": "bar",
+     "title": "코스피 3분기 영업이익",
+     "series": [
+      {
+       "label": "3Q22",
+       "value": "55187십억원"
+      },
+      {
+       "label": "3Q23",
+       "value": "52877십억원"
+      },
+      {
+       "label": "3Q24",
+       "value": "68341십억원"
+      },
+      {
+       "label": "3Q25",
+       "value": "84272십억원"
+      },
+      {
+       "label": "3Q26",
+       "value": "270587십억원"
+      }
+     ],
+     "highlight": 4,
+     "callout": "271조 →",
+     "badge": "+221%"
+    },
+    "sticker": "그런데 주가는 역사적 저점",
+    "source_facts": [
+     "kospi_q3",
+     "kospi_per",
+     "flows",
+     "op_3q22",
+     "op_3q23",
+     "op_3q24",
+     "op_3q25",
+     "op_3q26"
+    ]
+   }
+  },
+  "cuts": [
+   {
+    "lines": [
+     {
+      "who": "guest",
+      "text": "실적이 예상보다 228%나 잘 나왔대. 그럼 주가는 날아갔겠네?"
+     },
+     {
+      "who": "host",
+      "text": "아니. 포스코퓨처엠 얘긴데, 발표하고 보름 만에 19.58% 빠졌어."
+     }
+    ],
+    "source_facts": [
+     "posco"
+    ],
+    "estimated_sec": 9,
+    "motion": {
+     "template": "hook_number",
+     "cue_words": [
+      "228%",
+      "빠졌어"
+     ],
+     "slots": {
+      "chip": "포스코퓨처엠 · 3분기 영업이익",
+      "number": "228",
+      "unit": "%",
+      "stamp_title": "주가 -19.58%",
+      "stamp_sub": "실적 발표 15일 뒤"
+     }
+    }
+   },
+   {
+    "lines": [
+     {
+      "who": "guest",
+      "text": "엥? 그 회사만 이상한 거 아니야?"
+     },
+     {
+      "who": "host",
+      "text": "코스피 전체가 비슷해. 3분기 코스피 영업이익이 271조, 작년 같은 분기보다 221% 늘었거든."
+     }
+    ],
+    "source_facts": [
+     "kospi_q3"
+    ],
+    "estimated_sec": 8,
+    "motion": {
+     "template": "hook_number",
+     "cue_words": [
+      "271조",
+      "221%"
+     ],
+     "slots": {
+      "chip": "3분기 코스피 영업이익",
+      "number": "271",
+      "unit": "조",
+      "stamp_title": "+221%",
+      "stamp_sub": "작년 같은 분기보다"
+     }
+    }
+   },
+   {
+    "lines": [
+     {
+      "who": "host",
+      "text": "올해 전체 이익 예상도 연초엔 440조였는데, 지금은 997조까지 올라왔어."
+     },
+     {
+      "who": "guest",
+      "text": "와, 다 같이 돈 엄청 번 거네?"
+     }
+    ],
+    "source_facts": [
+     "kospi_year"
+    ],
+    "estimated_sec": 8,
+    "motion": {
+     "template": "bar_compare",
+     "cue_words": [
+      "440조",
+      "997조"
+     ],
+     "slots": {
+      "title": "올해 코스피 영업이익 예상",
+      "items": [
+       {
+        "label": "연초 예상",
+        "value": "440조"
+       },
+       {
+        "label": "지금 예상",
+        "value": "997조"
+       }
+      ],
+      "highlight": 1
+     }
+    }
+   },
+   {
+    "lines": [
+     {
+      "who": "host",
+      "text": "다 같이는 아니야. 그 이익의 70%가 삼성전자랑 SK하이닉스 두 회사 몫이야. 둘 빼면 31%."
+     }
+    ],
+    "source_facts": [
+     "kospi_share"
+    ],
+    "estimated_sec": 7,
+    "motion": {
+     "template": "vs_split",
+     "cue_words": [
+      "70%",
+      "31%"
+     ],
+     "slots": {
+      "title": "3분기 코스피 영업이익",
+      "left": {
+       "label": "삼성전자+SK하이닉스",
+       "value": "70%",
+       "sub": "이익 비중"
+      },
+      "right": {
+       "label": "둘 빼면",
+       "value": "+31%",
+       "sub": "나머지"
+      }
+     }
+    }
+   },
+   {
+    "lines": [
+     {
+      "who": "guest",
+      "text": "그래도 이익이 늘었으면, 주가도 그만큼 올랐어야지."
+     },
+     {
+      "who": "host",
+      "text": "그게 안 따라왔어. 이익에 비해 주가가 비싼지 보는 PER이, 역사적 저점이래."
+     }
+    ],
+    "source_facts": [
+     "kospi_per"
+    ],
+    "estimated_sec": 9,
+    "motion": {
+     "template": "strike_vs_fact",
+     "cue_words": [
+      "올랐어야지",
+      "역사적 저점"
+     ],
+     "slots": {
+      "chip": "PER = 이익에 비해 주가가 비싼가",
+      "wrong": "이익만큼 주가도 ↑",
+      "right": "코스피 PER 역사적 저점",
+      "wrong_label": "기대",
+      "right_label": "실제"
+     }
+    }
+   },
+   {
+    "lines": [
+     {
+      "who": "guest",
+      "text": "그럼 왜 안 오르는데?"
+     },
+     {
+      "who": "host",
+      "text": "딱 잘라 말하진 않아. 대신 이건 보여줘. 올해 외국인이 224조를 팔았어. 개인은 100조, 기관은 47.3조를 샀고. 10월에 크게 빠졌을 때도 외국인은 안 돌아왔대."
+     }
+    ],
+    "source_facts": [
+     "flows"
+    ],
+    "estimated_sec": 13,
+    "motion": {
+     "template": "card_stack",
+     "cue_words": [
+      "224조",
+      "100조",
+      "47.3조",
+      "10월"
+     ],
+     "slots": {
+      "title": "올해 누가 사고 팔았나",
+      "items": [
+       "외국인 -224조",
+       "개인 +100조",
+       "기관 +47.3조"
+      ],
+      "note": "10월 급락에도 외국인은 안 돌아옴"
+     }
+    }
+   },
+   {
+    "lines": [
+     {
+      "who": "guest",
+      "text": "실적 좋은 종목은 그래도 오르는 거 아냐?"
+     },
+     {
+      "who": "host",
+      "text": "그것도 갈렸어. 똑같이 실적이 깜짝 좋았는데, LS일렉트릭은 44.24% 오르고, 삼성이앤에이는 17.08% 빠졌어."
+     }
+    ],
+    "source_facts": [
+     "surprise_pair"
+    ],
+    "estimated_sec": 10,
+    "motion": {
+     "template": "vs_split",
+     "cue_words": [
+      "44.24%",
+      "17.08%"
+     ],
+     "slots": {
+      "title": "똑같이 실적 서프라이즈, 발표 15일 뒤",
+      "left": {
+       "label": "LS ELECTRIC",
+       "value": "+44.24%",
+       "sub": "주가"
+      },
+      "right": {
+       "label": "삼성E&A",
+       "value": "-17.08%",
+       "sub": "주가"
+      }
+     }
+    }
+   },
+   {
+    "lines": [
+     {
+      "who": "guest",
+      "text": "그럼 리포트는 어디를 보래?"
+     },
+     {
+      "who": "host",
+      "text": "이익은 오르는데 주가는 빠진 업종. 통신서비스, 호텔·레저, 소매유통을 꼽았어. 물론 투자 권유는 아니야."
+     }
+    ],
+    "source_facts": [
+     "sectors"
+    ],
+    "estimated_sec": 10,
+    "motion": {
+     "template": "card_stack",
+     "cue_words": [
+      "통신서비스",
+      "호텔·레저",
+      "소매유통"
+     ],
+     "slots": {
+      "title": "이익 ↑ 주가 ↓ 업종",
+      "items": [
+       "통신서비스",
+       "호텔·레저",
+       "소매유통"
+      ],
+      "note": "리포트 관점 · 투자 권유 아님"
+     }
+    }
+   },
+   {
+    "lines": [
+     {
+      "who": "host",
+      "text": "매일 리포트 하나씩 쉽게 풀어 줄게. 좋아요랑 팔로우 꼭 눌러 줘!"
+     }
+    ],
+    "source_facts": [],
+    "estimated_sec": 5,
+    "motion": {
+     "template": "stamp_card",
+     "cue_words": [
+      "좋아요",
+      "팔로우"
+     ],
+     "slots": {
+      "headline": "매일 리포트 하나, 쉽게",
+      "stamp": "좋아요",
+      "stamp_sub": "+ 팔로우",
+      "card_title": "채널",
+      "card_body": "하루지식하나"
+     }
+    }
+   }
+  ]
+ }
+}
