@@ -121,79 +121,8 @@ def scene(w, body, js):
 """
 
 
-# ---------- 위스키 그림 부품 ----------
-P = A.PERSP
-
-
-def wdefs(p):
-    return A.defs(p).replace('</defs>', f'''
-  <linearGradient id="{p}-a12" x1="0" x2="1"><stop offset="0" stop-color="#B9822A"/><stop offset="0.4" stop-color="#F4C766"/><stop offset="1" stop-color="#A36F1E"/></linearGradient>
-  <linearGradient id="{p}-a18" x1="0" x2="1"><stop offset="0" stop-color="#6E300C"/><stop offset="0.4" stop-color="#C46A22"/><stop offset="1" stop-color="#5E280A"/></linearGradient>
-  <linearGradient id="{p}-bottle" x1="0" x2="1"><stop offset="0" stop-color="#14281C"/><stop offset="0.3" stop-color="#3F6B4C"/><stop offset="0.65" stop-color="#22402D"/><stop offset="1" stop-color="#0F2016"/></linearGradient>
-  <linearGradient id="{p}-cask" x1="0" x2="1"><stop offset="0" stop-color="#4A2A14"/><stop offset="0.3" stop-color="#A8693A"/><stop offset="0.55" stop-color="#8A5530"/><stop offset="1" stop-color="#3E220F"/></linearGradient>
-</defs>''')
-
-
-def rocks(p, i, cx, age, top=730, bot=940, rt=100, rb=86):
-    """두꺼운 위스키 잔 + 호박색 술 + 위에 나이 원판."""
-    level = top + 80
-    def w(y):
-        return rb + (rt - rb) * (bot - y) / (bot - top)
-    body = f'M{cx - rt} {top} L{cx - rb} {bot} A{rb} {rb * P:.1f} 0 0 0 {cx + rb} {bot} L{cx + rt} {top}'
-    liq = f'M{cx - w(level) + 7:.1f} {level} L{cx - rb + 9} {bot - 22} A{rb - 9} {(rb - 9) * P:.1f} 0 0 0 {cx + rb - 9} {bot - 22} L{cx + w(level) - 7:.1f} {level} Z'
-    col = C12 if age == 12 else C18
-    return (f'<g id="{i}"><ellipse cx="{cx}" cy="{bot + 8}" rx="{rb * 1.3:.0f}" ry="{rb * 0.24:.0f}" fill="url(#{p}-shadow)"/>'
-            f'<path d="{liq}" fill="url(#{p}-a{age})"/>'
-            f'<ellipse cx="{cx}" cy="{level}" rx="{w(level) - 7:.0f}" ry="{(w(level) - 7) * P:.0f}" fill="{"#F7D98A" if age == 12 else "#D98A3E"}" stroke="{INK}" stroke-opacity="0.35" stroke-width="2"/>'
-            f'<rect x="{cx - 40}" y="{level - 10}" width="44" height="40" rx="8" fill="#EAF6FF" fill-opacity="0.55" stroke="#fff" stroke-width="3" transform="rotate(-14 {cx - 18} {level + 10})"/>'
-            f'<path d="{body}" fill="rgba(220,235,250,0.10)" stroke="#E8EEF8" stroke-width="6" stroke-linejoin="round"/>'
-            f'<ellipse cx="{cx}" cy="{bot - 16}" rx="{rb - 4}" ry="{(rb - 4) * P:.0f}" fill="none" stroke="#E8EEF8" stroke-opacity="0.6" stroke-width="6"/>'
-            f'<ellipse cx="{cx}" cy="{top}" rx="{rt}" ry="{rt * P:.0f}" fill="rgba(255,255,255,0.06)" stroke="#E8EEF8" stroke-width="6"/>'
-            f'<path d="M{cx - rt + 22} {top + 26} L{cx - rb + 18} {bot - 40}" stroke="#fff" stroke-opacity="0.45" stroke-width="10" stroke-linecap="round"/>'
-            f'<circle cx="{cx}" cy="{top - 72}" r="50" fill="{CREAM}" stroke="{INK}" stroke-width="5"/>'
-            f'<text x="{cx}" y="{top - 56}" text-anchor="middle" font-family="Wanted Sans" font-weight="800" font-size="50" fill="{col}">{age}</text></g>')
-
-
-def bottle(p, i, cx, age, top=560, bot=960, w=84):
-    """상표 없는 초록 병 + 숫자만 적힌 크림색 띠."""
-    sh = top + 120
-    body = (f'M{cx - w} {bot} L{cx - w} {sh + 40} C{cx - w} {sh} {cx - 30} {sh - 20} {cx - 28} {top + 40} L{cx - 28} {top} '
-            f'L{cx + 28} {top} L{cx + 28} {top + 40} C{cx + 30} {sh - 20} {cx + w} {sh} {cx + w} {sh + 40} L{cx + w} {bot} '
-            f'A{w} {w * P:.1f} 0 0 1 {cx - w} {bot} Z')
-    col = C12 if age == 12 else C18
-    return (f'<g id="{i}"><ellipse cx="{cx}" cy="{bot + 10}" rx="{w * 1.35:.0f}" ry="{w * 0.25:.0f}" fill="url(#{p}-shadow)"/>'
-            f'<path d="{body}" fill="url(#{p}-bottle)" stroke="{INK}" stroke-width="5" stroke-linejoin="round"/>'
-            f'<rect x="{cx - 32}" y="{top - 44}" width="64" height="48" rx="8" fill="#2A1A0E" stroke="{INK}" stroke-width="4"/>'
-            f'<path d="M{cx - w + 18} {sh + 50} L{cx - w + 18} {bot - 30}" stroke="#fff" stroke-opacity="0.35" stroke-width="10" stroke-linecap="round"/>'
-            f'<rect x="{cx - w + 10}" y="{sh + 90}" width="{2 * w - 20}" height="120" rx="10" fill="{CREAM}" stroke="{INK}" stroke-width="4"/>'
-            f'<text x="{cx}" y="{sh + 172}" text-anchor="middle" font-family="Wanted Sans" font-weight="800" font-size="64" fill="{col}">{age}</text></g>')
-
-
-def barrel(p, i, liq_id=None, cx=540, top=560, bot=960, wend=180, wmid=225):
-    """옆에서 본 오크통. liq_id 가 있으면 앞판이 잘려 안의 술(높이 조절용 묶음)이 보인다."""
-    def w(y):
-        t = (y - top) / (bot - top)
-        return wend + (wmid - wend) * math.sin(math.pi * t)
-    ys = list(range(top, bot + 1, 10))
-    outline = 'M' + ' L'.join(f'{cx - w(y):.1f} {y}' for y in ys) + ' L' + ' L'.join(f'{cx + w(y):.1f} {y}' for y in reversed(ys)) + ' Z'
-    inner_ys = list(range(top + 22, bot - 21, 10))
-    inner = 'M' + ' L'.join(f'{cx - w(y) + 22:.1f} {y}' for y in inner_ys) + ' L' + ' L'.join(f'{cx + w(y) - 22:.1f} {y}' for y in reversed(inner_ys)) + ' Z'
-    staves = ''.join(f'<path d="M{cx + k * wend / 4:.0f} {top} Q{cx + k * wmid / 4:.0f} {(top + bot) / 2} {cx + k * wend / 4:.0f} {bot}" stroke="#3E220F" stroke-opacity="0.5" stroke-width="4" fill="none"/>' for k in (-3, -2, -1, 0, 1, 2, 3))
-    hoops = ''.join(f'<path d="M{cx - w(y) - 2:.0f} {y} Q{cx} {y + 18} {cx + w(y) + 2:.0f} {y}" stroke="#1E1A16" stroke-width="16" fill="none"/>' for y in (top + 50, top + 130, bot - 130, bot - 50))
-    cut = ''
-    if liq_id:
-        cut = (f'<clipPath id="{p}-in"><path d="{inner}"/></clipPath>'
-               f'<path d="{inner}" fill="#2A160A" stroke="#C98A5A" stroke-width="6"/>'
-               f'<g clip-path="url(#{p}-in)"><g id="{liq_id}"><rect x="{cx - wmid}" y="{top + 60}" width="{2 * wmid}" height="{bot - top}" fill="url(#{p}-a18)"/>'
-               f'<ellipse cx="{cx}" cy="{top + 60}" rx="{wmid}" ry="16" fill="#D98A3E"/></g></g>')
-    return (f'<g id="{i}"><ellipse cx="{cx}" cy="{bot + 12}" rx="{wmid * 1.1:.0f}" ry="{wmid * 0.2:.0f}" fill="url(#{p}-shadow)"/>'
-            f'<path d="{outline}" fill="url(#{p}-cask)" stroke="{INK}" stroke-width="6" stroke-linejoin="round"/>{staves}{hoops}{cut}'
-            f'<ellipse cx="{cx}" cy="{top + 4}" rx="{wend - 10}" ry="12" fill="#6E4122" stroke="{INK}" stroke-width="4"/>'
-            f'<circle cx="{cx}" cy="{top + 4}" r="10" fill="#1E1A16"/></g>')
-
-
-def drop(i, x, y, r=14, fill='#E0A04A'):
-    return f'<path id="{i}" d="M{x} {y - 2 * r} C{x + r} {y - r * 0.6} {x + r} {y + r * 0.7} {x} {y + r} C{x - r} {y + r * 0.7} {x - r} {y - r * 0.6} {x} {y - 2 * r} Z" fill="{fill}" stroke="{INK}" stroke-width="3" opacity="0"/>'
+# ---------- 위스키 그림 부품: tools/whisky_art.py (2판, 2026-12-05) ----------
+import whisky_art as W
 
 
 def mini_icon(kind):
@@ -207,26 +136,40 @@ def mini_icon(kind):
     return f'<svg width="40" height="40" viewBox="0 0 40 40">{s}</svg>'
 
 
-def stamp(i, text, x, y, rot=-12, color=TOMATO, w=230):
-    return (f'<g id="{i}" opacity="0" transform="rotate({rot} {x} {y})"><rect x="{x - w / 2}" y="{y - 46}" width="{w}" height="92" rx="18" fill="none" stroke="{color}" stroke-width="9"/>'
-            f'<text x="{x}" y="{y + 18}" text-anchor="middle" font-family="Wanted Sans" font-weight="800" font-size="52" fill="{color}">{text}</text></g>')
+def stamp(i, text, x, y, rot=-12, color='#DC2626', w=250):
+    return (f'<g id="{i}" opacity="0" transform="rotate({rot} {x} {y})"><rect x="{x - w / 2}" y="{y - 48}" width="{w}" height="96" rx="18" fill="#FFF8EE" fill-opacity="0.92" stroke="{color}" stroke-width="9"/>'
+            f'<text x="{x}" y="{y + 19}" text-anchor="middle" font-family="Wanted Sans" font-weight="800" font-size="54" fill="{color}">{text}</text></g>')
 
 
 def heart(i, x, y, s=1.0):
-    return (f'<g id="{i}" opacity="0"><path transform="translate({x} {y}) scale({s})" d="M0 22 C-34 0 -40 -26 -20 -34 C-8 -38 0 -28 0 -20 C0 -28 8 -38 20 -34 C40 -26 34 0 0 22 Z" '
-            f'fill="#EF4444" stroke="{INK}" stroke-width="4"/></g>')
+    return (f'<g id="{i}" opacity="0"><g transform="translate({x} {y}) scale({s})">'
+            f'<defs><radialGradient id="{i}-g" cx="0.35" cy="0.3"><stop offset="0" stop-color="#FF8A8A"/><stop offset="1" stop-color="#C81E1E"/></radialGradient></defs>'
+            f'<path d="M0 22 C-34 0 -40 -26 -20 -34 C-8 -38 0 -28 0 -20 C0 -28 8 -38 20 -34 C40 -26 34 0 0 22 Z" fill="url(#{i}-g)" stroke="{INK}" stroke-width="4"/>'
+            f'<ellipse cx="-16" cy="-22" rx="7" ry="4" fill="#fff" opacity="0.8" transform="rotate(-30 -16 -22)"/></g></g>')
+
+
+def drop(i, x, y, r=14):
+    return (f'<path id="{i}" d="M{x} {y - 2 * r} C{x + r} {y - r * 0.6} {x + r} {y + r * 0.7} {x} {y + r} C{x - r} {y + r * 0.7} {x - r} {y - r * 0.6} {x} {y - 2 * r} Z" '
+            f'fill="#F2A464" stroke="#FFE2B8" stroke-width="2" opacity="0"/>')
+
+
+def bar_scene(p, g12='g12', g18='g18', seed=3):
+    """두 잔 장면(첫 장면·마지막 장면 공용): 따뜻한 바 + 빛망울 + 글렌캐런 두 잔."""
+    return (f'{W.backdrop(p)}{W.bokeh(p, seed)}{W.bar(p, 860)}'
+            f'{W.glencairn(p, f"{p}-{g12}", 340, 900, 12)}{W.glencairn(p, f"{p}-{g18}", 740, 900, 18, level=0.36)}')
 
 
 out = {}
 
 # ===================== 세계 1: 두 잔 대결 (문장 0~3) =====================
 b = BT['duel']; D = SCN['duel']; p = 'du'
-duel_world = f'''<svg class="world" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg">{wdefs(p)}
+duel_world = f'''<svg class="world" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg">{W.defs(p)}
   <g id="du-cam">
-    {A.plate(p, 540, 960, 400)}
-    {rocks(p, 'du-g12', 340, 12)}
-    {rocks(p, 'du-g18', 740, 18)}
-    {stamp('du-stamp', '대체로 O', 880, 640, -12)}
+    {bar_scene(p)}
+    {W.lemon('du-lemon', 150, 700, 1.0)}{W.apple('du-apple', 190, 820, 0.9)}
+    {W.peach('du-peach', 930, 700, 1.0)}{W.raisins('du-raisin', 900, 820, 1.1)}
+    {W.shard('du-shard', 540, 690)}{W.orb('du-orb', 540, 690)}
+    {stamp('du-stamp', '대체로 O', 880, 600, -12)}
   </g>
 </svg>'''
 html = (chip_at('du-f12', f'{mini_icon("lemon")}상큼한 생과일', 340, 470, f'border-color:{C12};')
@@ -235,51 +178,62 @@ html = (chip_at('du-f12', f'{mini_icon("lemon")}상큼한 생과일', 340, 470, 
         + f'<span id="du-k0" class="chip">{mini_icon("spiky")}거친 맛</span><span id="du-a0" class="arrow">→</span>'
         + f'<span id="du-k1" class="chip">{mini_icon("round")}둥근 맛</span><span id="du-a1" class="arrow">+</span>'
         + f'<span id="du-k2" class="chip" style="background:{YEL};">묵직한 입안</span></div>'
-        + boom('du-boom0', '?!', 540, 560, 96) + boom('du-boom3', '묵직~', 760, 560, 64, '#FBBF77'))
+        + boom('du-boom0', '?!', 540, 560, 110) + boom('du-boom3', '묵직~', 820, 600, 64, '#FBBF77'))
+FR12 = ['#du-lemon', '#du-apple']; FR18 = ['#du-peach', '#du-raisin']
 js = ['tl.set("#du-cam", { x: 0, y: 0, scale: 1, svgOrigin: "0 0" }, 0);',
+      # 0 훅: 두 잔이 미끄러져 들어와 '쨍'
+      'tl.fromTo("#du-g12", { x: -420 }, { x: 0, duration: 0.45, ease: "power3.out" }, 0.0);',
+      'tl.fromTo("#du-g18", { x: 420 }, { x: 0, duration: 0.45, ease: "power3.out" }, 0.0);',
       pop('#du-boom0', 0.5, -4), 'tl.to("#du-boom0", { opacity: 0, duration: 0.2 }, 2.4);',
-      'tl.fromTo("#du-g12", { x: 0 }, { x: -14, duration: 0.12, yoyo: true, repeat: 3, ease: "sine.inOut" }, 0.6);',
-      'tl.fromTo("#du-g18", { x: 0 }, { x: 14, duration: 0.12, yoyo: true, repeat: 3, ease: "sine.inOut" }, 0.6);',
+      'tl.fromTo("#du-g12", { rotation: 0 }, { rotation: -4, duration: 0.12, yoyo: true, repeat: 3, ease: "sine.inOut", svgOrigin: "340 900" }, 0.6);',
+      'tl.fromTo("#du-g18", { rotation: 0 }, { rotation: 4, duration: 0.12, yoyo: true, repeat: 3, ease: "sine.inOut", svgOrigin: "740 900" }, 0.6);',
       # 1 18년 인정: 카메라가 18년 잔으로, 도장 쾅
-      cam('#du-cam', b[1] + 0.1, 1.25, 740, 800, 0.8, 600, 790),
-      f'tl.fromTo("#du-stamp", {{ opacity: 0, scale: 1.8 }}, {{ opacity: 1, scale: 1, duration: 0.25, ease: "power4.in", svgOrigin: "880 640" }}, {b[1] + 1.2});',
+      cam('#du-cam', b[1] + 0.1, 1.25, 740, 780, 0.8, 600, 780),
+      f'tl.fromTo("#du-stamp", {{ opacity: 0, scale: 1.8 }}, {{ opacity: 1, scale: 1, duration: 0.25, ease: "power4.in", svgOrigin: "880 600" }}, {b[1] + 1.2});',
       cam('#du-cam', b[2] - 0.3, 1, 0, 0, 0.6, 0, 0), out_(['#du-stamp'], b[2] - 0.3),
-      # 2 과일 비교
-      pop('#du-f12', b[2] + 0.3), pop('#du-f18', b[2] + 1.9),
-      out_(['#du-f12', '#du-f18'], b[3] - 0.1),
-      # 3 거친 맛 → 둥근 맛 + 묵직
-      pop('#du-k0', b[3] + 0.2), f'tl.to("#du-a0", {{ opacity: 1, duration: 0.2 }}, {b[3] + 0.7});', pop('#du-k1', b[3] + 0.8),
+      # 2 과일: 12년 옆엔 레몬·사과, 18년 옆엔 복숭아·건포도
+      pop('#du-f12', b[2] + 0.3), *[pop(s, round(b[2] + 0.4 + k * 0.2, 2), (-8, 6)[k]) for k, s in enumerate(FR12)],
+      pop('#du-f18', b[2] + 1.9), *[pop(s, round(b[2] + 2.0 + k * 0.2, 2), (6, -6)[k]) for k, s in enumerate(FR18)],
+      *[f'tl.to("{s}", {{ y: -8, duration: 0.5, yoyo: true, repeat: 3, ease: "sine.inOut" }}, {round(b[2] + 0.8 + k * 0.3, 2)});' for k, s in enumerate(FR12 + FR18)],
+      out_(['#du-f12', '#du-f18'] + FR12 + FR18, b[3] - 0.1),
+      # 3 거친 맛(뾰족) → 둥근 맛(구슬) + 묵직
+      pop('#du-k0', b[3] + 0.2), f'tl.fromTo("#du-shard", {{ opacity: 0, scale: 0.4 }}, {{ opacity: 1, scale: 1, duration: 0.35, ease: "back.out(2)", svgOrigin: "540 690" }}, {b[3] + 0.2});',
+      f'tl.to("#du-shard", {{ opacity: 0, duration: 0.35, ease: "power2.in" }}, {b[3] + 0.75});',
+      f'tl.to("#du-a0", {{ opacity: 1, duration: 0.2 }}, {b[3] + 0.7});', pop('#du-k1', b[3] + 0.8),
+      f'tl.fromTo("#du-orb", {{ opacity: 0 }}, {{ opacity: 1, duration: 0.35 }}, {b[3] + 1.0});',
       f'tl.to("#du-a1", {{ opacity: 1, duration: 0.2 }}, {b[3] + 1.5});', pop('#du-k2', b[3] + 1.6),
-      f'tl.to("#du-g18", {{ y: 14, duration: 0.25, ease: "power3.in" }}, {b[3] + 1.6});', pop('#du-boom3', b[3] + 1.6, 4),
+      out_(['#du-orb'], b[3] + 2.6, 0.3),
+      f'tl.to("#du-g18", {{ y: 10, duration: 0.18, ease: "power3.in", yoyo: true, repeat: 1 }}, {b[3] + 1.9});', pop('#du-boom3', b[3] + 1.9, 4),
       f'tl.to("#du-world-wrap", {{ opacity: 0, filter: "blur(8px)", duration: 0.2, ease: "power2.in" }}, {round(D - 0.2, 2)});']
 out['duel'] = scene('duel', f'<div id="du-world-wrap">{duel_world}{html}</div>', '\n    '.join(js))
 
-# ===================== 세계 2: 통 — 천사의 몫 (문장 4~5) =====================
+# ===================== 세계 2: 숙성 창고 — 천사의 몫 (문장 4~5) =====================
 b = BT['cask']; D = SCN['cask']; p = 'ck'
-drops = ''.join(drop(f'ck-d{k}', 520 + (k % 3) * 20, 540, 11) for k in range(9))
-angel = (f'<g id="ck-angel" opacity="0"><g transform="translate(280 10)"><ellipse cx="506" cy="610" rx="34" ry="16" fill="#fff" stroke="{INK}" stroke-width="3" transform="rotate(-25 506 610)"/>'
-         f'<ellipse cx="574" cy="610" rx="34" ry="16" fill="#fff" stroke="{INK}" stroke-width="3" transform="rotate(25 574 610)"/>'
-         f'<path d="M540 570 C560 598 562 632 540 648 C518 632 520 598 540 570 Z" fill="#E0A04A" stroke="{INK}" stroke-width="3"/>'
-         f'<ellipse cx="540" cy="560" rx="22" ry="7" fill="none" stroke="{YEL}" stroke-width="5"/></g></g>')
-cask_world = f'''<svg class="world" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg">{wdefs(p)}
+LV0 = 670
+drops = ''.join(drop(f'ck-d{k}', 520 + (k % 3) * 20, 560, 11) for k in range(9))
+cask_world = f'''<svg class="world" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg">{W.defs(p)}
   <g id="ck-cam">
-    {barrel(p, 'ck-barrel', 'ck-liq', top=600, bot=980)}
-    {drops}{angel}
+    {W.warehouse(p)}
+    {W.barrel_front(p, 'ck-barrel', 540, 540, 1030, 200, 246, 'ck-liq', LV0)}
+    {W.wisps(p, 'ck-v', 540, 540, 5)}
+    {drops}{W.angel(p, 'ck-angel', 830, 640)}
   </g>
 </svg>'''
 years = ['1년', '5년', '10년', '15년', '18년']
 hud = '<div class="hud">' + ''.join(f'<span id="ck-h{k}">⏳ {t}</span>' for k, t in enumerate(years)) + '</div>'
 html = (hud + chip_at('ck-rate', '매년 술 1~3% 증발', 760, 470, f'background:{YEL};')
-        + chip_at('ck-name', '천사의 몫', 820, 470, 'font-size:40px;')
+        + chip_at('ck-name', '천사의 몫', 800, 470, 'font-size:40px;')
         + chip_at('ck-why', '줄어든 양 + 기다린 시간', 470, 470, f'border-color:{TOMATO};')
         + '<div class="note" id="ck-note">째리 생각</div>')
 lv_end = 90
 js = ['tl.fromTo("#ck-world-wrap", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 0);',
       'tl.set("#ck-cam", { x: 0, y: 0, scale: 1, svgOrigin: "0 0" }, 0);',
+      'tl.fromTo("#ck-cam", { scale: 1.12, x: -65, y: -90 }, { scale: 1, x: 0, y: 0, duration: 1.2, ease: "power2.out" }, 0);',
       f'tl.set("#ck-h0", {{ opacity: 1 }}, {b[0]});',
       *[f'tl.set("#ck-h{k}", {{ opacity: 0 }}, {round(b[0] + 0.55 * (k + 1), 2)}); tl.set("#ck-h{k + 1}", {{ opacity: 1 }}, {round(b[0] + 0.55 * (k + 1), 2)});' for k in range(4)],
       f'tl.to("#ck-liq", {{ y: {lv_end}, duration: 2.4, ease: "none" }}, {b[0] + 0.2});',
-      *[f'tl.fromTo("#ck-d{k}", {{ opacity: 0, y: 40, x: 0 }}, {{ opacity: 1, y: -60, x: {(-1) ** k * 26}, duration: 0.8, ease: "power1.out" }}, {round(b[0] + 0.3 + k * 0.28, 2)}); tl.to("#ck-d{k}", {{ opacity: 0, y: -110, duration: 0.3 }}, {round(b[0] + 1.1 + k * 0.28, 2)});' for k in range(9)],
+      *[f'tl.fromTo("#ck-v{k}", {{ opacity: 0, y: 30 }}, {{ opacity: 1, y: -40, duration: 1.0, ease: "sine.out" }}, {round(b[0] + 0.2 + k * 0.25, 2)}); tl.to("#ck-v{k}", {{ opacity: 0, y: -90, duration: 0.6 }}, {round(b[0] + 1.2 + k * 0.25, 2)});' for k in range(5)],
+      *[f'tl.fromTo("#ck-d{k}", {{ opacity: 0, y: 40, x: 0 }}, {{ opacity: 0.9, y: -60, x: {(-1) ** k * 26}, duration: 0.8, ease: "power1.out" }}, {round(b[0] + 0.3 + k * 0.28, 2)}); tl.to("#ck-d{k}", {{ opacity: 0, y: -110, duration: 0.3 }}, {round(b[0] + 1.1 + k * 0.28, 2)});' for k in range(9)],
       pop('#ck-rate', b[0] + 0.8),
       # 5 천사의 몫 → 값
       out_(['#ck-rate', '#ck-h4'], b[1] - 0.1),
@@ -292,36 +246,44 @@ out['cask'] = scene('cask', f'<div id="ck-world-wrap">{cask_world}{html}</div>',
 
 # ===================== 세계 3: 쿨일라 두 병 (문장 6~8) =====================
 b = BT['peat']; D = SCN['peat']; p = 'pt'
-peat_world = f'''<svg class="world" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg">{wdefs(p)}
+peat_world = f'''<svg class="world" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg">{W.defs(p)}
   <g id="pt-cam">
-    {A.plate(p, 540, 970, 400)}
-    {bottle(p, 'pt-b12', 340, 12, 600, 965)}
-    {bottle(p, 'pt-b18', 740, 18, 600, 965)}
-    {heart('pt-heart', 455, 700, 1.3)}
+    {W.backdrop(p)}{W.bokeh(p, 11)}
+    {W.islay(p, 'pt-sea', 0, 540, 760, 880)}{W.honey(p, 'pt-honey', 540, 1080, 880)}
+    {W.bar(p, 870)}
+    {W.bottle(p, 'pt-b12', 340, 930, 12, 0.86)}
+    {W.bottle(p, 'pt-b18', 740, 930, 18, 0.86)}
+    {heart('pt-heart', 470, 640, 1.3)}
   </g>
 </svg>'''
 html = (chip_at('pt-name', '쿨일라 12 vs 18', 540, 470, 'font-size:38px;')
         + chip_at('pt-s18', f'{mini_icon("candy")}순하고 달콤', 740, 470, f'border-color:{C18};')
-        + chip_at('pt-s12', f'{mini_icon("wave")}바다 향{mini_icon("smoke")}연기 향', 340, 470, f'border-color:{C12};')
+        + chip_at('pt-s12', f'{mini_icon("wave")}바다 향{mini_icon("smoke")}연기 향', 300, 470, f'border-color:{C12};')
         + chip_at('pt-pick', '개성파 픽 = 12년', 740, 540, f'background:{YEL};')
-        + boom('pt-boom', '팡!', 340, 600, 96, '#9CA3AF')
+        + boom('pt-boom', '팡!', 300, 600, 110, '#E5E7EB')
         + '<div class="note" id="pt-note">리뷰어들 평 · 설명란에 출처</div>')
 js = ['tl.fromTo("#pt-world-wrap", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 0);',
       'tl.set("#pt-cam", { x: 0, y: 0, scale: 1, svgOrigin: "0 0" }, 0);',
-      'tl.fromTo("#pt-b12", { y: -300, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: "bounce.out" }, 0.1);',
-      'tl.fromTo("#pt-b18", { y: -300, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: "bounce.out" }, 0.3);',
+      'tl.fromTo("#pt-b12", { y: -500, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: "power3.in" }, 0.1);',
+      'tl.fromTo("#pt-b18", { y: -500, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: "power3.in" }, 0.3);',
+      'tl.to("#pt-b12", { y: -10, duration: 0.08, yoyo: true, repeat: 1 }, 0.55);', 'tl.to("#pt-b18", { y: -10, duration: 0.08, yoyo: true, repeat: 1 }, 0.75);',
       pop('#pt-name', b[0] + 0.5), 'tl.to("#pt-note", { opacity: 1, duration: 0.25 }, 0.6);',
       out_(['#pt-name'], b[1] - 0.1),
-      # 7 18년 순하고 달콤 → 12년 팡
+      # 7 18년 순하고 달콤(꿀빛) → 12년 바다·연기 팡
+      'tl.to("#pt-honey", { opacity: 1, duration: 0.4 }, ' + str(b[1] + 0.2) + ');',
+      *[f'tl.fromTo("#pt-honey-d{k}", {{ scaleY: 0.2 }}, {{ scaleY: 1, duration: 0.8, ease: "power2.out", svgOrigin: "{600 + k * 90} 424" }}, {round(b[1] + 0.3 + k * 0.12, 2)});' for k in range(5)],
       pop('#pt-s18', b[1] + 0.3),
-      f'tl.to("#pt-b18", {{ rotation: -4, duration: 0.3, yoyo: true, repeat: 1, ease: "sine.inOut", transformOrigin: "50% 100%" }}, {b[1] + 0.3});',
+      f'tl.to("#pt-b18", {{ rotation: -4, duration: 0.3, yoyo: true, repeat: 1, ease: "sine.inOut", svgOrigin: "740 930" }}, {b[1] + 0.3});',
+      'tl.to("#pt-sea", { opacity: 1, duration: 0.3 }, ' + str(b[1] + 2.0) + ');',
+      *[f'tl.fromTo("#pt-sea-w{k}", {{ x: 0 }}, {{ x: -60, duration: 1.6, ease: "none", repeat: 2 }}, {b[1] + 2.0});' for k in range(4)],
+      *[f'tl.fromTo("#pt-sea-s{k}", {{ opacity: 0, y: 20 }}, {{ opacity: 1, y: -60, duration: 1.2, ease: "sine.out" }}, {round(b[1] + 2.2 + k * 0.15, 2)});' for k in range(5)],
       pop('#pt-s12', b[1] + 2.0), pop('#pt-boom', b[1] + 3.2, -6),
-      f'tl.fromTo("#pt-b12", {{ scale: 1 }}, {{ scale: 1.08, duration: 0.12, yoyo: true, repeat: 1, ease: "power2.out", transformOrigin: "50% 100%" }}, {b[1] + 3.2});',
-      out_(['#pt-s18', '#pt-s12', '#pt-boom'], b[2] - 0.1),
+      f'tl.fromTo("#pt-b12", {{ scale: 1 }}, {{ scale: 1.08, duration: 0.12, yoyo: true, repeat: 1, ease: "power2.out", svgOrigin: "340 930" }}, {b[1] + 3.2});',
+      out_(['#pt-s18', '#pt-s12', '#pt-boom', '#pt-honey'], b[2] - 0.1),
       # 8 하트 + 개성파 픽
-      cam('#pt-cam', b[2] + 0.1, 1.2, 340, 780, 0.7, 420, 790),
-      f'tl.fromTo("#pt-heart", {{ opacity: 0, scale: 0.3 }}, {{ opacity: 1, scale: 1, duration: 0.4, ease: "back.out(2)", svgOrigin: "455 700" }}, {b[2] + 0.6});',
-      f'tl.to("#pt-heart", {{ scale: 1.12, duration: 0.25, yoyo: true, repeat: 5, ease: "sine.inOut", svgOrigin: "455 700" }}, {b[2] + 1.0});',
+      cam('#pt-cam', b[2] + 0.1, 1.2, 340, 760, 0.7, 420, 780),
+      f'tl.fromTo("#pt-heart", {{ opacity: 0, scale: 0.3 }}, {{ opacity: 1, scale: 1, duration: 0.4, ease: "back.out(2)", svgOrigin: "470 640" }}, {b[2] + 0.6});',
+      f'tl.to("#pt-heart", {{ scale: 1.12, duration: 0.25, yoyo: true, repeat: 5, ease: "sine.inOut", svgOrigin: "470 640" }}, {b[2] + 1.0});',
       pop('#pt-pick', b[2] + 1.4),
       f'tl.to("#pt-world-wrap", {{ opacity: 0, filter: "blur(8px)", duration: 0.15, ease: "power2.in" }}, {round(D - 0.15, 2)});']
 out['peat'] = scene('peat', f'<div id="pt-world-wrap">{peat_world}{html}</div>', '\n    '.join(js))
@@ -329,30 +291,28 @@ out['peat'] = scene('peat', f'<div id="pt-world-wrap">{peat_world}{html}</div>',
 # ===================== 세계 4: 막내 나이 (문장 9) =====================
 b = BT['blend']; D = SCN['blend']; p = 'bl'
 CASKS = [(230, '25년'), (540, '21년'), (850, '18년')]
-
-
-def small_barrel(k, x):
-    return f'<g id="bl-c{k}" transform="translate({x} 470) scale(0.33) translate(-540 -560)">{barrel(p, f"bl-cb{k}")}</g>'
-
-
-streams = ''.join(f'<path id="bl-s{k}" d="M{x} 610 C{x} 680 {540 + (x - 540) * 0.15:.0f} 690 540 735" stroke="#E0A04A" stroke-width="14" stroke-linecap="round" fill="none" pathLength="1" stroke-dasharray="1 1.2" stroke-dashoffset="1.1"/>' for k, (x, _) in enumerate(CASKS))
-crown = (f'<g id="bl-crown" opacity="0"><path d="M810 452 L820 412 L840 436 L850 400 L860 436 L880 412 L890 452 Z" fill="{YEL}" stroke="{INK}" stroke-width="4" stroke-linejoin="round"/></g>')
-blend_world = f'''<svg class="world" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg">{wdefs(p)}
+HY = 640
+heads = ''.join(f'<g id="bl-c{k}" opacity="0">{W.barrel_head(p, f"bl-h{k}", x, HY, 96, t)}</g>' for k, (x, t) in enumerate(CASKS))
+streams = ''.join(f'<path id="bl-s{k}" d="M{x} {HY + 60} C{x} {HY + 120} {540 + (x - 540) * 0.15:.0f} {HY + 110} 540 {HY + 150}" stroke="url(#{p}-a18)" stroke-width="16" stroke-linecap="round" fill="none" pathLength="1" stroke-dasharray="1 1.2" stroke-dashoffset="1.1"/>' for k, (x, _) in enumerate(CASKS))
+crown = (f'<g id="bl-crown" opacity="0" filter="url(#{p}-glow)"><path d="M810 532 L820 492 L840 516 L850 480 L860 516 L880 492 L890 532 Z" fill="url(#{p}-gold)" stroke="{INK}" stroke-width="4" stroke-linejoin="round"/>'
+         f'<circle cx="850" cy="478" r="6" fill="#FDE68A"/></g>')
+blend_world = f'''<svg class="world" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg">{W.defs(p)}
   <g id="bl-cam">
-    {''.join(small_barrel(k, x) for k, (x, _) in enumerate(CASKS))}
+    {W.warehouse(p)}{W.bar(p, 930)}
+    {heads}
     {streams}
-    <g transform="translate(540 760) scale(0.62) translate(-540 -600)">{bottle(p, 'bl-bottle', 540, 18, 600, 965)}</g>
+    {W.bottle(p, 'bl-bottle', 540, 1010, 18, 0.5)}
     {crown}
   </g>
 </svg>'''
-html = (''.join(chip_at(f'bl-t{k}', t, x, 620 if k != 1 else 640, f'border-color:{C18};' if k == 2 else '') for k, (x, t) in enumerate(CASKS))
-        + chip_at('bl-rule', '표시 나이 = 가장 어린 술', 540, 470, f'background:{YEL};')
-        + boom('bl-boom', '막내!', 850, 560, 60, YEL))
+html = (chip_at('bl-rule', '표시 나이 = 가장 어린 술', 540, 470, f'background:{YEL};')
+        + boom('bl-boom', '막내!', 850, 790, 64, YEL))
 js = ['tl.fromTo("#bl-world-wrap", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 0);',
       'tl.set("#bl-cam", { x: 0, y: 0, scale: 1, svgOrigin: "0 0" }, 0);',
-      *[pop(f'#bl-t{k}', round(0.2 + k * 0.2, 2)) for k in range(3)],
+      *[f'tl.fromTo("#bl-c{k}", {{ opacity: 0, scale: 0.6 }}, {{ opacity: 1, scale: 1, duration: 0.35, ease: "back.out(1.7)", svgOrigin: "{x} {HY}" }}, {round(0.2 + k * 0.2, 2)});' for k, (x, _) in enumerate(CASKS)],
       *[f'tl.fromTo("#bl-s{k}", {{ attr: {{ "stroke-dashoffset": 1.1 }} }}, {{ attr: {{ "stroke-dashoffset": 0 }}, duration: 0.5, ease: "power2.in" }}, {round(0.6 + k * 0.15, 2)});' for k in range(3)],
       out_([f'#bl-s{k}' for k in range(3)], 1.8, 0.3),
+      f'tl.to(["#bl-c0", "#bl-c1"], {{ opacity: 0.45, duration: 0.3 }}, {b[0] + 1.7});',
       f'tl.fromTo("#bl-crown", {{ opacity: 0, y: -40 }}, {{ opacity: 1, y: 0, duration: 0.4, ease: "bounce.out" }}, {b[0] + 1.9});',
       pop('#bl-rule', b[0] + 1.2), pop('#bl-boom', b[0] + 2.1, 6),
       f'tl.to("#bl-world-wrap", {{ opacity: 0, filter: "blur(8px)", duration: 0.15, ease: "power2.in" }}, {round(D - 0.15, 2)});']
@@ -360,8 +320,8 @@ out['blend'] = scene('blend', f'<div id="bl-world-wrap">{blend_world}{html}</div
 
 # ===================== 세계 5: 결론·퀴즈·팔로우 → 첫 장면(두 잔)으로 돌아와 반복 재생 =====================
 b = BT['quiz']; D = SCN['quiz']; p = 'qz'
-quiz_world = f'''<svg class="world" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg">{wdefs(p)}
-  <g id="qz-duo">{A.plate(p, 540, 960, 400)}{rocks(p, 'qz-g12', 340, 12)}{rocks(p, 'qz-g18', 740, 18)}</g>
+quiz_world = f'''<svg class="world" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg">{W.defs(p)}
+  <g id="qz-duo">{bar_scene(p)}</g>
 </svg>'''
 html = (chip_at('qz-free', '정답 없음 → 입맛대로!', 540, 470, f'font-size:38px; background:{YEL};')
         + chip_at('qz-q', '퀴즈! 12년산 + 집에서 10년 = ?', 540, 470, f'font-size:36px; background:{YEL};')
@@ -442,18 +402,31 @@ frame = f"""<template>
 # ---------- 소리 (배경음 없음) ----------
 S = STARTS
 bd, bc, bp, bb, bq = BT['duel'], BT['cask'], BT['peat'], BT['blend'], BT['quiz']
-SFX = [('pop', S['duel'] + 0.5), ('impact-bass-1', S['duel'] + bd[1] + 1.45), ('click-soft', S['duel'] + bd[2] + 0.3), ('click-soft', S['duel'] + bd[2] + 1.9),
-       ('click-soft', S['duel'] + bd[3] + 0.2), ('pop', S['duel'] + bd[3] + 1.6),
-       ('whoosh', S['cask']), ('riser', S['cask'] + bc[0] + 0.3), ('sparkle', S['cask'] + bc[1] + 0.1), ('pop', S['cask'] + bc[1] + 2.2),
-       ('whoosh', S['peat']), ('click-soft', S['peat'] + bp[1] + 0.3), ('impact-bass-1', S['peat'] + bp[1] + 3.2), ('pop', S['peat'] + bp[2] + 0.6),
-       ('whoosh', S['blend']), ('click-soft', S['blend'] + bb[0] + 1.2), ('sparkle', S['blend'] + bb[0] + 1.9),
-       ('whoosh-short', S['quiz']), ('pop', S['quiz'] + bq[1] + 0.2), ('click-soft', S['quiz'] + bq[1] + 0.8), ('pop', S['quiz'] + bq[2] + 0.2), ('click', S['quiz'] + bq[2] + 1.6)]
-PEAK = {'pop': 0.12, 'click-soft': 0.073, 'click': 0.05, 'impact-bass-1': 0.073, 'whoosh': 0.162, 'whoosh-short': 0.162, 'riser': 1.0, 'sparkle': 0.05}
-LEN = {'pop': 0.72, 'click-soft': 0.36, 'click': 0.3, 'impact-bass-1': 2.1, 'whoosh': 0.57, 'whoosh-short': 0.57, 'riser': 1.5, 'sparkle': 1.0}
-VOL = {'pop': 0.45, 'click-soft': 0.5, 'click': 0.4, 'impact-bass-1': 0.3, 'whoosh': 0.4, 'whoosh-short': 0.4, 'riser': 0.3, 'sparkle': 0.35}
+SFX = [('whisky/swish', S['duel']), ('whisky/glass_set', S['duel'] + 0.42), ('whisky/clink', S['duel'] + 0.6), ('pop', S['duel'] + 0.5),
+       ('whisky/stamp', S['duel'] + bd[1] + 1.45),
+       ('whisky/swish', S['duel'] + bd[2] + 0.3), ('click-soft', S['duel'] + bd[2] + 0.45), ('whisky/swish', S['duel'] + bd[2] + 1.9), ('click-soft', S['duel'] + bd[2] + 2.05),
+       ('click-soft', S['duel'] + bd[3] + 0.2), ('whisky/shine', S['duel'] + bd[3] + 1.0), ('whisky/heavy', S['duel'] + bd[3] + 1.9),
+       ('whisky/swish', S['cask']), ('whisky/barrel_knock', S['cask'] + 0.15), ('whisky/ticks', S['cask'] + bc[0]), ('whisky/vapor', S['cask'] + bc[0] + 0.3),
+       ('whisky/angel', S['cask'] + bc[1] + 0.1), ('whisky/coin', S['cask'] + bc[1] + 2.2),
+       ('whisky/swish', S['peat']), ('whisky/glass_set', S['peat'] + 0.55), ('whisky/glass_set', S['peat'] + 0.75),
+       ('whisky/pour', S['peat'] + bp[1] + 0.25), ('whisky/waves', S['peat'] + bp[1] + 2.0), ('whisky/crackle', S['peat'] + bp[1] + 2.3), ('impact-bass-1', S['peat'] + bp[1] + 3.2),
+       ('whisky/heartbeat', S['peat'] + bp[2] + 0.6), ('click-soft', S['peat'] + bp[2] + 1.4),
+       ('whisky/swish', S['blend']), ('whisky/barrel_knock', S['blend'] + 0.2), ('whisky/pour', S['blend'] + 0.6), ('click-soft', S['blend'] + bb[0] + 1.2), ('whisky/shine', S['blend'] + bb[0] + 1.9),
+       ('whisky/swish', S['quiz']), ('pop', S['quiz'] + bq[0] + 0.4), ('pop', S['quiz'] + bq[1] + 0.2), ('click-soft', S['quiz'] + bq[1] + 0.8), ('click-soft', S['quiz'] + bq[1] + 1.1), ('click-soft', S['quiz'] + bq[1] + 1.4),
+       ('pop', S['quiz'] + bq[2] + 0.2), ('whisky/tap', S['quiz'] + bq[2] + 1.6), ('whisky/glass_set', S['quiz'] + SCN['quiz'] - 0.2)]
+PEAK = {'pop': 0.12, 'click-soft': 0.073, 'click': 0.05, 'impact-bass-1': 0.073, 'whoosh': 0.162, 'whoosh-short': 0.162, 'riser': 1.0, 'sparkle': 0.05,
+        'whisky/swish': 0.27, 'whisky/vapor': 0.8, 'whisky/waves': 0.0, 'whisky/pour': 0.05}
+LEN = {'pop': 0.72, 'click-soft': 0.36, 'click': 0.3, 'impact-bass-1': 2.1, 'whoosh': 0.57, 'whoosh-short': 0.57, 'riser': 1.5, 'sparkle': 1.0,
+       'whisky/clink': 1.51, 'whisky/glass_set': 0.5, 'whisky/stamp': 0.45, 'whisky/barrel_knock': 0.57, 'whisky/heavy': 0.7, 'whisky/ticks': 2.26,
+       'whisky/vapor': 1.6, 'whisky/angel': 1.96, 'whisky/coin': 0.97, 'whisky/waves': 3.2, 'whisky/crackle': 2.2, 'whisky/pour': 1.5,
+       'whisky/heartbeat': 1.22, 'whisky/shine': 0.98, 'whisky/tap': 0.12, 'whisky/swish': 0.55}
+VOL = {'pop': 0.4, 'click-soft': 0.45, 'click': 0.4, 'impact-bass-1': 0.3, 'whoosh': 0.4, 'whoosh-short': 0.4, 'riser': 0.3, 'sparkle': 0.35,
+       'whisky/clink': 0.55, 'whisky/glass_set': 0.45, 'whisky/stamp': 0.6, 'whisky/barrel_knock': 0.5, 'whisky/heavy': 0.55, 'whisky/ticks': 0.35,
+       'whisky/vapor': 0.35, 'whisky/angel': 0.4, 'whisky/coin': 0.4, 'whisky/waves': 0.35, 'whisky/crackle': 0.3, 'whisky/pour': 0.4,
+       'whisky/heartbeat': 0.55, 'whisky/shine': 0.35, 'whisky/tap': 0.5, 'whisky/swish': 0.35}
 hosts = '\n      '.join(f'<div id="{w}" data-composition-id="{w}" data-composition-src="compositions/{w}.html" data-start="{S[w]}" data-duration="{SCN[w]}" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920" style="z-index:2"></div>' for w in ORDER)
 vo_tags = '\n      '.join(f'<audio id="vo{c[3]["k"]:02d}" class="clip" src="{c[3]["file"]}" data-start="{round(S[w] + c[1], 3)}" data-duration="{round(c[3]["end"] - c[3]["head"], 3)}" data-media-start="{c[3]["head"]}" data-track-index="3" data-volume="1"></audio>' for w in ORDER for c in CAP[w])
-sfx_tags = '\n      '.join(f'<audio id="sfx{k:02d}" class="clip" src="assets/sfx/{f}.mp3" data-start="{max(0, round(t - PEAK[f] + 1 / 30, 3))}" data-duration="{LEN[f]}" data-track-index="{10 + k}" data-volume="{VOL[f]}"></audio>' for k, (f, t) in enumerate(SFX))
+sfx_tags = '\n      '.join(f'<audio id="sfx{k:02d}" class="clip" src="assets/sfx/{f}.mp3" data-start="{max(0, round(t - PEAK.get(f, 0.005) + 1 / 30, 3))}" data-duration="{LEN[f]}" data-track-index="{10 + k}" data-volume="{VOL[f]}"></audio>' for k, (f, t) in enumerate(SFX))
 (root / 'index.html').write_text(f"""<!doctype html>
 <html lang="ko">
   <head>
