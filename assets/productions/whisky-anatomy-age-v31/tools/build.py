@@ -20,8 +20,9 @@ FONTS = """@font-face { font-family: 'Wanted Sans'; src: url('assets/fonts/Wante
 
 # ---------- 시간표: 내레이션이 시계 ----------
 VO = json.loads((root / 'assets' / 'vo' / 'vo.json').read_text(encoding='utf-8'))
-GAP, LEAD, TAIL = 0.27, {'duel': 0.2}, {'quiz': 1.6, 'blend': 0.9}
-ORDER = ['duel', 'cask', 'peat', 'blend', 'quiz']
+GAP, LEAD, TAIL = 0.27, {'duel': 0.2, 'thumb': 0.0}, {'quiz': 1.6, 'blend': 0.9, 'thumb': 1.2}
+ORDER = ['thumb', 'duel', 'cask', 'peat', 'blend', 'quiz']
+DY = 110          # 장면 그림을 아래로 내리는 양(위쪽에 배지·제목 자리, 2026-12-05 운영자: 썸네일에서 배지가 잘림)
 BT, CAP, SCN = {}, {}, {}
 for w in ORDER:
     t = LEAD.get(w, 0.15); BT[w] = []; CAP[w] = []
@@ -50,14 +51,13 @@ def caps(w):
     return '<div class="capbox">' + ''.join(f'<div id="{w}-cap{k}" class="captext"><span>{color_kw(c[0])}</span></div>' for k, c in enumerate(CAP[w])) + '</div>'
 
 
-def caps_js(w):
+def caps_js(w, off=0.0):
     js = []
     for k, (t, a, b, v) in enumerate(CAP[w]):
         e = f'#{w}-cap{k}'
-        js.append(f'tl.set("{e}", {{ opacity: 1 }}, 0);' if (w == 'duel' and k == 0) else
-                  f'tl.fromTo("{e}", {{ opacity: 0, scale: 0.96, filter: "blur(8px)" }}, {{ opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }}, {a});')
-        if b is not None:
-            js.append(f'tl.to("{e}", {{ opacity: 0, filter: "blur(6px)", duration: 0.12, ease: "power2.in" }}, {round(b - 0.12, 3)});')
+        js.append(f'tl.fromTo("{e}", {{ opacity: 0, scale: 0.96, filter: "blur(8px)" }}, {{ opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }}, {round(off + a, 3)});')
+        end = b if b is not None else SCN[w] - 0.15
+        js.append(f'tl.to("{e}", {{ opacity: 0, filter: "blur(6px)", duration: 0.12, ease: "power2.in" }}, {round(off + end - 0.12, 3)});')
     return '\n    '.join(js)
 
 
@@ -88,7 +88,8 @@ def chip_at(i, html, cx, top, extra=''):
 CSS = f"""
     {FONTS}
     #root {{ position: absolute; inset: 0; overflow: hidden; font-family: 'Pretendard'; color: {NAVY}; }}
-    .world {{ position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; overflow: visible; clip-path: inset(424px 0 884px 0 round 0); }}
+    .world {{ position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; overflow: visible; }}
+    .wwrap {{ position: absolute; inset: 0; transform: translateY({DY}px); }}
     .capbox {{ position: absolute; left: 296px; width: 720px; top: 1052px; height: 176px; }}
     .captext {{ position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 800; font-size: 42px; line-height: 1.42; letter-spacing: -0.02em; color: {NAVY}; opacity: 0; }}
     .captext b {{ font-weight: 800; }}
@@ -99,7 +100,7 @@ CSS = f"""
     .chiprow {{ position: absolute; left: 84px; width: 912px; top: 470px; display: flex; justify-content: center; gap: 12px; }}
     .chip {{ display: inline-flex; align-items: center; gap: 8px; font-weight: 700; font-size: 32px; padding: 6px 16px; border-radius: 14px; border: 3px solid {INK}; background: {CREAM}; color: {NAVY}; white-space: nowrap; opacity: 0; }}
     .arrow {{ font-weight: 800; font-size: 34px; color: {CREAM}; opacity: 0; }}
-    .note {{ position: absolute; left: 84px; top: 994px; font-weight: 600; font-size: 30px; color: #C9D3EA; opacity: 0; }}
+    .note {{ position: absolute; left: 0; right: 0; text-align: center; top: 396px; font-weight: 600; font-size: 30px; color: #C9D3EA; opacity: 0; }}
 """
 
 
@@ -109,12 +110,10 @@ def scene(w, body, js):
   </style>
   <div id="root" data-composition-id="{w}" data-width="1080" data-height="1920">
     {body}
-    {caps(w)}
   </div>
   <script>
     const tl = gsap.timeline({{ paused: true }});
     {js}
-    {caps_js(w)}
     window.__timelines["{w}"] = tl;
   </script>
 </template>
@@ -156,10 +155,29 @@ def drop(i, x, y, r=14):
 def bar_scene(p, g12='g12', g18='g18', seed=3):
     """두 잔 장면(첫 장면·마지막 장면 공용): 따뜻한 바 + 빛망울 + 글렌캐런 두 잔."""
     return (f'{W.backdrop(p)}{W.bokeh(p, seed)}{W.bar(p, 860)}'
-            f'{W.glencairn(p, f"{p}-{g12}", 340, 900, 12)}{W.glencairn(p, f"{p}-{g18}", 740, 900, 18, level=0.36)}')
+            f'{W.glencairn(p, f"{p}-{g12}", 340, 900, 12, tag_above=True)}{W.glencairn(p, f"{p}-{g18}", 740, 900, 18, level=0.36, tag_above=True)}')
 
 
 out = {}
+
+# ===================== 0: 후킹 썸네일(맨 앞 1.2초, 업로드 썸네일 PNG 도 이 장면) =====================
+p = 'th'
+thumb_world = f"""<svg class="world" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg">{W.defs(p)}
+  {W.backdrop(p)}{W.bokeh(p, 5, 22, 300, 1300)}{W.bar(p, 1330)}
+  <g transform="translate(540 1330) scale(1.55) translate(-540 -900)">{W.glencairn(p, 'th-g12', 330, 900, 12, tag=False)}{W.glencairn(p, 'th-g18', 750, 900, 18, level=0.36, tag=False)}</g>
+</svg>"""
+TH_CSS = """
+    .th-t { position: absolute; left: 0; right: 0; text-align: center; font-family: 'Wanted Sans'; font-weight: 800; letter-spacing: -0.04em;
+             -webkit-text-stroke: 10px #120A05; paint-order: stroke fill; }
+"""
+thumb_html = (f'<div class="th-t" style="top:380px; font-size:118px; color:#fff;">18년이 12년보다</div>'
+              f'<div class="th-t" style="top:520px; font-size:150px; color:{YEL};">무조건</div>'
+              f'<div class="th-t" style="top:690px; font-size:118px; color:#fff;">더 맛있다고?</div>'
+              f'<div id="th-no" class="th-t" style="top:860px; font-size:96px; color:#fff;"><span style="background:#DC2626; -webkit-text-stroke:0; border:6px solid #120A05; border-radius:24px; padding:6px 34px;">아닐 수도!</span></div>'
+              '<div class="th-t" style="top:1350px; left:64px; right:auto; width:300px; font-size:72px; color:#FDE68A;">12년</div><div class="th-t" style="top:1350px; left:715px; right:auto; width:300px; font-size:72px; color:#FDBA74;">18년</div>')
+js = ['tl.fromTo("#th-no", { scale: 1.6, opacity: 0, rotation: -8 }, { scale: 1, opacity: 1, rotation: -4, duration: 0.25, ease: "power4.in" }, 0.25);',
+      'tl.to("#th-wrap", { opacity: 0, filter: "blur(10px)", duration: 0.18, ease: "power2.in" }, ' + str(round(SCN['thumb'] - 0.18, 2)) + ');']
+out['thumb'] = scene('thumb', f'<style>{TH_CSS}</style><div id="th-wrap" style="position:absolute; inset:0;">{thumb_world}{thumb_html}</div>', '\n    '.join(js))
 
 # ===================== 세계 1: 두 잔 대결 (문장 0~3) =====================
 b = BT['duel']; D = SCN['duel']; p = 'du'
@@ -205,7 +223,7 @@ js = ['tl.set("#du-cam", { x: 0, y: 0, scale: 1, svgOrigin: "0 0" }, 0);',
       out_(['#du-orb'], b[3] + 2.6, 0.3),
       f'tl.to("#du-g18", {{ y: 10, duration: 0.18, ease: "power3.in", yoyo: true, repeat: 1 }}, {b[3] + 1.9});', pop('#du-boom3', b[3] + 1.9, 4),
       f'tl.to("#du-world-wrap", {{ opacity: 0, filter: "blur(8px)", duration: 0.2, ease: "power2.in" }}, {round(D - 0.2, 2)});']
-out['duel'] = scene('duel', f'<div id="du-world-wrap">{duel_world}{html}</div>', '\n    '.join(js))
+out['duel'] = scene('duel', f'<div id="du-world-wrap" class="wwrap">{duel_world}{html}</div>', '\n    '.join(js))
 
 # ===================== 세계 2: 숙성 창고 — 천사의 몫 (문장 4~5) =====================
 b = BT['cask']; D = SCN['cask']; p = 'ck'
@@ -223,8 +241,7 @@ years = ['1년', '5년', '10년', '15년', '18년']
 hud = '<div class="hud">' + ''.join(f'<span id="ck-h{k}">⏳ {t}</span>' for k, t in enumerate(years)) + '</div>'
 html = (hud + chip_at('ck-rate', '매년 술 1~3% 증발', 760, 470, f'background:{YEL};')
         + chip_at('ck-name', '천사의 몫', 800, 470, 'font-size:40px;')
-        + chip_at('ck-why', '줄어든 양 + 기다린 시간', 470, 470, f'border-color:{TOMATO};')
-        + '<div class="note" id="ck-note">째리 생각</div>')
+        + chip_at('ck-why', '줄어든 양 + 기다린 시간', 470, 470, f'border-color:{TOMATO};'))
 lv_end = 90
 js = ['tl.fromTo("#ck-world-wrap", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 0);',
       'tl.set("#ck-cam", { x: 0, y: 0, scale: 1, svgOrigin: "0 0" }, 0);',
@@ -240,9 +257,9 @@ js = ['tl.fromTo("#ck-world-wrap", { opacity: 0, filter: "blur(8px)" }, { opacit
       f'tl.fromTo("#ck-angel", {{ opacity: 0, y: 60 }}, {{ opacity: 1, y: 0, duration: 0.5, ease: "back.out(1.6)" }}, {b[1] + 0.1});',
       f'tl.to("#ck-angel", {{ y: -12, duration: 0.4, yoyo: true, repeat: 5, ease: "sine.inOut" }}, {b[1] + 0.6});',
       pop('#ck-name', b[1] + 0.4),
-      pop('#ck-why', b[1] + 2.2), f'tl.to("#ck-note", {{ opacity: 1, duration: 0.25 }}, {b[1] + 2.2});',
+      pop('#ck-why', b[1] + 2.2),
       f'tl.to("#ck-world-wrap", {{ opacity: 0, filter: "blur(8px)", duration: 0.15, ease: "power2.in" }}, {round(D - 0.15, 2)});']
-out['cask'] = scene('cask', f'<div id="ck-world-wrap">{cask_world}{html}</div>', '\n    '.join(js))
+out['cask'] = scene('cask', f'<div id="ck-world-wrap" class="wwrap">{cask_world}{html}</div>', '\n    '.join(js))
 
 # ===================== 세계 3: 쿨일라 두 병 (문장 6~8) =====================
 b = BT['peat']; D = SCN['peat']; p = 'pt'
@@ -260,14 +277,13 @@ html = (chip_at('pt-name', '쿨일라 12 vs 18', 540, 470, 'font-size:38px;')
         + chip_at('pt-s18', f'{mini_icon("candy")}순하고 달콤', 740, 470, f'border-color:{C18};')
         + chip_at('pt-s12', f'{mini_icon("wave")}바다 향{mini_icon("smoke")}연기 향', 300, 470, f'border-color:{C12};')
         + chip_at('pt-pick', '개성파 픽 = 12년', 740, 540, f'background:{YEL};')
-        + boom('pt-boom', '팡!', 300, 600, 110, '#E5E7EB')
-        + '<div class="note" id="pt-note">리뷰어들 평 · 설명란에 출처</div>')
+        + boom('pt-boom', '팡!', 300, 600, 110, '#E5E7EB'))
 js = ['tl.fromTo("#pt-world-wrap", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 0);',
       'tl.set("#pt-cam", { x: 0, y: 0, scale: 1, svgOrigin: "0 0" }, 0);',
       'tl.fromTo("#pt-b12", { y: -500, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: "power3.in" }, 0.1);',
       'tl.fromTo("#pt-b18", { y: -500, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: "power3.in" }, 0.3);',
       'tl.to("#pt-b12", { y: -10, duration: 0.08, yoyo: true, repeat: 1 }, 0.55);', 'tl.to("#pt-b18", { y: -10, duration: 0.08, yoyo: true, repeat: 1 }, 0.75);',
-      pop('#pt-name', b[0] + 0.5), 'tl.to("#pt-note", { opacity: 1, duration: 0.25 }, 0.6);',
+      pop('#pt-name', b[0] + 0.5),
       out_(['#pt-name'], b[1] - 0.1),
       # 7 18년 순하고 달콤(꿀빛) → 12년 바다·연기 팡
       'tl.to("#pt-honey", { opacity: 1, duration: 0.4 }, ' + str(b[1] + 0.2) + ');',
@@ -277,8 +293,8 @@ js = ['tl.fromTo("#pt-world-wrap", { opacity: 0, filter: "blur(8px)" }, { opacit
       'tl.to("#pt-sea", { opacity: 1, duration: 0.3 }, ' + str(b[1] + 2.0) + ');',
       *[f'tl.fromTo("#pt-sea-w{k}", {{ x: 0 }}, {{ x: -60, duration: 1.6, ease: "none", repeat: 2 }}, {b[1] + 2.0});' for k in range(4)],
       *[f'tl.fromTo("#pt-sea-s{k}", {{ opacity: 0, y: 20 }}, {{ opacity: 1, y: -60, duration: 1.2, ease: "sine.out" }}, {round(b[1] + 2.2 + k * 0.15, 2)});' for k in range(5)],
-      pop('#pt-s12', b[1] + 2.0), pop('#pt-boom', b[1] + 3.2, -6),
-      f'tl.fromTo("#pt-b12", {{ scale: 1 }}, {{ scale: 1.08, duration: 0.12, yoyo: true, repeat: 1, ease: "power2.out", svgOrigin: "340 930" }}, {b[1] + 3.2});',
+      pop('#pt-s12', b[1] + 2.0), pop('#pt-boom', b[1] + 2.7, -6),
+      f'tl.fromTo("#pt-b12", {{ scale: 1 }}, {{ scale: 1.08, duration: 0.12, yoyo: true, repeat: 1, ease: "power2.out", svgOrigin: "340 930" }}, {b[1] + 2.7});',
       out_(['#pt-s18', '#pt-s12', '#pt-boom', '#pt-honey'], b[2] - 0.1),
       # 8 하트 + 개성파 픽
       cam('#pt-cam', b[2] + 0.1, 1.2, 340, 760, 0.7, 420, 780),
@@ -286,26 +302,26 @@ js = ['tl.fromTo("#pt-world-wrap", { opacity: 0, filter: "blur(8px)" }, { opacit
       f'tl.to("#pt-heart", {{ scale: 1.12, duration: 0.25, yoyo: true, repeat: 5, ease: "sine.inOut", svgOrigin: "470 640" }}, {b[2] + 1.0});',
       pop('#pt-pick', b[2] + 1.4),
       f'tl.to("#pt-world-wrap", {{ opacity: 0, filter: "blur(8px)", duration: 0.15, ease: "power2.in" }}, {round(D - 0.15, 2)});']
-out['peat'] = scene('peat', f'<div id="pt-world-wrap">{peat_world}{html}</div>', '\n    '.join(js))
+out['peat'] = scene('peat', f'<div id="pt-world-wrap" class="wwrap">{peat_world}{html}</div>', '\n    '.join(js))
 
 # ===================== 세계 4: 막내 나이 (문장 9) =====================
 b = BT['blend']; D = SCN['blend']; p = 'bl'
 CASKS = [(230, '25년'), (540, '21년'), (850, '18년')]
-HY = 640
+HY = 600
 heads = ''.join(f'<g id="bl-c{k}" opacity="0">{W.barrel_head(p, f"bl-h{k}", x, HY, 96, t)}</g>' for k, (x, t) in enumerate(CASKS))
 streams = ''.join(f'<path id="bl-s{k}" d="M{x} {HY + 60} C{x} {HY + 120} {540 + (x - 540) * 0.15:.0f} {HY + 110} 540 {HY + 150}" stroke="url(#{p}-a18)" stroke-width="16" stroke-linecap="round" fill="none" pathLength="1" stroke-dasharray="1 1.2" stroke-dashoffset="1.1"/>' for k, (x, _) in enumerate(CASKS))
-crown = (f'<g id="bl-crown" opacity="0" filter="url(#{p}-glow)"><path d="M810 532 L820 492 L840 516 L850 480 L860 516 L880 492 L890 532 Z" fill="url(#{p}-gold)" stroke="{INK}" stroke-width="4" stroke-linejoin="round"/>'
-         f'<circle cx="850" cy="478" r="6" fill="#FDE68A"/></g>')
+crown = (f'<g id="bl-crown" opacity="0" filter="url(#{p}-glow)"><path d="M810 492 L820 452 L840 476 L850 440 L860 476 L880 452 L890 492 Z" fill="url(#{p}-gold)" stroke="{INK}" stroke-width="4" stroke-linejoin="round"/>'
+         f'<circle cx="850" cy="438" r="6" fill="#FDE68A"/></g>')
 blend_world = f'''<svg class="world" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg">{W.defs(p)}
   <g id="bl-cam">
     {W.warehouse(p)}{W.bar(p, 930)}
     {heads}
     {streams}
-    {W.bottle(p, 'bl-bottle', 540, 1010, 18, 0.5)}
+    {W.bottle(p, 'bl-bottle', 540, 945, 18, 0.45)}
     {crown}
   </g>
 </svg>'''
-html = (chip_at('bl-rule', '표시 나이 = 가장 어린 술', 540, 470, f'background:{YEL};')
+html = (chip_at('bl-rule', '표시 나이 = 가장 어린 술', 540, 420, f'background:{YEL};')
         + boom('bl-boom', '막내!', 850, 790, 64, YEL))
 js = ['tl.fromTo("#bl-world-wrap", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 0);',
       'tl.set("#bl-cam", { x: 0, y: 0, scale: 1, svgOrigin: "0 0" }, 0);',
@@ -316,7 +332,7 @@ js = ['tl.fromTo("#bl-world-wrap", { opacity: 0, filter: "blur(8px)" }, { opacit
       f'tl.fromTo("#bl-crown", {{ opacity: 0, y: -40 }}, {{ opacity: 1, y: 0, duration: 0.4, ease: "bounce.out" }}, {b[0] + 1.9});',
       pop('#bl-rule', b[0] + 1.2), pop('#bl-boom', b[0] + 2.1, 6),
       f'tl.to("#bl-world-wrap", {{ opacity: 0, filter: "blur(8px)", duration: 0.15, ease: "power2.in" }}, {round(D - 0.15, 2)});']
-out['blend'] = scene('blend', f'<div id="bl-world-wrap">{blend_world}{html}</div>', '\n    '.join(js))
+out['blend'] = scene('blend', f'<div id="bl-world-wrap" class="wwrap">{blend_world}{html}</div>', '\n    '.join(js))
 
 # ===================== 세계 5: 결론·퀴즈·팔로우 → 첫 장면(두 잔)으로 돌아와 반복 재생 =====================
 b = BT['quiz']; D = SCN['quiz']; p = 'qz'
@@ -342,78 +358,103 @@ js = ['tl.fromTo("#qz-world-wrap", { opacity: 0, filter: "blur(8px)" }, { opacit
       pop('#qz-handle', b[2] + 0.6),
       out_(['#qz-follow', '#qz-handle'], round(D - 0.9, 2), 0.25),
       f'tl.to("#qz-duo", {{ x: 0, y: 0, scale: 1, duration: 0.7, ease: "power2.inOut" }}, {round(D - 0.9, 2)});']
-out['quiz'] = scene('quiz', f'<div id="qz-world-wrap">{quiz_world}{html}</div>', '\n    '.join(js))
+out['quiz'] = scene('quiz', f'<div id="qz-world-wrap" class="wwrap">{quiz_world}{html}</div>', '\n    '.join(js))
 
 for w, h in out.items():
     (comp / f'{w}.html').write_text(h, encoding='utf-8')
 
-# ---------- 고정 틀: 막걸리 샘플과 같은 바·째리·말풍선 ----------
-CHAPTERS = [(0.0, '위스키 숙성 해부'), (STARTS['duel'] + BT['duel'][1], '18년의 맛'), (STARTS['cask'], '천사의 몫'),
+# ---------- 고정 틀: 뒤판(배경·나무 카운터) + 앞판(배지·제목·째리·말풍선·자막) ----------
+# 2026-12-05 운영자: "가운데만 직사각형, 위아래 남색이 레터박스 같다" → 장면이 화면 전체를 채우고, 제목·자막은 그 위에 얹는다.
+S0 = STARTS['duel']
+CHAPTERS = [(S0, '위스키 숙성 해부'), (S0 + BT['duel'][1], '18년의 맛'), (STARTS['cask'], '천사의 몫'),
             (STARTS['peat'], '반전! 쿨일라'), (STARTS['blend'], '숫자의 비밀'), (STARTS['quiz'], '그래서 결론은?'),
             (STARTS['quiz'] + BT['quiz'][1], '퀴즈 타임')]
 ch_html = ''.join(f'<div id="fr-ch{k}" class="ch">{t}</div>' for k, (s, t) in enumerate(CHAPTERS))
 ch_js = []
 for k, (s, t) in enumerate(CHAPTERS):
-    if k > 0:
-        ch_js.append(f'tl.fromTo("#fr-ch{k}", {{ opacity: 0, filter: "blur(8px)" }}, {{ opacity: 1, filter: "blur(0px)", duration: 0.22, ease: "power4.out" }}, {s + 0.05:.2f});')
+    ch_js.append(f'tl.fromTo("#fr-ch{k}", {{ opacity: 0, filter: "blur(8px)" }}, {{ opacity: 1, filter: "blur(0px)", duration: 0.22, ease: "power4.out" }}, {s + 0.05:.2f});')
     if k + 1 < len(CHAPTERS):
         ch_js.append(f'tl.to("#fr-ch{k}", {{ opacity: 0, filter: "blur(6px)", duration: 0.14, ease: "power2.in" }}, {CHAPTERS[k + 1][0] - 0.14:.2f});')
-HOPS = sorted({round(STARTS[w] + c[1], 2) for w in ORDER for c in CAP[w]} - {round(STARTS['duel'] + CAP['duel'][0][1], 2)} | {0.3})
+HOPS = sorted({round(STARTS[w] + c[1], 2) for w in ORDER for c in CAP[w]} | {round(S0 + 0.3, 2)})
 hop_js = '\n    '.join(f'tl.to("#fr-jjeri", {{ keyframes: [{{ y: -22, duration: 0.14, ease: "power2.out" }}, {{ y: 0, duration: 0.2, ease: "power2.in" }}] }}, {t:.2f});' for t in HOPS)
 grain_lines = ''.join(f'<path d="M0 {y} C300 {y - 10} 700 {y + 12} 1080 {y - 4}" fill="none" stroke="#6E3A1C" stroke-width="5"/>' for y in (90, 170, 260, 360, 470))
+all_caps = ''.join(caps(w) for w in ORDER if CAP[w])
+all_caps_js = '\n    '.join(caps_js(w, STARTS[w]) for w in ORDER if CAP[w])
 frame = f"""<template>
   <style>
     {FONTS}
-    #root {{ position: absolute; inset: 0; overflow: hidden; font-family: 'Pretendard'; color: {CREAM};
-             background: radial-gradient(circle at 50% 45%, #33456D 0%, {NAVY} 55%, #141C30 100%); }}
-    #fr-badgebox {{ position: absolute; left: 0; right: 0; top: 274px; text-align: center; }}
-    #fr-badge {{ display: inline-block; font-weight: 700; font-size: 30px; color: #fff; background: {TOMATO}; border-radius: 999px; padding: 6px 24px; }}
-    .ch {{ position: absolute; left: 0; right: 0; top: 326px; text-align: center; font-family: 'Wanted Sans'; font-weight: 800; font-size: 80px; line-height: 1.1; letter-spacing: -0.035em; color: {CREAM}; opacity: 0; }}
-    #fr-ch0 {{ opacity: 1; }}
-    #fr-jjeri {{ position: absolute; left: 34px; top: 1084px; width: 218px; }}
-    #fr-bubble {{ position: absolute; left: 262px; top: 1040px; width: 754px; height: 200px; background: {CREAM}; border: 5px solid {INK}; border-radius: 30px; box-shadow: 0 8px 0 rgba(0,0,0,0.25); }}
-    #fr-tail {{ position: absolute; left: 224px; top: 1114px; width: 44px; height: 52px; }}
+    #root {{ position: absolute; inset: 0; overflow: hidden; background: #120A05; }}
     #fr-counter {{ position: absolute; left: 0; top: 1330px; width: 1080px; height: 590px; }}
-    #fr-handle {{ position: absolute; left: 0; right: 0; top: 1376px; text-align: center; font-weight: 700; font-size: 32px; color: #F6D9B8; opacity: 0.85; }}
+    #fr-handle {{ position: absolute; left: 0; right: 0; top: 1376px; text-align: center; font-family: 'Pretendard'; font-weight: 700; font-size: 32px; color: #F6D9B8; opacity: 0.85; }}
   </style>
   <div id="root" data-composition-id="frame" data-width="1080" data-height="1920">
-    <div id="fr-badgebox"><span id="fr-badge">째리의 술 해부 · 위스키</span></div>
-    {ch_html}
-    <img id="fr-jjeri" src="assets/img/jjeri.svg" alt="째리">
     <svg id="fr-counter" viewBox="0 0 1080 590" xmlns="http://www.w3.org/2000/svg">
       <rect x="0" y="0" width="1080" height="590" fill="#8A4A26"/><rect x="0" y="0" width="1080" height="30" fill="#A8693A"/><rect x="0" y="30" width="1080" height="8" fill="#5A2E14"/>{grain_lines}
     </svg>
     <div id="fr-handle" data-layout-ignore>술째리고 &nbsp;@sooljjerigo</div>
-    <div id="fr-bubble"></div>
-    <svg id="fr-tail" viewBox="0 0 44 52" xmlns="http://www.w3.org/2000/svg"><polygon points="44,4 4,26 44,48" fill="{CREAM}"/><polyline points="40,6 4,26 40,46" fill="none" stroke="{INK}" stroke-width="5" stroke-linejoin="round"/></svg>
   </div>
   <script>
     const tl = gsap.timeline({{ paused: true }});
-    tl.set("#fr-jjeri", {{ y: 0 }}, 0);
-    {hop_js}
-    {chr(10).join('    ' + j for j in ch_js)}
     tl.set({{}}, {{}}, {TOTAL});
     window.__timelines["frame"] = tl;
   </script>
 </template>
 """
 (comp / 'frame.html').write_text(frame, encoding='utf-8')
+front = f"""<template>
+  <style>{CSS}
+    #root {{ color: {CREAM}; }}
+    #fr-top {{ position: absolute; left: 0; top: 0; width: 1080px; height: 640px; background: linear-gradient(180deg, rgba(10,6,3,0.92) 0%, rgba(10,6,3,0.7) 55%, rgba(10,6,3,0) 100%); }}
+    #fr-badgebox {{ position: absolute; left: 0; right: 0; top: 330px; text-align: center; }}
+    #fr-badge {{ display: inline-block; font-weight: 700; font-size: 30px; color: #fff; background: {TOMATO}; border-radius: 999px; padding: 6px 24px; }}
+    .ch {{ position: absolute; left: 0; right: 0; top: 384px; text-align: center; font-family: 'Wanted Sans'; font-weight: 800; font-size: 80px; line-height: 1.1; letter-spacing: -0.035em; color: {CREAM}; opacity: 0; }}
+    #fr-jjeri {{ position: absolute; left: 34px; top: 1084px; width: 218px; }}
+    #fr-bubble {{ position: absolute; left: 262px; top: 1040px; width: 754px; height: 200px; background: {CREAM}; border: 5px solid {INK}; border-radius: 30px; box-shadow: 0 8px 0 rgba(0,0,0,0.25); }}
+    #fr-tail {{ position: absolute; left: 224px; top: 1114px; width: 44px; height: 52px; }}
+  </style>
+  <div id="root" data-composition-id="front" data-width="1080" data-height="1920">
+    <div id="fr-chrome">
+      <div id="fr-top"></div>
+      <div id="fr-badgebox"><span id="fr-badge">째리의 술 해부 · 위스키</span></div>
+      {ch_html}
+      <img id="fr-jjeri" src="assets/img/jjeri.svg" alt="째리">
+      <div id="fr-bubble"></div>
+      <svg id="fr-tail" viewBox="0 0 44 52" xmlns="http://www.w3.org/2000/svg"><polygon points="44,4 4,26 44,48" fill="{CREAM}"/><polyline points="40,6 4,26 40,46" fill="none" stroke="{INK}" stroke-width="5" stroke-linejoin="round"/></svg>
+    </div>
+    <div class="note" id="fr-note-ck" style="top:478px;">째리 생각</div><div class="note" id="fr-note-pt" style="top:478px;">리뷰어들 평 · 설명란에 출처</div>
+    {all_caps}
+  </div>
+  <script>
+    const tl = gsap.timeline({{ paused: true }});
+    tl.fromTo("#fr-chrome", {{ opacity: 0 }}, {{ opacity: 1, duration: 0.2 }}, {S0 - 0.1:.2f});
+    tl.set("#fr-jjeri", {{ y: 0 }}, 0);
+    {hop_js}
+    {chr(10).join('    ' + j for j in ch_js)}
+    tl.to("#fr-note-ck", {{ opacity: 1, duration: 0.25 }}, {STARTS['cask'] + BT['cask'][1] + 2.2:.2f}); tl.to("#fr-note-ck", {{ opacity: 0, duration: 0.15 }}, {STARTS['peat'] - 0.15:.2f});
+    tl.to("#fr-note-pt", {{ opacity: 1, duration: 0.25 }}, {STARTS['peat'] + 0.6:.2f}); tl.to("#fr-note-pt", {{ opacity: 0, duration: 0.15 }}, {STARTS['blend'] - 0.15:.2f});
+    {all_caps_js}
+    tl.set({{}}, {{}}, {TOTAL});
+    window.__timelines["front"] = tl;
+  </script>
+</template>
+"""
+(comp / 'front.html').write_text(front, encoding='utf-8')
 
 # ---------- 소리 (배경음 없음) ----------
 S = STARTS
 bd, bc, bp, bb, bq = BT['duel'], BT['cask'], BT['peat'], BT['blend'], BT['quiz']
-SFX = [('whisky/swish', S['duel']), ('whisky/glass_set', S['duel'] + 0.42), ('whisky/clink', S['duel'] + 0.6), ('pop', S['duel'] + 0.5),
+SFX = [('whisky/stamp', S['thumb'] + 0.5), ('whisky/swish', S['duel']), ('whisky/glass_set', S['duel'] + 0.42), ('whisky/clink', S['duel'] + 0.6), ('pop', S['duel'] + 0.5),
        ('whisky/stamp', S['duel'] + bd[1] + 1.45),
        ('whisky/swish', S['duel'] + bd[2] + 0.3), ('click-soft', S['duel'] + bd[2] + 0.45), ('whisky/swish', S['duel'] + bd[2] + 1.9), ('click-soft', S['duel'] + bd[2] + 2.05),
        ('click-soft', S['duel'] + bd[3] + 0.2), ('whisky/shine', S['duel'] + bd[3] + 1.0), ('whisky/heavy', S['duel'] + bd[3] + 1.9),
        ('whisky/swish', S['cask']), ('whisky/barrel_knock', S['cask'] + 0.15), ('whisky/ticks', S['cask'] + bc[0]), ('whisky/vapor', S['cask'] + bc[0] + 0.3),
        ('whisky/angel', S['cask'] + bc[1] + 0.1), ('whisky/coin', S['cask'] + bc[1] + 2.2),
        ('whisky/swish', S['peat']), ('whisky/glass_set', S['peat'] + 0.55), ('whisky/glass_set', S['peat'] + 0.75),
-       ('whisky/pour', S['peat'] + bp[1] + 0.25), ('whisky/waves', S['peat'] + bp[1] + 2.0), ('whisky/crackle', S['peat'] + bp[1] + 2.3), ('impact-bass-1', S['peat'] + bp[1] + 3.2),
+       ('whisky/pour', S['peat'] + bp[1] + 0.25), ('whisky/waves', S['peat'] + bp[1] + 2.0), ('whisky/crackle', S['peat'] + bp[1] + 2.3), ('impact-bass-1', S['peat'] + bp[1] + 2.7),
        ('whisky/heartbeat', S['peat'] + bp[2] + 0.6), ('click-soft', S['peat'] + bp[2] + 1.4),
        ('whisky/swish', S['blend']), ('whisky/barrel_knock', S['blend'] + 0.2), ('whisky/pour', S['blend'] + 0.6), ('click-soft', S['blend'] + bb[0] + 1.2), ('whisky/shine', S['blend'] + bb[0] + 1.9),
        ('whisky/swish', S['quiz']), ('pop', S['quiz'] + bq[0] + 0.4), ('pop', S['quiz'] + bq[1] + 0.2), ('click-soft', S['quiz'] + bq[1] + 0.8), ('click-soft', S['quiz'] + bq[1] + 1.1), ('click-soft', S['quiz'] + bq[1] + 1.4),
-       ('pop', S['quiz'] + bq[2] + 0.2), ('whisky/tap', S['quiz'] + bq[2] + 1.6), ('whisky/glass_set', S['quiz'] + SCN['quiz'] - 0.2)]
+       ('pop', S['quiz'] + bq[2] + 0.2), ('whisky/tap', S['quiz'] + bq[2] + 1.6), ('whisky/glass_set', S['quiz'] + SCN['quiz'] - 0.6)]
 PEAK = {'pop': 0.12, 'click-soft': 0.073, 'click': 0.05, 'impact-bass-1': 0.073, 'whoosh': 0.162, 'whoosh-short': 0.162, 'riser': 1.0, 'sparkle': 0.05,
         'whisky/swish': 0.27, 'whisky/vapor': 0.8, 'whisky/waves': 0.0, 'whisky/pour': 0.05}
 LEN = {'pop': 0.72, 'click-soft': 0.36, 'click': 0.3, 'impact-bass-1': 2.1, 'whoosh': 0.57, 'whoosh-short': 0.57, 'riser': 1.5, 'sparkle': 1.0,
@@ -432,12 +473,13 @@ sfx_tags = '\n      '.join(f'<audio id="sfx{k:02d}" class="clip" src="assets/sfx
   <head>
     <meta charset="UTF-8" /><meta name="viewport" content="width=1080, height=1920" />
     <script src="assets/lib/gsap.min.js"></script>
-    <style>* {{ margin: 0; padding: 0; box-sizing: border-box; }} html, body {{ margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: {NAVY}; }}</style>
+    <style>* {{ margin: 0; padding: 0; box-sizing: border-box; }} html, body {{ margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: #120A05; }}</style>
   </head>
   <body>
     <div id="root" data-composition-id="main" data-start="0" data-duration="{TOTAL}" data-width="1080" data-height="1920">
       <div id="frame" data-composition-id="frame" data-composition-src="compositions/frame.html" data-start="0" data-duration="{TOTAL}" data-track-index="0" data-track-kind="graphics" data-width="1080" data-height="1920" style="z-index:1"></div>
       {hosts}
+      <div id="front" data-composition-id="front" data-composition-src="compositions/front.html" data-start="0" data-duration="{TOTAL}" data-track-index="2" data-track-kind="graphics" data-width="1080" data-height="1920" style="z-index:3"></div>
       {vo_tags}
       {sfx_tags}
     </div>

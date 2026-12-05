@@ -49,14 +49,14 @@ def bokeh(p, seed=3, n=16, y0=440, y1=860, colors=('#FFC266', '#FFE2A8', '#F59E5
 def bar(p, y=850):
     """바 상판: 먼 쪽 모서리 하이라이트 + 나뭇결."""
     grain = ''.join(f'<path d="M-400 {y + d} C300 {y + d - 6} 760 {y + d + 8} 1480 {y + d - 2}" stroke="#2A1508" stroke-opacity="0.45" stroke-width="3" fill="none"/>' for d in (34, 70, 112, 150))
-    return (f'<rect x="-400" y="{y}" width="1880" height="{1300 - y}" fill="url(#{p}-bar)"/>{grain}'
+    return (f'<rect x="-400" y="{y}" width="1880" height="{max(40, 1900 - y)}" fill="url(#{p}-bar)"/>{grain}'
             f'<rect x="-400" y="{y}" width="1880" height="5" fill="#A36A3A" opacity="0.85"/>')
 
 
 def backdrop(p, top='#2A160B', bot='#0D0704'):
     """바 뒤 벽: 따뜻한 어둠(카메라가 당겨도 가장자리가 안 비도록 넓게)."""
     return (f'<linearGradient id="{p}-wall" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="{bot}"/><stop offset="0.6" stop-color="{top}"/><stop offset="1" stop-color="{bot}"/></linearGradient>'
-            f'<rect x="-400" y="200" width="1880" height="1100" fill="url(#{p}-wall)"/>')
+            f'<rect x="-400" y="-600" width="1880" height="2600" fill="url(#{p}-wall)"/>')
 
 
 def vignette():
@@ -75,7 +75,7 @@ def _gw(t):
     return _GK[-1][1]
 
 
-def glencairn(p, i, cx, base, age, level=0.34, H=232, tag=True):
+def glencairn(p, i, cx, base, age, level=0.34, H=232, tag=True, tag_above=False):
     """위스키 시음 잔(글렌캐런). base = 잔 바닥이 바에 닿는 y. age 12/18 로 술 색이 다르다."""
     y0 = base - 44; yr = y0 - H
     def Y(t):
@@ -93,9 +93,10 @@ def glencairn(p, i, cx, base, age, level=0.34, H=232, tag=True):
     surf = '#FFD98A' if age == 12 else '#E99A5C'
     caus = 'caustic' if age == 12 else 'caustic18'
     tag_svg = ''
+    ty = (yr - _gw(1) * PERSP - 82) if tag_above else base + 32
     if tag:
-        tag_svg = (f'<g filter="url(#{p}-shadow)"><rect x="{cx - 70}" y="{base + 32}" width="140" height="58" rx="10" fill="#17110C" stroke="url(#{p}-gold)" stroke-width="4"/>'
-                   f'<text x="{cx}" y="{base + 74}" text-anchor="middle" font-family="Wanted Sans" font-weight="800" font-size="38" fill="#F3D27A">{age}년</text></g>')
+        tag_svg = (f'<g filter="url(#{p}-shadow)"><rect x="{cx - 70}" y="{ty:.0f}" width="140" height="58" rx="10" fill="#17110C" stroke="url(#{p}-gold)" stroke-width="4"/>'
+                   f'<text x="{cx}" y="{ty + 42:.0f}" text-anchor="middle" font-family="Wanted Sans" font-weight="800" font-size="38" fill="#F3D27A">{age}년</text></g>')
     return (f'<g id="{i}">'
             f'<ellipse cx="{cx + 46}" cy="{base + 6}" rx="118" ry="22" fill="url(#{p}-{caus})"/>'
             f'<ellipse cx="{cx - 22}" cy="{base + 2}" rx="78" ry="13" fill="url(#{p}-shad)"/>'
@@ -205,8 +206,8 @@ def warehouse(p, y0=470):
     for row, (y, r, n) in enumerate([(y0, 62, 9), (y0 + 128, 62, 9), (y0 + 256, 62, 9)]):
         off = 0 if row % 2 == 0 else 62
         rows += ''.join(barrel_head(p, f'{p}-wh{row}-{k}', 40 + off + k * 124, y, r, dim=True) for k in range(n))
-    return (f'<rect x="-400" y="200" width="1880" height="1100" fill="#0E0905"/><g opacity="0.55">{rows}</g>'
-            f'<rect x="-400" y="200" width="1880" height="1100" fill="#0E0905" opacity="0.35"/>'
+    return (f'<rect x="-400" y="-600" width="1880" height="2600" fill="#0E0905"/><g opacity="0.55">{rows}</g>'
+            f'<rect x="-400" y="-600" width="1880" height="2600" fill="#0E0905" opacity="0.35"/>'
             f'<polygon points="60,424 300,424 640,1036 260,1036" fill="#FFE2A8" opacity="0.09" filter="url(#{p}-b22)"/>')
 
 
