@@ -191,13 +191,14 @@ duel_world = f'''<svg class="world" viewBox="0 0 1080 1920" xmlns="http://www.w3
     {stamp('du-stamp', '대체로 O', 880, 600, -12)}
   </g>
 </svg>'''
-html = (chip_at('du-f12', f'{mini_icon("lemon")}상큼한 생과일', 340, 470, f'border-color:{C12};')
-        + chip_at('du-f18', f'{mini_icon("plum")}잘 익은 과일', 740, 470, f'border-color:{C18};')
+html = (chip_at('du-f12', f'{mini_icon("lemon")}갓 딴 과일 · 샤프', 340, 470, f'border-color:{C12};')
+        + chip_at('du-f18', f'{mini_icon("plum")}잘 익은 진한 과일', 740, 470, f'border-color:{C18};')
         + '<div class="chiprow">'
         + f'<span id="du-k0" class="chip">{mini_icon("spiky")}거친 맛</span><span id="du-a0" class="arrow">→</span>'
         + f'<span id="du-k1" class="chip">{mini_icon("round")}둥근 맛</span><span id="du-a1" class="arrow">+</span>'
         + f'<span id="du-k2" class="chip" style="background:{YEL};">묵직한 입안</span></div>'
         + boom('du-boom0', '?!', 540, 560, 110) + boom('du-boom3', '묵직~', 900, 720, 64, '#FBBF77'))
+_v2 = CAP['duel'][2][3]; F18 = round((_v2['end'] - _v2['head']) * 0.6, 2)   # 18년 쪽 말이 시작될 즈음
 FR12 = ['#du-lemon', '#du-apple']; FR18 = ['#du-peach', '#du-raisin']
 js = ['tl.set("#du-cam", { x: 0, y: 0, scale: 1, svgOrigin: "0 0" }, 0);',
       # 0 훅: 두 잔이 미끄러져 들어와 '쨍'
@@ -212,7 +213,7 @@ js = ['tl.set("#du-cam", { x: 0, y: 0, scale: 1, svgOrigin: "0 0" }, 0);',
       cam('#du-cam', b[2] - 0.3, 1, 0, 0, 0.6, 0, 0), out_(['#du-stamp'], b[2] - 0.3),
       # 2 과일: 12년 옆엔 레몬·사과, 18년 옆엔 복숭아·건포도
       pop('#du-f12', b[2] + 0.3), *[pop(s, round(b[2] + 0.4 + k * 0.2, 2), (-8, 6)[k]) for k, s in enumerate(FR12)],
-      pop('#du-f18', b[2] + 1.9), *[pop(s, round(b[2] + 2.0 + k * 0.2, 2), (6, -6)[k]) for k, s in enumerate(FR18)],
+      pop('#du-f18', b[2] + F18), *[pop(s, round(b[2] + F18 + 0.1 + k * 0.2, 2), (6, -6)[k]) for k, s in enumerate(FR18)],
       *[f'tl.to("{s}", {{ y: -8, duration: 0.5, yoyo: true, repeat: 3, ease: "sine.inOut" }}, {round(b[2] + 0.8 + k * 0.3, 2)});' for k, s in enumerate(FR12 + FR18)],
       out_(['#du-f12', '#du-f18'] + FR12 + FR18, b[3] - 0.1),
       # 3 거친 맛(뾰족) → 둥근 맛(구슬) + 묵직
@@ -446,7 +447,7 @@ S = STARTS
 bd, bc, bp, bb, bq = BT['duel'], BT['cask'], BT['peat'], BT['blend'], BT['quiz']
 SFX = [('whisky/stamp', S['thumb'] + 0.5), ('whisky/swish', S['duel']), ('whisky/glass_set', S['duel'] + 0.42), ('whisky/clink', S['duel'] + 0.6), ('pop', S['duel'] + 0.5),
        ('whisky/stamp', S['duel'] + bd[1] + 1.45),
-       ('whisky/swish', S['duel'] + bd[2] + 0.3), ('click-soft', S['duel'] + bd[2] + 0.45), ('whisky/swish', S['duel'] + bd[2] + 1.9), ('click-soft', S['duel'] + bd[2] + 2.05),
+       ('whisky/swish', S['duel'] + bd[2] + 0.3), ('click-soft', S['duel'] + bd[2] + 0.45), ('whisky/swish', S['duel'] + bd[2] + F18), ('click-soft', S['duel'] + bd[2] + F18 + 0.15),
        ('click-soft', S['duel'] + bd[3] + 0.2), ('whisky/shine', S['duel'] + bd[3] + 1.0), ('whisky/heavy', S['duel'] + bd[3] + 1.9),
        ('whisky/swish', S['cask']), ('whisky/barrel_knock', S['cask'] + 0.15), ('whisky/ticks', S['cask'] + bc[0]), ('whisky/vapor', S['cask'] + bc[0] + 0.3),
        ('whisky/angel', S['cask'] + bc[1] + 0.1), ('whisky/coin', S['cask'] + bc[1] + 2.2),
