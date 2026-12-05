@@ -19,7 +19,8 @@ COLD, WARM, LBL, MIX = '#1D4ED8', '#C2410C', '#047857', '#7C3AED'
 FONTS = """@font-face { font-family: 'Wanted Sans'; src: url('assets/fonts/WantedSans-ExtraBold.otf'); font-weight: 800; }
     @font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-Bold.woff2'); font-weight: 700; }
     @font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-SemiBold.woff2'); font-weight: 600; }
-    @font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-ExtraBold.woff2'); font-weight: 800; }"""
+    @font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-ExtraBold.woff2'); font-weight: 800; }
+    @font-face { font-family: 'Yuji Syuku'; src: url('assets/fonts/YujiSyuku-sake.woff2'); font-weight: 400; }"""
 
 # ---------- 시간표: 음성이 시계 ----------
 VO = json.loads((root / 'assets' / 'vo' / 'vo.json').read_text(encoding='utf-8'))
@@ -169,23 +170,49 @@ BLUR_IN = 'tl.fromTo("#{0}-world-wrap", {{ filter: "blur(10px)" }}, {{ filter: "
 out = {}
 
 # ===================== 0: 후킹 썸네일(맨 앞 1.2초, 업로드 썸네일 PNG 도 이 장면) =====================
+# 2026-12-05 운영자: "너무 단순해서 안 땡긴다 → 맛있게 마시는 법 설명 쪽으로 유인". 데운 술 따르기 · 하이볼 · 얼음 버킷 셋을 한 화면에.
 p = 'th'
+ICE = ''.join(f'<rect x="{x}" y="{y}" width="{w}" height="{w}" rx="9" fill="#EAF6FF" fill-opacity="0.92" stroke="#8CC4EC" stroke-width="3" transform="rotate({r} {x + w / 2} {y + w / 2})"/>'
+              f'<path d="M{x + 8} {y + 10} l{w * 0.4:.0f} 0" stroke="#fff" stroke-width="4" stroke-linecap="round"/>'
+              for x, y, w, r in [(680, 1080, 54, 14), (735, 1066, 60, -10), (800, 1078, 50, 22), (852, 1070, 58, -6), (900, 1086, 46, 12)])
+bucket = (f'<path d="M660 1110 L940 1110 L918 1326 L682 1326 Z" fill="url(#th-steel)" stroke="{INK}" stroke-width="5" stroke-linejoin="round"/>'
+          f'<rect x="648" y="1098" width="304" height="26" rx="12" fill="#E5E7EB" stroke="{INK}" stroke-width="5"/>'
+          f'<path d="M690 1140 L706 1310" stroke="#fff" stroke-width="10" stroke-linecap="round" opacity="0.55"/>'
+          f'<path d="M900 1140 L888 1310" stroke="#94A3B8" stroke-width="6" stroke-linecap="round" opacity="0.6"/>'
+          + ''.join(f'<circle cx="{x}" cy="{y}" r="5" fill="#fff" opacity="0.8"/>' for x, y in [(730, 1180), (760, 1240), (860, 1200), (830, 1270), (790, 1160)]))
 thumb_world = f"""<svg class="world" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg">{defs(p)}
-  {W.backdrop(p)}{W.bokeh(p, 5, 22, 300, 1300)}{W.bar(p, 1330)}
-  <g transform="translate(540 1330) scale(1.45) translate(-540 -900)">
-    {K.tokkuri(p, 'th-tk', 380, 900, 1.0)}{K.steam('th-st', 380, 630, 3, 120)}
-    {K.sake_bottle(p, 'th-bt', 720, 900, 0.85, labels=('冷',), frost=True)}
-  </g>
+  <defs>
+    <radialGradient id="th-warm" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#FF9A3C" stop-opacity="0.55"/><stop offset="1" stop-color="#FF9A3C" stop-opacity="0"/></radialGradient>
+    <radialGradient id="th-cool" cx="0.5" cy="0.5" r="0.5"><stop offset="0" stop-color="#5AB4FF" stop-opacity="0.5"/><stop offset="1" stop-color="#5AB4FF" stop-opacity="0"/></radialGradient>
+    <linearGradient id="th-steel" x1="0" x2="1"><stop offset="0" stop-color="#9CA3AF"/><stop offset="0.3" stop-color="#F3F4F6"/><stop offset="0.65" stop-color="#C7CDD6"/><stop offset="1" stop-color="#6B7280"/></linearGradient>
+  </defs>
+  {W.backdrop(p)}{W.bokeh(p, 5, 26, 700, 1300)}
+  <ellipse cx="290" cy="1120" rx="420" ry="360" fill="url(#th-warm)"/><ellipse cx="800" cy="1120" rx="400" ry="360" fill="url(#th-cool)"/>
+  {W.bar(p, 1330)}
+  <g transform="translate(176 1068) rotate(62) translate(0 100)">{K.tokkuri(p, 'th-tk', 0, 0, 1.0)}</g>
+  <path d="M306 996 C330 1040 338 1120 336 1236" stroke="#FFE7B0" stroke-width="12" stroke-linecap="round" fill="none" opacity="0.95"/>
+  <path d="M306 996 C330 1040 338 1120 336 1236" stroke="#fff" stroke-width="4" stroke-linecap="round" fill="none" opacity="0.8"/>
+  {K.ochoko(p, 'th-oc', 336, 1330, 1.5)}
+  {K.steam('th-st', 300, 1190, 3, 130)}
+  <g transform="rotate(9 800 1250)">{K.sake_bottle(p, 'th-bt', 800, 1250, 0.95, labels=('冷',), frost=True)}</g>
+  {bucket}{ICE}
+  {K.highball(p, 'th-hb', 560, 1330, 0.78)}
 </svg>"""
 TH_CSS = """
     .th-t { position: absolute; left: 0; right: 0; text-align: center; font-family: 'Wanted Sans'; font-weight: 800; letter-spacing: -0.04em;
-             -webkit-text-stroke: 10px #120A05; paint-order: stroke fill; }
+             -webkit-text-stroke: 12px #120A05; paint-order: stroke fill; }
+    .th-row { position: absolute; left: 60px; right: 60px; top: 712px; display: flex; justify-content: center; gap: 16px; }
+    .th-c { font-family: 'Wanted Sans'; font-weight: 800; font-size: 44px; padding: 8px 22px; border-radius: 18px; border: 5px solid #120A05; white-space: nowrap; }
 """
-thumb_html = (f'<div class="th-t" style="top:390px; font-size:112px; color:#fff;">사케는 무조건</div>'
-              f'<div class="th-t" style="top:530px; font-size:150px; color:{YEL};">뜨겁게?</div>'
-              f'<div id="th-no" class="th-t" style="top:730px; font-size:110px; color:#fff;"><span style="background:#DC2626; -webkit-text-stroke:0; border:6px solid #120A05; border-radius:24px; padding:4px 40px;">땡!</span></div>')
-js = ['tl.set(["#th-st0", "#th-st1", "#th-st2"], { opacity: 0.8 }, 0);',
-      'tl.fromTo("#th-no", { scale: 1.6, opacity: 0, rotation: -8 }, { scale: 1, opacity: 1, rotation: -4, duration: 0.25, ease: "power4.in" }, 0.25);']
+thumb_html = (f'<div class="th-t" style="top:318px; font-size:104px; color:#fff;">사케, 이렇게 마셔야</div>'
+              f'<div class="th-t" style="top:438px; font-size:200px; color:{YEL};">맛있다!</div>'
+              '<div class="th-row">'
+              '<span class="th-c" style="background:#FB923C; color:#1F0A00;">아츠캉 50℃</span>'
+              '<span class="th-c" style="background:#C4B5FD; color:#1E1047;">하이볼</span>'
+              '<span class="th-c" style="background:#93C5FD; color:#0B1F4A;">유키비에 5℃</span></div>')
+js = ['tl.set(["#th-st0", "#th-st1", "#th-st2"], { opacity: 0.85 }, 0);',
+      'tl.set(["#th-hb-sk", "#th-hb-sd"], { opacity: 0.9 }, 0);',
+      'tl.set(["#th-hb-b0", "#th-hb-b2", "#th-hb-b4", "#th-hb-b6"], { opacity: 0.9, y: -120 }, 0);']
 out['thumb'] = scene('thumb', f'<style>{TH_CSS}</style><div style="position:absolute; inset:0;">{thumb_world}{thumb_html}</div>', '\n    '.join(js))
 
 # ===================== 세계 1: hook — 아츠캉! → 땡! (대사 0~1) =====================
@@ -384,23 +411,34 @@ js = [BLUR_IN.format('wa'),
       f'tl.to("#wa-pro", {{ scale: 1.08, duration: 0.2, yoyo: true, repeat: 3, transformOrigin: "50% 50%" }}, {b[2] + 0.6});']
 out['water'] = scene('water', f'<div id="wa-world-wrap" class="wwrap">{water_world}{html}</div>', '\n    '.join(js))
 
-# ===================== 세계 6: end — 앱 홍보 (대사 15) → 첫 장면 그림으로 =====================
+# ===================== 세계 6: end — 앱 홍보(째리) → 좋아요·팔로우(주린이) (대사 15~16) =====================
+# 좋아요·팔로우 유도는 이제 기본으로 넣는다(운영자 2026-12-05).
 b = BT['end']; D = SCN['end']; p = 'en'
 end_world = f'''<svg class="world" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg">{defs(p)}
   {bar_bg(p, 3)}
   <g id="en-duo">{K.tokkuri(p, 'en-tk', 360, 900, 1.15)}{K.steam('en-st', 360, 600, 3, 130)}
   {K.sake_bottle(p, 'en-bt', 740, 900, 0.85, labels=('冷',), frost=True)}</g>
 </svg>'''
+HEART = '<svg width="44" height="40" viewBox="-42 -38 84 64"><path d="M0 22 C-34 0 -40 -26 -20 -34 C-8 -38 0 -28 0 -20 C0 -28 8 -38 20 -34 C40 -26 34 0 0 22 Z" fill="#fff"/></svg>'
+PILL = "opacity:0; display:inline-flex; align-items:center; gap:14px; border:5px solid " + INK + "; border-radius:999px; padding:12px 34px; font-family:'Wanted Sans'; font-weight:800; font-size:50px;"
 html = (f'''<div style="position:absolute; left:240px; top:470px; width:600px; display:flex; justify-content:center;">
-      <div id="en-app" style="opacity:0; display:flex; align-items:center; gap:18px; background:{TOMATO}; color:#fff; border:5px solid {INK}; border-radius:999px; padding:12px 36px; font-family:'Wanted Sans'; font-weight:800; font-size:50px;">술째리고 앱</div></div>'''
-        + chip_at('en-price', '사케 가격 바로 확인', 540, 580, 'font-size:34px;'))
+      <div id="en-app" style="{PILL} background:{TOMATO}; color:#fff;">술째리고 앱</div></div>'''
+        + chip_at('en-price', '사케 가격 바로 확인', 540, 580, 'font-size:34px;')
+        + f'''<div style="position:absolute; left:90px; top:470px; width:900px; display:flex; justify-content:center; gap:26px;">
+      <div id="en-like" style="{PILL} background:#E5484D; color:#fff;">{HEART}좋아요</div>
+      <div id="en-follow" style="{PILL} background:#fff; color:{INK};">+ 팔로우</div></div>''')
+d16 = dur('end', 1)
 js = [BLUR_IN.format('en'),
       'tl.set("#en-duo", { x: 108, y: 230, scale: 0.8, svgOrigin: "0 0" }, 0);',
-      *steam_js('en-st', 0.3, rounds=3, gap=0.8),
+      *steam_js('en-st', 0.3, rounds=5, gap=1.0),
       pop('#en-app', b[0] + 0.2),
       f'tl.to("#en-app", {{ scale: 0.92, duration: 0.1, yoyo: true, repeat: 1, ease: "power2.inOut" }}, {b[0] + 1.5});',
       pop('#en-price', b[0] + 0.6),
-      out_(['#en-app', '#en-price'], round(D - 0.9, 2), 0.25),
+      out_(['#en-app', '#en-price'], b[1] - 0.1, 0.15),
+      pop('#en-like', round(b[1] + d16 * 0.45, 2), -3), pop('#en-follow', round(b[1] + d16 * 0.65, 2), 3),
+      f'tl.to("#en-like", {{ scale: 0.88, duration: 0.09, yoyo: true, repeat: 1, ease: "power2.inOut" }}, {round(b[1] + d16 * 0.45 + 0.6, 2)});',
+      f'tl.to("#en-follow", {{ scale: 0.88, duration: 0.09, yoyo: true, repeat: 1, ease: "power2.inOut" }}, {round(b[1] + d16 * 0.65 + 0.6, 2)});',
+      out_(['#en-like', '#en-follow'], round(D - 0.5, 2), 0.25),
       f'tl.to("#en-duo", {{ x: 0, y: 0, scale: 1, duration: 0.7, ease: "power2.inOut" }}, {round(D - 0.9, 2)});']
 out['end'] = scene('end', f'<div id="en-world-wrap" class="wwrap">{end_world}{html}</div>', '\n    '.join(js))
 
@@ -410,7 +448,8 @@ for w, h in out.items():
 # ---------- 고정 틀: 뒤판 + 앞판(배지·제목·째리·주린이·말풍선·자막) ----------
 S0 = STARTS['hook']
 CHAPTERS = [(S0, '사케, 어떻게 마셔?'), (STARTS['meter'], '온도마다 이름이 있다'), (STARTS['label'], '라벨 보고 온도 고르기'),
-            (STARTS['mix'], '물 타도 돼?'), (STARTS['water'], '와라기미즈'), (STARTS['end'], '사케 가격은?')]
+            (STARTS['mix'], '물 타도 돼?'), (STARTS['water'], '와라기미즈'), (STARTS['end'], '사케 가격은?'),
+            (STARTS['end'] + BT['end'][1], '도움 됐다면?')]
 ch_html = ''.join(f'<div id="fr-ch{k}" class="ch">{t}</div>' for k, (s, t) in enumerate(CHAPTERS))
 ch_js = []
 for k, (s, t) in enumerate(CHAPTERS):
@@ -471,6 +510,8 @@ front = f"""<template>
     #jr-f .gl {{ position: absolute; top: 42px; width: 42px; height: 38px; border: 5px solid #0E1A2B; border-radius: 12px; }}
     #jr-m {{ position: absolute; left: 46px; top: 94px; width: 40px; height: 16px; border-radius: 0 0 20px 20px; background: #0E1A2B; }}
     #jr-n {{ position: absolute; left: 0; top: 146px; width: 146px; text-align: center; font-size: 28px; font-weight: 800; color: {PINK}; -webkit-text-stroke: 5px {INK}; paint-order: stroke fill; }}
+    #jr-bow {{ position: absolute; left: 92px; top: -6px; width: 62px; height: 40px; transform: rotate(18deg); }}
+    #jr-f .bl {{ position: absolute; top: 88px; width: 22px; height: 12px; border-radius: 50%; background: #F43F5E; opacity: 0.45; }}
     #jr-crown {{ position: absolute; left: 33px; top: -62px; width: 80px; height: 64px; opacity: 0; }}
     #fr-jn {{ position: absolute; left: 14px; top: 1300px; width: 188px; text-align: center; font-size: 30px; font-weight: 800; color: {YEL}; -webkit-text-stroke: 5px {INK}; paint-order: stroke fill; }}
     #fr-counter {{ position: absolute; left: 0; top: 1330px; width: 1080px; height: 590px; }}
@@ -487,7 +528,8 @@ front = f"""<template>
       {ch_html}
       <img id="fr-jjeri" src="assets/img/jjeri.svg" alt="째리">
       <div id="jr">
-        <div id="jr-f"><div class="e" style="left:40px"></div><div class="e" style="left:84px"></div><div class="gl" style="left:18px"></div><div class="gl" style="left:76px"></div><div id="jr-m"></div></div>
+        <div id="jr-f"><div class="e" style="left:40px"></div><div class="e" style="left:84px"></div><div class="gl" style="left:18px"></div><div class="gl" style="left:76px"></div><div class="bl" style="left:12px"></div><div class="bl" style="left:106px"></div><div id="jr-m"></div></div>
+        <svg id="jr-bow" viewBox="0 0 70 44" xmlns="http://www.w3.org/2000/svg"><path d="M35 22 L6 4 C0 14 0 30 6 40 Z M35 22 L64 4 C70 14 70 30 64 40 Z" fill="#E11D48" stroke="{INK}" stroke-width="4" stroke-linejoin="round"/><circle cx="35" cy="22" r="8" fill="#FB7185" stroke="{INK}" stroke-width="4"/></svg>
         <svg id="jr-crown" viewBox="0 0 80 64" xmlns="http://www.w3.org/2000/svg"><path d="M6 58 L12 14 L28 34 L40 6 L52 34 L68 14 L74 58 Z" fill="#FACC15" stroke="{INK}" stroke-width="5" stroke-linejoin="round"/><circle cx="40" cy="6" r="5" fill="#FDE68A" stroke="{INK}" stroke-width="3"/></svg>
         <div id="jr-n">주린이</div>
       </div>

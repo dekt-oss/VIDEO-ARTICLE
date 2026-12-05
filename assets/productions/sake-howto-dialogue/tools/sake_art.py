@@ -13,53 +13,111 @@ def defs(p):
   <linearGradient id="{p}-merc" x1="0" x2="1"><stop offset="0" stop-color="#B91C1C"/><stop offset="0.5" stop-color="#F87171"/><stop offset="1" stop-color="#991B1B"/></linearGradient>
   <linearGradient id="{p}-soju" x1="0" x2="1"><stop offset="0" stop-color="#7FD3A0" stop-opacity="0.75"/><stop offset="0.5" stop-color="#C9F2D6" stop-opacity="0.5"/><stop offset="1" stop-color="#5FB884" stop-opacity="0.8"/></linearGradient>
   <filter id="{p}-soft"><feGaussianBlur stdDeviation="6"/></filter>
+  <linearGradient id="{p}-sgl" x1="0" x2="1"><stop offset="0" stop-color="#062418"/><stop offset="0.18" stop-color="#1D6B4C"/><stop offset="0.42" stop-color="#2E8A63"/><stop offset="0.7" stop-color="#14523A"/><stop offset="1" stop-color="#041A11"/></linearGradient>
+  <linearGradient id="{p}-sspec" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="0.25" stop-color="#fff" stop-opacity="0.75"/><stop offset="0.8" stop-color="#fff" stop-opacity="0.35"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient>
+  <linearGradient id="{p}-washi" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FFFDF5"/><stop offset="0.6" stop-color="#F6EEDC"/><stop offset="1" stop-color="#E9DDC2"/></linearGradient>
+  <linearGradient id="{p}-sgold" x1="0" x2="1"><stop offset="0" stop-color="#7A5512"/><stop offset="0.35" stop-color="#F3D27A"/><stop offset="0.55" stop-color="#C9962E"/><stop offset="1" stop-color="#6B4A10"/></linearGradient>
+  <radialGradient id="{p}-glaze" cx="0.35" cy="0.4" r="0.75"><stop offset="0" stop-color="#5B7FD6"/><stop offset="0.55" stop-color="#2A4A9E"/><stop offset="1" stop-color="#121F4F"/></radialGradient>
+  <linearGradient id="{p}-drip" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#F4F1EA"/><stop offset="1" stop-color="#D9D3C4"/></linearGradient>
+  <radialGradient id="{p}-cup" cx="0.4" cy="0.35" r="0.8"><stop offset="0" stop-color="#FFFFFF"/><stop offset="0.7" stop-color="#F1EBDD"/><stop offset="1" stop-color="#CFC5B1"/></radialGradient>
+  <radialGradient id="{p}-cupin" cx="0.5" cy="0.4" r="0.6"><stop offset="0" stop-color="#FFF9E6"/><stop offset="1" stop-color="#EBDDB5"/></radialGradient>
 </defs>'''
 
 
+BRUSH = "'Yuji Syuku', 'Wanted Sans'"
+
+
 def tokkuri(p, i, cx, base, s=1.0, color='ind'):
-    """도쿠리(술병): 목이 잘록한 도자기. color: ind(남색 유약) | cer(흰 도자기)."""
-    f = f'url(#{p}-{color})'
+    """도쿠리(술병): 남색 유약 + 위에서 흘러내린 흰 유약, 굽, 청해파 띠, 하이라이트."""
+    body = 'M-22 -250 C-24 -230 -18 -205 -16 -190 C-60 -170 -78 -110 -72 -60 C-66 -14 -40 0 0 0 C40 0 66 -14 72 -60 C78 -110 60 -170 16 -190 C18 -205 24 -230 22 -250 Z'
+    drip = ('M-22 -250 C-24 -230 -18 -205 -16 -190 C-40 -180 -54 -165 -60 -150 C-50 -140 -46 -128 -40 -132 C-34 -118 -28 -112 -22 -124 '
+            'C-14 -108 -6 -104 2 -120 C10 -110 18 -106 24 -126 C32 -116 40 -118 44 -134 C50 -128 56 -136 60 -150 C54 -165 40 -180 16 -190 '
+            'C18 -205 24 -230 22 -250 Z')
+    waves = ''.join(f'<path d="M{x - 14} -62 A14 14 0 0 1 {x + 14} -62" stroke="#E8EEFF" stroke-width="3" fill="none" opacity="0.7"/>'
+                    f'<path d="M{x - 8} -62 A8 8 0 0 1 {x + 8} -62" stroke="#E8EEFF" stroke-width="3" fill="none" opacity="0.7"/>' for x in range(-56, 60, 28))
+    speck = ''.join(f'<circle cx="{x}" cy="{y}" r="{r}" fill="#0B1538" opacity="0.5"/>' for x, y, r in
+                    [(-40, -90, 2), (30, -70, 2.5), (50, -100, 1.8), (-20, -40, 2), (10, -30, 1.6), (-55, -60, 1.8), (40, -40, 2)])
     return (f'<g id="{i}"><g transform="translate({cx} {base}) scale({s})">'
-            f'<ellipse cx="0" cy="4" rx="70" ry="12" fill="#000" opacity="0.35"/>'
-            f'<path d="M-22 -250 C-24 -230 -18 -205 -16 -190 C-60 -170 -78 -110 -72 -60 C-66 -14 -40 0 0 0 C40 0 66 -14 72 -60 C78 -110 60 -170 16 -190 C18 -205 24 -230 22 -250 Z" fill="{f}" stroke="{INK}" stroke-width="5" stroke-linejoin="round"/>'
-            f'<ellipse cx="0" cy="-250" rx="26" ry="8" fill="#0B1220" stroke="{INK}" stroke-width="4"/>'
-            f'<path d="M-50 -120 C-48 -150 -36 -165 -24 -172" stroke="#fff" stroke-width="8" stroke-linecap="round" fill="none" opacity="0.55"/>'
-            f'<path d="M-70 -80 C-30 -70 30 -70 70 -80" stroke="#FFFDF7" stroke-width="6" fill="none" opacity="0.5"/>'
+            f'<ellipse cx="0" cy="4" rx="74" ry="12" fill="#000" opacity="0.4"/>'
+            f'<clipPath id="{i}-cl"><path d="{body}"/></clipPath>'
+            f'<path d="{body}" fill="url(#{p}-glaze)"/>'
+            f'<g clip-path="url(#{i}-cl)">{speck}<path d="{drip}" fill="url(#{p}-drip)"/>'
+            f'<rect x="-80" y="-12" width="160" height="20" fill="#C9A77E"/>'
+            f'<rect x="-80" y="-80" width="160" height="26" fill="#1A2D6E" opacity="0.55"/>{waves}'
+            f'<path d="M-52 -40 C-62 -90 -52 -140 -30 -168" stroke="url(#{p}-sspec)" stroke-width="12" stroke-linecap="round" fill="none"/>'
+            f'<path d="M58 -40 C66 -90 58 -130 44 -158" stroke="#9FB6F0" stroke-width="4" fill="none" opacity="0.5"/></g>'
+            f'<path d="{body}" fill="none" stroke="{INK}" stroke-width="5" stroke-linejoin="round"/>'
+            f'<ellipse cx="0" cy="-250" rx="25" ry="8" fill="#2A2620" stroke="{INK}" stroke-width="4"/>'
+            f'<ellipse cx="0" cy="-249" rx="16" ry="4" fill="#FFF3D6" opacity="0.8"/>'
             f'</g></g>')
 
 
 def ochoko(p, i, cx, base, s=1.0, fill=True):
-    """오초코(작은 잔)."""
-    liq = f'<ellipse cx="0" cy="-58" rx="50" ry="10" fill="url(#{p}-sake)" opacity="0.95"/>' if fill else ''
+    """오초코(작은 잔): 안쪽 자노메(남색 동심원)와 술이 보이게 위에서 내려다본 각도."""
+    liq = f'<ellipse cx="0" cy="-60" rx="48" ry="13" fill="#FFF4D0" opacity="0.55"/>' if fill else ''
     return (f'<g id="{i}"><g transform="translate({cx} {base}) scale({s})">'
-            f'<ellipse cx="0" cy="3" rx="48" ry="9" fill="#000" opacity="0.3"/>'
-            f'<path d="M-58 -62 C-54 -20 -30 0 0 0 C30 0 54 -20 58 -62 Z" fill="url(#{p}-cer)" stroke="{INK}" stroke-width="5" stroke-linejoin="round"/>'
-            f'<ellipse cx="0" cy="-62" rx="58" ry="12" fill="#F7F1E4" stroke="{INK}" stroke-width="5"/>{liq}'
-            f'<circle cx="0" cy="-58" r="14" fill="none" stroke="#2B4C9B" stroke-width="5" opacity="0.8"/>'
+            f'<ellipse cx="0" cy="3" rx="50" ry="9" fill="#000" opacity="0.35"/>'
+            f'<path d="M-60 -62 C-56 -22 -30 -4 0 -4 C30 -4 56 -22 60 -62 Z" fill="url(#{p}-cup)" stroke="{INK}" stroke-width="5" stroke-linejoin="round"/>'
+            f'<path d="M-20 -6 L-18 2 L18 2 L20 -6" fill="#D8CDB6" stroke="{INK}" stroke-width="4"/>'
+            f'<ellipse cx="0" cy="-62" rx="60" ry="17" fill="url(#{p}-cupin)" stroke="{INK}" stroke-width="5"/>'
+            f'<ellipse cx="0" cy="-60" rx="34" ry="9.5" fill="none" stroke="#1F3F98" stroke-width="5"/>'
+            f'<ellipse cx="0" cy="-60" rx="15" ry="4.2" fill="none" stroke="#1F3F98" stroke-width="5"/>{liq}'
+            f'<ellipse cx="-24" cy="-66" rx="12" ry="3" fill="#fff" opacity="0.8"/>'
+            f'<path d="M-44 -48 C-40 -30 -28 -18 -14 -14" stroke="#fff" stroke-width="6" stroke-linecap="round" fill="none" opacity="0.7"/>'
             f'</g></g>')
+
+
+def _torn(x0, y0, w, h, seed=7):
+    """찢은 화지 가장자리: 위·아래 가장자리를 살짝 들쭉날쭉하게."""
+    import random
+    r = random.Random(seed)
+    top = ' '.join(f'L{x0 + w * k / 10:.1f} {y0 + r.uniform(-3, 3):.1f}' for k in range(1, 11))
+    bot = ' '.join(f'L{x0 + w - w * k / 10:.1f} {y0 + h + r.uniform(-3, 3):.1f}' for k in range(1, 11))
+    return f'M{x0} {y0} {top} L{x0 + w} {y0 + h} {bot} Z'
 
 
 def sake_bottle(p, i, cx, base, s=1.0, label_id=None, labels=('吟醸',), frost=False):
-    """사케 병(상표 없음). labels: 라벨에 차례로 바꿔 띄울 한자 낱말들 — 각 낱말은 id {label_id}-{k}."""
+    """사케 병(상표 없음): 초록 유리 + 반사광, 금박 마개와 화지 목띠, 찢은 화지 라벨에 붓글씨, 붉은 낙관.
+    labels: 라벨에 차례로 바꿔 띄울 한자 낱말들 — 각 낱말은 id {label_id}-{k}."""
     lid = label_id or f'{i}-lb'
     def stack(w):   # 세로 글씨: 한 글자씩 아래로 쌓는다(SVG writing-mode 는 렌더러마다 눕는다)
-        fs = 64 if len(w) <= 2 else 52
-        step = fs * 1.08
-        y0 = -185 - step * (len(w) - 1) / 2
-        return ''.join(f'<text x="0" y="{y0 + j * step:.0f}" text-anchor="middle" dominant-baseline="central" font-family="Wanted Sans" '
-                       f'font-weight="800" font-size="{fs}" fill="{INK}">{ch}</text>' for j, ch in enumerate(w))
+        fs = 74 if len(w) <= 2 else 58
+        step = fs * 1.02
+        y0 = -190 - step * (len(w) - 1) / 2
+        return ''.join(f'<text x="-4" y="{y0 + j * step:.0f}" text-anchor="middle" dominant-baseline="central" font-family="{BRUSH}" '
+                       f'font-size="{fs}" fill="#111">{ch}</text>' for j, ch in enumerate(w))
     words = ''.join(f'<g id="{lid}-{k}" opacity="{1 if k == 0 else 0}">{stack(w)}</g>' for k, w in enumerate(labels))
-    fr = ''.join(f'<circle cx="{x}" cy="{y}" r="{r}" fill="#E6F4FF" opacity="0.85"/>' for x, y, r in
-                 [(-48, -120, 5), (-40, -60, 4), (44, -150, 5), (50, -90, 4), (-30, -170, 3), (36, -40, 4), (-52, -30, 3)]) if frost else ''
+    body = 'M-22 -440 L-22 -360 C-22 -330 -70 -322 -70 -272 L-70 -12 C-70 -4 -63 0 -55 0 L55 0 C63 0 70 -4 70 -12 L70 -272 C70 -322 22 -330 22 -360 L22 -440 Z'
+    fibers = ''.join(f'<path d="M{x} {y} q8 -3 16 1" stroke="#CDBE9E" stroke-width="1.4" fill="none" opacity="0.7"/>' for x, y in
+                     [(-46, -276), (20, -262), (-30, -120), (26, -104), (-40, -200), (30, -230), (-10, -96), (34, -150)])
+    fr = ''.join(f'<g><ellipse cx="{x}" cy="{y}" rx="{r * 0.8}" ry="{r}" fill="#DFF1FF" opacity="0.75"/><circle cx="{x - r * 0.3}" cy="{y - r * 0.4}" r="{r * 0.3}" fill="#fff"/></g>'
+                 for x, y, r in [(-60, -140, 6), (-56, -70, 5), (60, -168, 6), (62, -96, 5), (-64, -30, 4), (58, -40, 5), (-62, -220, 4), (60, -250, 4)]) if frost else ''
+    mist = f'<rect x="-70" y="-300" width="140" height="300" fill="#E8F6FF" opacity="0.14"/>' if frost else ''
     return (f'<g id="{i}"><g transform="translate({cx} {base}) scale({s})">'
-            f'<ellipse cx="0" cy="4" rx="80" ry="12" fill="#000" opacity="0.35"/>'
-            f'<path d="M-22 -440 L-22 -360 C-22 -330 -70 -320 -70 -270 L-70 -10 C-70 -3 -63 0 -56 0 L56 0 C63 0 70 -3 70 -10 L70 -270 C70 -320 22 -330 22 -360 L22 -440 Z" '
-            f'fill="url(#{p}-btl)" stroke="{INK}" stroke-width="5" stroke-linejoin="round"/>'
-            f'<rect x="-25" y="-462" width="50" height="28" rx="6" fill="#D4A72C" stroke="{INK}" stroke-width="4"/>'
-            f'<rect x="-54" y="-290" width="108" height="210" rx="10" fill="#FFF8EE" stroke="{INK}" stroke-width="4"/>'
-            f'<rect x="-46" y="-282" width="92" height="194" rx="6" fill="none" stroke="#C2410C" stroke-width="3"/>{words}'
-            f'<path d="M-52 -250 L-52 -40" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity="0.25"/>{fr}'
-            f'</g></g>')
+            f'<ellipse cx="0" cy="4" rx="84" ry="13" fill="#000" opacity="0.4"/>'
+            f'<ellipse cx="0" cy="10" rx="50" ry="6" fill="#2E8A63" opacity="0.25"/>'
+            f'<clipPath id="{i}-cl"><path d="{body}"/></clipPath>'
+            f'<path d="{body}" fill="url(#{p}-sgl)"/>'
+            f'<g clip-path="url(#{i}-cl)">{mist}'
+            f'<rect x="-50" y="-330" width="16" height="320" rx="8" fill="url(#{p}-sspec)"/>'
+            f'<rect x="-28" y="-300" width="5" height="280" rx="2.5" fill="#fff" opacity="0.25"/>'
+            f'<rect x="54" y="-300" width="6" height="290" rx="3" fill="#7FE0B0" opacity="0.35"/>'
+            f'<rect x="-14" y="-440" width="7" height="90" rx="3.5" fill="#fff" opacity="0.45"/>'
+            f'<ellipse cx="0" cy="-6" rx="60" ry="8" fill="#7FE0B0" opacity="0.25"/></g>'
+            f'<path d="{body}" fill="none" stroke="{INK}" stroke-width="5" stroke-linejoin="round"/>'
+            # 목: 화지 목띠 + 금박 마개
+            f'<path d="M-24 -400 L24 -400 L26 -366 L-26 -366 Z" fill="#B91C1C" stroke="{INK}" stroke-width="3.5"/>'
+            f'<path d="M-24 -392 L24 -392" stroke="#FDE68A" stroke-width="3"/>'
+            f'<rect x="-27" y="-470" width="54" height="38" rx="7" fill="url(#{p}-sgold)" stroke="{INK}" stroke-width="4"/>'
+            f'<path d="M-27 -458 L27 -458 M-27 -446 L27 -446" stroke="#6B4A10" stroke-width="2" opacity="0.7"/>'
+            # 라벨
+            f'<path d="{_torn(-58, -300, 116, 222)}" fill="#000" opacity="0.25" transform="translate(3 4)"/>'
+            f'<path d="{_torn(-58, -300, 116, 222)}" fill="url(#{p}-washi)" stroke="#5B4A2E" stroke-width="2.5"/>{fibers}'
+            f'<path d="M36 -286 L36 -108" stroke="#9A8A6A" stroke-width="2" stroke-dasharray="6 5" opacity="0.8"/>'
+            f'<path d="M46 -286 L46 -150" stroke="#9A8A6A" stroke-width="2" stroke-dasharray="4 6" opacity="0.6"/>{words}'
+            f'<rect x="22" y="-122" width="26" height="26" rx="3" fill="#C81E1E" transform="rotate(-4 35 -109)"/>'
+            f'<text x="35" y="-108" text-anchor="middle" dominant-baseline="central" font-family="{BRUSH}" font-size="20" fill="#FFF1E6" data-layout-ignore transform="rotate(-4 35 -109)">酒</text>'
+            f'{fr}</g></g>')
 
 
 def T2Y(t, y0=900, k=7.0):
