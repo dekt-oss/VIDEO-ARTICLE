@@ -15,7 +15,7 @@ BEATS = [
     ('quiz',  '퀴즈! 12년산을 집에서\n10년 두면 몇 년산?'),
     ('quiz',  '술 얘기는 술째리고!\n팔로우하고 다음 편도 봐요!'),
 ]
-VOICE, RATE = 'ko-KR-HyunsuMultilingualNeural', '+10%'   # 검토용 무료 음성. 공개본은 제미나이 Alnilam(승인 후)
+VOICE, RATE = 'ko-KR-HyunsuMultilingualNeural', '+10%'   # tools/tts.py(Edge, 무료 검토용) 전용. 지금 음성은 tools/tts_gemini.py(제미나이 Alnilam, 2026-12-05)
 SPEED = 1.055
 
 
