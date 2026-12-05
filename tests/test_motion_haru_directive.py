@@ -208,6 +208,6 @@ def test_preview_normalize_only_prints_lines_and_cover(monkeypatch, capsys):
 
 @pytest.mark.parametrize("extra", [[], ["--build-only"]])
 def test_preview_haru_stops_before_render(monkeypatch, capsys, extra):
-    with pytest.raises(SystemExit, match="대화형 조립은 D2"):
-        _preview(monkeypatch, "--form", "haru", str(PATH), *extra)
-    assert "컷 1 [hook_number]" in capsys.readouterr().out
+    _preview(monkeypatch, "--form", "haru", str(PATH), *extra)  # 정상 종료, 렌더를 부르면 _preview 가 실패시킨다
+    out = capsys.readouterr().out
+    assert "컷 1 [hook_number]" in out and "대화형 렌더는 D2" in out

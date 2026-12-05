@@ -4,7 +4,7 @@
   python -m scripts.motion_preview tests/fixtures/motion_usedcar.json            # 정규화→렌더
   python -m scripts.motion_preview <fixture.json> --build-only                    # HTML 만(렌더 X)
   python -m scripts.motion_preview --directive <report_directive_id>              # 저장된 지시서(DB 읽기만)
-  python -m scripts.motion_preview --form haru --normalize-only tests/fixtures/motion_haru_eugene.json
+  python -m scripts.motion_preview --form haru tests/fixtures/motion_haru_eugene.json
                                                     # 정규화 결과만 출력(LLM·TTS·렌더 없음). 대화형 조립은 D2
 결과: outputs/motion_preview/<이름>/final.mp4
 """
@@ -53,10 +53,10 @@ def main() -> None:
         meta, name = fx.get("meta") or {}, Path(a.fixture).stem
     if a.normalize_only or schema.is_haru(d):
         show(d)
-        if a.normalize_only:
-            return
-        # 지금 build 는 내레이터 1명뿐 — 대화형을 넘기면 음성값만 나가고 틀린 영상이 된다.
-        raise SystemExit("대화형 조립은 D2 — 지금은 --normalize-only 만 됩니다.")
+        if not a.normalize_only:
+            # 지금 build 는 내레이터 1명뿐 — 대화형을 넘기면 음성값만 나가고 틀린 영상이 된다.
+            print("대화형 렌더는 D2 에서 지원 — 지금은 정규화 결과만 출력합니다.")
+        return
     print("경고:", d["header"]["mode_warnings"] or "없음")
     out = Path("outputs/motion_preview") / name
     out.mkdir(parents=True, exist_ok=True)
