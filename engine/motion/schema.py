@@ -191,6 +191,8 @@ def _ok(tok: tuple[str, str, str], pool: set[tuple[str, str, str]], strict_sign:
 # 대화형 대사·표지 글: 부호를 **글에 적은** 숫자('-100조'·'+5%')만 부호까지 대조한다. 부호 없는 크기
 #   ('외국인은 224조 던졌다')는 방향을 낱말로 말하는 것이라 통과(독립 리뷰 F2: '-100조 순매도' 통과).
 EXPLICIT_SIGN = "explicit"
+# 화면 칸(막대 값 포함): 근거의 부호 표기(▼·△·(-)·띄어 쓴 -)도 읽고, 부호 없는 칸 값은 양수로 보아 늘 근거 부호와 대조한다.
+SIGNED = "signed"
 
 
 def _sign_mark(src: str, spans: list, i: int) -> tuple[int, str] | None:
@@ -241,17 +243,17 @@ def signed_value(text: Any) -> float | None:
 
 def _bad_spans(text: str, facts: list[Any], strict_sign: bool | str) -> tuple[str, list[tuple[int, int, str]]]:
     """(정규화한 글, 근거에 없는 숫자의 [(시작, 끝, 토큰 글자)]). 근거도 글과 같은 부호 규칙으로 읽는다."""
-    explicit = strict_sign == EXPLICIT_SIGN
+    explicit = strict_sign in (EXPLICIT_SIGN, SIGNED)
     pool = {x[3] for f in facts for s in _fact_texts(f) for x in _signed_spans(s, explicit)[1]}
     src, spans = _signed_spans(text, explicit)
     return src, [(a, b, "".join(t)) for a, b, t, want, written in spans
-                 if not _ok(want, pool, strict_sign is True or written)]
+                 if not _ok(want, pool, strict_sign is True or strict_sign == SIGNED or written)]
 
 
 def number_gate(slots: Any, facts: list[Any], strict_sign: bool | str = True) -> list[str]:
     """칸(또는 문장) 숫자 중 근거 사실에 (부호·숫자·단위)째 없는 것들(빈 목록이면 통과).
     ★ 토큰 정확 대조 — 근거 '15조' 에 화면 '5조' 는 통과하지 못한다(코덱스 코드 리뷰).
-    strict_sign: True=화면 숫자(늘 부호 대조) · False=말(부호 안 봄) · EXPLICIT_SIGN=적은 부호만 대조."""
+    strict_sign: True=화면 숫자(늘 부호 대조) · SIGNED=화면 숫자 + 근거의 부호 기호까지 읽기 · False=말(부호 안 봄) · EXPLICIT_SIGN=적은 부호만 대조."""
     return sorted({tok for s in _strings(_joined(slots)) for _, _, tok in _bad_spans(s, facts, strict_sign)[1]})
 
 
@@ -304,16 +306,18 @@ def _icon_counts(slots: dict, max_icons: int) -> bool:
 
 
 def _bar_units_match(slots: dict) -> bool:
-    """막대는 **모든 칸에 단위 있는 값**이 있고 단위가 같아야 높이를 잰다(조 vs % 를 한 축에 세우면 거짓 그림).
+    """막대는 **모든 칸에 숫자 하나·단위 있는 값**이 있고 단위가 같아야 높이를 잰다(조 vs % 를 한 축에 세우면 거짓 그림).
     ★ 값 없이 상대 높이(rel)만 주는 막대는 받지 않는다 — 단위 없는 숫자는 근거의 아무 숫자와나 맞아
-      검문이 무력했다(독립 검사: 근거 쪽수·검증 횟수로 rel 3·9 통과)."""
+      검문이 무력했다(독립 검사: 근거 쪽수·검증 횟수로 rel 3·9 통과).
+    ★ 숫자 토큰이 둘 이상('20~30%')이면 막대는 앞 숫자로만 그려져 범위가 거짓이 된다 — 받지 않는다.
+      ('1,000조 5000억' 은 말 금액 환산으로 한 토큰이다.)"""
     items = [i for i in (slots.get("items") or []) if isinstance(i, dict)]
-    toks = [(tokens_in(str(i.get("value") or ""), strict_units=True) or [("", "", "")])[0] for i in items]
-    if not items or any(not t[1] or not t[2] for t in toks):
+    toks = [tokens_in(str(i.get("value") or "")) for i in items]
+    if not items or any(len(t) != 1 or not t[0][1] or not t[0][2] for t in toks):
         return False
     for i in items:
         i.pop("rel", None)
-    return len({t[2] for t in toks}) == 1
+    return len({t[0][2] for t in toks}) == 1
 
 
 def _coin_percent(slots: dict) -> bool:
@@ -509,21 +513,17 @@ def normalize_motion_directive(obj: dict, fact_sheet: dict | None, broker: str =
         if tpl not in templates.TEMPLATES:
             warns.append(f"motion_unknown_template:{i}:{tpl[:20]}")
             tpl, slots = "text_card", _fallback_slots(said)
-        bad = number_gate(slots, facts)
-        if bad:
-            warns.append(f"motion_number_ungrounded:{i}:{','.join(bad)[:60]}")
+        bars = ("bar_compare", "diverging_bar")
+        if bad := number_gate(slots, facts, SIGNED):
+            # 막대: 숫자·단위는 근거에 있는데 부호만 어긋나면(▼·△·(-)·부호 없음) 방향이 거꾸로 그려진다 — 그 사정을 따로 남긴다.
+            code = "motion_bar_sign_mismatch" if tpl in bars and not number_gate(slots, facts, False) else "motion_number_ungrounded"
+            warns.append(f"{code}:{i}:{','.join(bad)[:60]}")
             tpl, slots = "text_card", _fallback_slots(said)
         if tpl == "icon_ratio" and not _icon_counts(slots, config.MOTION_MAX_ICONS):
             warns.append(f"motion_icon_ratio_without_values:{i}")
             tpl, slots = "text_card", _fallback_slots(said)
-        if tpl in ("bar_compare", "diverging_bar") and not _bar_units_match(slots):
+        if tpl in bars and not _bar_units_match(slots):
             warns.append(f"motion_bar_needs_same_unit_values:{i}")
-            tpl, slots = "text_card", _fallback_slots(said)
-        if tpl in ("bar_compare", "diverging_bar") and (
-                bad := number_gate([x.get("value") for x in slots.get("items") or [] if isinstance(x, dict)],
-                                   facts, EXPLICIT_SIGN)):
-            # 막대 칸에 적은 부호(▼·띄어 쓴 -)가 근거 부호와 반대면 방향이 거꾸로 그려진다 — 폴백.
-            warns.append(f"motion_bar_sign_mismatch:{i}:{','.join(bad)[:60]}")
             tpl, slots = "text_card", _fallback_slots(said)
         if tpl == "coin_grid" and not _coin_percent(slots):
             warns.append(f"motion_coin_grid_needs_percent:{i}")

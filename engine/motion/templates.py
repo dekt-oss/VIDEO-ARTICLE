@@ -526,7 +526,7 @@ def end_card(sid: str, meta: dict) -> str:
 
 
 # ── 표지 층(대화형 header.cover — 첫 화면 = 섬네일) ─────────────────
-# 첫 프레임부터 완성돼 있어야 한다: 등장 애니메이션을 달지 않는다(흔들림과 끝의 페이드 아웃만).
+# 첫 프레임부터 완성돼 있어야 한다: 등장·흔들림 애니메이션을 달지 않는다(끝의 짧은 페이드 아웃만 — 표지는 0.5초).
 # 단색 남색 + 차트 카드 + 빨간 태그. 손작업 원본: episodes/report_eugene_3q26.py 의 COVER.
 _ACCENT_RE = re.compile(r"[+\-−▲▼△▽]?\d[\d,.]*\s*(?:%p|%|조원|조|억원|억|만원|만|원|배|bp|달러)")
 
@@ -583,12 +583,8 @@ def cover_html(cover: dict) -> str:
         body += f'    <div id="cv-st" style="top:{sticker_top}px"><span>{esc(cover.get("sticker"))}</span></div>\n'
     body += f'    <div class="cv-src">{esc(cover.get("source"))}</div>\n'
     until, fade = config.MOTION_HARU_COVER_UNTIL_SEC, config.MOTION_HARU_COVER_FADE_SEC
-    js = ""
-    if cover.get("sticker"):
-        js += (f'    tl.fromTo("#cv-st", {{ x: 0 }}, {{ x: 10, duration: 0.045, yoyo: true, repeat: 5, ease: "none" }}, '
-               f'{config.MOTION_HARU_STICKER_SHAKE_SEC:.2f});\n')
-    js += (f'    tl.to("#cv", {{ opacity: 0, duration: {fade} }}, {until - fade:.2f});\n'
-           f'    tl.set("#cv", {{ visibility: "hidden" }}, {until:.2f});\n')
+    js = (f'    tl.to("#cv", {{ opacity: 0, duration: {fade} }}, {until - fade:.2f});\n'
+          f'    tl.set("#cv", {{ visibility: "hidden" }}, {until:.2f});\n')
     return f"""<template>
   <style>
     @font-face {{ font-family: "PretendardBlack"; src: url("assets/fonts/Pretendard-Black.otf"); }}

@@ -137,11 +137,43 @@ def caption_chunks(text: str, keep: str = "") -> list[str]:
     return [c for c in out if c.strip()]
 
 
+_LB_CSS = """      .lb {{ position: absolute; left: 0; right: 0; background: #04060b; z-index: 4; }}
+      #lb-top {{ top: 0; height: 320px; border-bottom: 6px solid #ffe000; }}
+      #lb-bot {{ top: 1330px; bottom: 0; border-top: 6px solid #1d2842; }}
+      #lb-title {{ position: absolute; left: 40px; right: 40px; top: 150px; text-align: center; font-family: "PretendardBlack"; line-height: 1.08; letter-spacing: -0.02em; word-break: keep-all; }}
+      #lb-title .l1 {{ display: block; font-size: 62px; color: #ffffff; }}
+      #lb-title .l2 {{ display: block; font-size: 74px; color: #ffe000; }}
+"""
+_LB_DOM = """      <div class="lb" id="lb-top" data-layout-allow-safe-zone>
+        <div id="lb-title" data-layout-allow-safe-zone><span class="l1">{l1}</span><span class="l2">{l2}</span></div>
+      </div>
+      <div class="lb" id="lb-bot" data-layout-ignore></div>
+"""
+# 대화형: 검은 레터박스 대신 밝은 무대 위에 뜬 머리 제목 카드(y<=320 — 템플릿 무대 y≈322~1112 는 그대로).
+#   출연진 패널은 cast.html 안에 있다(캐릭터와 같은 등장 타임라인). 화자 자막(z6)은 무대와 패널 사이.
+_HD_CSS = """      #hd-card {{ position: absolute; left: 40px; right: 40px; top: 44px; height: 246px; z-index: 4; border-radius: 32px;
+        background: {panel}; border-bottom: 8px solid {accent}; box-shadow: 0 10px 28px rgba(14,26,43,0.25);
+        display: flex; align-items: center; justify-content: center; }}
+      #hd-title {{ text-align: center; font-family: "PretendardBlack"; line-height: 1.08; letter-spacing: -0.02em; word-break: keep-all; }}
+      #hd-title .l1 {{ display: block; font-size: 62px; color: #ffffff; }}
+      #hd-title .l2 {{ display: block; font-size: 74px; color: {accent}; }}
+"""
+_HD_DOM = """      <div id="hd-card" data-layout-allow-safe-zone>
+        <div id="hd-title" data-layout-allow-safe-zone><span class="l1">{l1}</span><span class="l2">{l2}</span></div>
+      </div>
+"""
+
+
 def _index_html(total: float, hosts: str, vos: str, sfx: str, title: list[str], *,
-                cap_z: int = 5, extra_css: str = "", overlays: str = "", bgm_start: float = 0) -> str:
+                cap_z: int = 5, haru: bool = False, overlays: str = "", bgm_start: float = 0) -> str:
     bgm_dur = round(total - bgm_start, 2) if bgm_start else total   # 끝 시각은 그대로 — 시작만 늦춘다
     l1 = templates.esc(title[0] if title else "")
     l2 = templates.esc(title[1] if len(title) > 1 else "")
+    if haru:
+        lb_css = _HD_CSS.format(panel=config.MOTION_HARU_PANEL_COLOR, accent=config.MOTION_HARU_TITLE_ACCENT)
+        lb_dom = _HD_DOM.format(l1=l1, l2=l2)
+    else:
+        lb_css, lb_dom = _LB_CSS.format(), _LB_DOM.format(l1=l1, l2=l2)
     return f"""<!doctype html>
 <html lang="ko">
   <head>
@@ -154,13 +186,7 @@ def _index_html(total: float, hosts: str, vos: str, sfx: str, title: list[str], 
       html, body {{ margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: #eef1f6; }}
       #root {{ width: 100%; height: 100%; position: relative; }}
       #bg {{ position: absolute; inset: 0; background: radial-gradient(120% 60% at 50% 38%, #ffffff 0%, #eef1f6 75%); }}
-      .lb {{ position: absolute; left: 0; right: 0; background: #04060b; z-index: 4; }}
-      #lb-top {{ top: 0; height: 320px; border-bottom: 6px solid #ffe000; }}
-      #lb-bot {{ top: 1330px; bottom: 0; border-top: 6px solid #1d2842; }}
-      #lb-title {{ position: absolute; left: 40px; right: 40px; top: 150px; text-align: center; font-family: "PretendardBlack"; line-height: 1.08; letter-spacing: -0.02em; word-break: keep-all; }}
-      #lb-title .l1 {{ display: block; font-size: 62px; color: #ffffff; }}
-      #lb-title .l2 {{ display: block; font-size: 74px; color: #ffe000; }}
-{extra_css}    </style>
+{lb_css}    </style>
   </head>
   <body>
     <!-- engine/motion/build.py 가 생성 — 직접 고치지 말 것 -->
@@ -170,11 +196,7 @@ def _index_html(total: float, hosts: str, vos: str, sfx: str, title: list[str], 
       <div id="captions" data-composition-id="captions" data-composition-src="compositions/captions.html"
         data-start="0" data-duration="{total}" data-track-index="2" data-track-kind="captions"
         data-width="1080" data-height="1920" style="z-index:{cap_z}"></div>
-      <div class="lb" id="lb-top" data-layout-allow-safe-zone>
-        <div id="lb-title" data-layout-allow-safe-zone><span class="l1">{l1}</span><span class="l2">{l2}</span></div>
-      </div>
-      <div class="lb" id="lb-bot" data-layout-ignore></div>
-{overlays}{vos}
+{lb_dom}{overlays}{vos}
       <audio id="bgm" class="clip" src="assets/bgm.m4a" data-start="{bgm_start}" data-duration="{bgm_dur}" data-track-index="20" data-volume="{config.MOTION_BGM_VOLUME}" data-fade-in="0.3" data-fade-out="1.2"></audio>
 {sfx}
     </div>
@@ -262,9 +284,9 @@ def build_project(directive: dict, proj: Path, meta: dict, *,
     warnings: list[str] = []
     hosts, vos, caps, shows, sfx_rows, cut_map, talk = [], [], [], [], [], [], []
     t0 = 0.0
-    if cover:   # 표지 동안은 효과음만 — 첫 장면은 표지가 빠질 때, 첫 대사는 lead(= 그 뒤 VO_LEAD)에 시작한다
+    if cover:   # 표지 동안은 효과음 하나뿐 — 표지가 빠지는 시각에 끊는다. 첫 장면은 그때, 첫 대사는 lead(= 그 뒤 VO_LEAD)에 시작한다
         t0 = config.MOTION_HARU_COVER_UNTIL_SEC
-        sfx_rows += [("impact-bass-1", 0.05), ("pop", config.MOTION_HARU_STICKER_SHAKE_SEC), ("whoosh-short", t0 - 0.1)]
+        sfx_rows.append(("impact-bass-1", 0.05, t0))
     cap_pad = 0.0 if haru else 0.05   # 대화형 자막은 줄 사이에 겹치지 않게 음성 시각 그대로
     for i, c in enumerate(cuts, 1):
         sid = f"s{i}"
@@ -347,13 +369,16 @@ def build_project(directive: dict, proj: Path, meta: dict, *,
 
     lanes: dict[int, float] = {}
     sfx_tags = []
-    for k, (name, at) in enumerate(sfx_rows):
+    for k, (name, at, *cap) in enumerate(sfx_rows):
         a = round(max(0.0, at), 2)
         d = round(_dur(str(proj / "assets" / "sfx" / f"{name}.mp3")) - 0.01, 2)
+        fade = ""
+        if cap and a + d > cap[0]:   # 표지 효과음: 표지 밖으로 새지 않게 자르고 끝을 줄인다
+            d, fade = round(cap[0] - a, 2), f' data-fade-out="{config.MOTION_HARU_COVER_FADE_SEC}"'
         lane = next((ln for ln in range(4, 12) if lanes.get(ln, -1.0) <= a), 11)
         lanes[lane] = a + d
         sfx_tags.append(f'      <audio id="sfx-{k}" class="clip" src="assets/sfx/{name}.mp3" data-start="{a}" '
-                        f'data-duration="{d}" data-track-index="{lane}" data-volume="{_SFX_VOL.get(name, 0.35)}"></audio>')
+                        f'data-duration="{d}" data-track-index="{lane}" data-volume="{_SFX_VOL.get(name, 0.35)}"{fade}></audio>')
     captions = _CAPTIONS.replace("  </style>", _HARU_CAPTION_CSS + "  </style>", 1) if haru else _CAPTIONS
     (proj / "compositions" / "captions.html").write_text(
         captions.replace("{CAPS}", "\n".join(caps)).replace("{SHOW}", "\n".join(shows)), encoding="utf-8")
@@ -367,7 +392,7 @@ def build_project(directive: dict, proj: Path, meta: dict, *,
             (proj / "compositions" / "cover.html").write_text(templates.cover_html(cover), encoding="utf-8")
             overlays += _host("cover", 0, config.MOTION_HARU_COVER_UNTIL_SEC, 13, 50)
         # 표지 동안(0~lead)은 효과음만 — BGM 은 첫 대사와 함께 시작한다
-        layout = {"cap_z": 6, "extra_css": _HARU_INDEX_CSS, "overlays": overlays,
+        layout = {"cap_z": 6, "haru": True, "overlays": overlays,
                   "bgm_start": config.MOTION_HARU_LEAD_SEC if cover else 0}
     (proj / "index.html").write_text(_index_html(total, "\n".join(hosts), "\n".join(vos), "\n".join(sfx_tags), title,
                                                  **layout), encoding="utf-8")

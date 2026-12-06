@@ -6,6 +6,8 @@ SVG 의 정본이 여기다(손작업 틀 assets/templates/haru-shorts/tools/han
 
 from __future__ import annotations
 
+from .. import config
+
 SKIN, SKIN_D = "#F7D7BE", "#E9B99A"
 HAIR, HAIR_D = "#3A2217", "#26150E"
 COAT, COAT_D = "#F7F5F0", "#D9DEE6"
@@ -83,6 +85,7 @@ _CAST = """<template>
   <style>
     @font-face { font-family: "PretendardHF"; src: url("assets/fonts/Pretendard-Black.otf"); font-weight: 900; }
     #root { position: absolute; inset: 0; font-family: "PretendardHF", sans-serif; }
+    #ca-panel { position: absolute; left: 30px; right: 30px; top: {PANEL_TOP}px; height: {PANEL_H}px; border-radius: 36px; background: {PANEL}; box-shadow: 0 10px 28px rgba(14,26,43,0.25); }
     #ca-f { position: absolute; left: 60px; top: 1455px; width: 180px; height: 216px; }
     #ca-n { position: absolute; left: 60px; top: 1672px; width: 180px; text-align: center; font-size: 30px; font-weight: 900; color: {HOST}; }
     #cb-f { position: absolute; left: 760px; top: 1525px; width: 140px; height: 140px; border-radius: 50%; background: {GUEST}; }
@@ -92,6 +95,7 @@ _CAST = """<template>
     #cb-n { position: absolute; left: 760px; top: 1672px; width: 140px; text-align: center; font-size: 30px; font-weight: 900; color: {GUEST}; }
   </style>
   <div id="root" data-composition-id="cast" data-width="1080" data-height="1920">
+    <div id="ca-panel" data-layout-ignore></div>
     <div id="ca-f" data-layout-ignore>{SVG}</div><div id="ca-n" data-layout-allow-safe-zone>{HOST_NAME}</div>
     <div id="cb-f" data-layout-ignore><div class="e" style="left:40px"></div><div class="e" style="left:84px"></div><div class="gl" style="left:18px"></div><div class="gl" style="left:76px"></div><div id="cb-m"></div></div>
     <div id="cb-n" data-layout-allow-safe-zone>{GUEST_NAME}</div>
@@ -109,7 +113,7 @@ def cast_html(talk: list[tuple[str, float, float]], total: float, show_from: flo
     """talk: [(화자, 시작, 끝)] 영상 전체 시각. show_from > 0 이면(표지) 그때까지 안 보인다."""
     js = ["tl.set('#hana-m',{scaleY:0.35,transformOrigin:'50% 0%'},0);tl.set('#cb-m',{scaleY:0.3},0);tl.set('#ca-f, #cb-f',{y:0},0);"]
     if show_from > 0:
-        js.append(f"tl.fromTo('#ca-f, #ca-n, #cb-f, #cb-n',{{opacity:0}},{{opacity:1,duration:0.2}},{show_from:.2f});")
+        js.append(f"tl.fromTo('#ca-panel, #ca-f, #ca-n, #cb-f, #cb-n',{{opacity:0}},{{opacity:1,duration:{config.MOTION_HARU_COVER_FADE_SEC}}},{show_from:.2f});")
     for who, a, b in talk:
         n = max(1, int((b - a) / 0.14)) | 1
         m, f = ("#hana-m", "#ca-f") if who == "host" else ("#cb-m", "#cb-f")
@@ -120,7 +124,8 @@ def cast_html(talk: list[tuple[str, float, float]], total: float, show_from: flo
         js.append(f"tl.to('#hana-eyes',{{scaleY:0.1,transformOrigin:'50% 50%',duration:0.06,yoyo:true,repeat:1}},{blink:.2f});")
         blink += 3.7
     out = _CAST
-    for key, value in (("{HOST}", COLORS["host"]), ("{GUEST}", COLORS["guest"]), ("{HOST_NAME}", NAMES["host"]),
+    for key, value in (("{PANEL_TOP}", str(config.MOTION_HARU_CAST_PANEL_TOP)), ("{PANEL_H}", str(config.MOTION_HARU_CAST_PANEL_HEIGHT)),
+                       ("{PANEL}", config.MOTION_HARU_PANEL_COLOR), ("{HOST}", COLORS["host"]), ("{GUEST}", COLORS["guest"]), ("{HOST_NAME}", NAMES["host"]),
                        ("{GUEST_NAME}", NAMES["guest"]), ("{SVG}", hana_svg("hana", 180)),
                        ("{JS}", "\n".join("    " + x for x in js))):
         out = out.replace(key, value)

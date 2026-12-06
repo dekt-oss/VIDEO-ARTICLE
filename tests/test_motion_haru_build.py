@@ -121,26 +121,29 @@ def test_cover_is_complete_from_the_first_frame_and_leaves_at_cover_until(assemb
     index, cover, cast, caps = (read(n) for n in ("index.html", "compositions/cover.html",
                                                   "compositions/cast.html", "compositions/captions.html"))
     until, lead = config.MOTION_HARU_COVER_UNTIL_SEC, config.MOTION_HARU_LEAD_SEC
-    assert (until, lead) == (1.8, 1.9)
-    assert re.search(r'id="cover"[^>]*data-start="0" data-duration="1.8"[^>]*z-index:50', index)
-    assert info["cut_map"][0]["start_sec"] == until and re.search(r'id="s1"[^>]*data-start="1.8"', index)
+    assert (until, lead) == (0.5, 0.6)
+    assert re.search(r'id="cover"[^>]*data-start="0" data-duration="0.5"[^>]*z-index:50', index)
+    assert info["cut_map"][0]["start_sec"] == until and re.search(r'id="s1"[^>]*data-start="0.5"', index)
     assert _voices(index)[0] == lead and min(_voices(index)) == lead
     assert min(float(x) for x in re.findall(r'show\("#cap-[\d-]+", ([\d.]+),', caps)) >= until
-    assert "tl.fromTo('#ca-f, #ca-n, #cb-f, #cb-n',{opacity:0},{opacity:1,duration:0.2},1.80);" in cast
+    assert "tl.fromTo('#ca-panel, #ca-f, #ca-n, #cb-f, #cb-n',{opacity:0},{opacity:1,duration:0.12},0.50);" in cast
     assert all(float(t) >= lead for t in re.findall(r"repeat:\d+,ease:'none'\},([\d.]+)\);", cast))   # 입은 대사부터
-    # 첫 프레임부터 완성: 투명 시작값이 없고, 흔들림(0.9) 뒤 페이드 아웃만 있다
-    assert "opacity: 0" not in cover.split("<script>")[0] and "fromTo" in cover
+    # 첫 프레임부터 완성: 투명 시작값이 없고, 흔들림도 없다 — 끝의 짧은 페이드 아웃(0.38~0.5)뿐
+    assert "opacity: 0" not in cover.split("<script>")[0]
     assert re.findall(r"tl\.fromTo\([^\n]*opacity", cover) == []
-    assert 'tl.fromTo("#cv-st", { x: 0 }' in cover and "}, 0.90);" in cover
-    assert 'tl.to("#cv", { opacity: 0, duration: 0.2 }, 1.60);' in cover and "1.80);" in cover
+    assert "fromTo" not in cover.split("<script>")[1] and "repeat" not in cover and config.MOTION_HARU_COVER_FADE_SEC <= 0.2
+    assert 'tl.to("#cv", { opacity: 0, duration: 0.12 }, 0.38);' in cover and 'tl.set("#cv", { visibility: "hidden" }, 0.50);' in cover
     for text in ("증권사 리포트 해부", "이익은 역대급인데", "<em>224조</em>", "개인은 100조 샀다", "그런데 주가는 역사적 저점",
                  "271조 →", "+221%", "3Q26", "자료: 유진투자증권 p5·p8·p10"):
         assert text in cover, text
     assert cover.count("<em>") == 1 and cover.count('class="cv-bar') == 5 and cover.count('class="cv-bar on"') == 1
     assert "radial-gradient" not in cover
-    # 효과음은 표지 동안에도 난다
-    assert any(float(t) < until for t in re.findall(r'id="sfx-\d+"[^>]*data-start="([\d.]+)"', index))
-    assert "#lb-bot { top: 1420px; }" in index and re.search(r'id="cast"[^>]*z-index:5', index)
+    # 효과음은 표지 동안 하나뿐이고 표지 밖으로 새지 않는다(0.9초 흔들림 효과음 없음)
+    sfx = [(float(a), float(d)) for a, d in re.findall(r'id="sfx-\d+"[^>]*data-start="([\d.]+)" data-duration="([\d.]+)"', index)]
+    inside = [(a, d) for a, d in sfx if a < until]
+    assert len(inside) == 1 and inside[0][0] + inside[0][1] <= until + 1e-9
+    assert not [a for a, _ in sfx if until <= a < lead - 0.1], "표지 직후 첫 대사 앞에 따로 효과음이 없다"
+    assert re.search(r'id="cast"[^>]*z-index:5', index)
     assert re.search(r'id="captions"[^>]*z-index:6', index)
 
 
@@ -388,3 +391,63 @@ def test_thousands_comma_amount_is_one_value_in_gate_and_bar():
     for text, want in [("1,000조 5000억", 1000.5), ("-1,000조 5000억", -1000.5), ("▼1,000조 5000억", -1000.5),
                        ("1000조 5000억", 1000.5), ("-1조 5000억", -1.5)]:
         assert schema.signed_value(text) == want
+
+
+def test_haru_screen_has_title_card_and_cast_panel_instead_of_black_letterbox(assemble):
+    _, read, _ = assemble(_norm())
+    index, cast = read("index.html"), read("compositions/cast.html")
+    assert "lb-top" not in index and "lb-bot" not in index and "#04060b" not in index   # 검은 레터박스 띠가 없다
+    card = re.search(r'#hd-card \{[^}]*\}', index).group(0)
+    assert "top: 44px" in card and "height: 246px" in card and config.MOTION_HARU_PANEL_COLOR in card   # 무대 위 y<=320 에 뜬 카드
+    assert 44 + 246 <= 320 and f"border-bottom: 8px solid {config.MOTION_HARU_TITLE_ACCENT}" in card
+    assert index.count('class="l1"') == 1 and index.count('class="l2"') == 1 and "font-size: 62px" in index and "font-size: 74px" in index
+    assert "#eef1f6" in index   # 무대와 같은 밝은 배경
+    panel = re.search(r'#ca-panel \{[^}]*\}', cast).group(0)
+    assert f"top: {config.MOTION_HARU_CAST_PANEL_TOP}px" in panel and "border-radius" in panel and 'id="ca-panel"' in cast
+    assert cast.index('id="ca-panel"') < cast.index('id="ca-f"')   # 캐릭터 뒤에 깔린다
+    assert config.MOTION_HARU_CAST_PANEL_TOP + config.MOTION_HARU_CAST_PANEL_HEIGHT <= 1920
+    assert re.search(r'\.cap \{ top: 1150px; \}', read("compositions/captions.html"))   # 화자 자막은 무대와 패널 사이
+
+
+def test_general_motion_still_uses_the_letterbox(tmp_path, monkeypatch):
+    monkeypatch.setattr(build, "speech_spans", lambda path, total: [(0.0, total)])
+    monkeypatch.setattr(build, "_dur", lambda path: 0.5)
+    d = schema.normalize_motion_directive(USED["directive"], USED.get("fact_sheet"), USED.get("broker", ""))
+    build.build_project(d, tmp_path / "p", USED.get("meta") or {}, tts_fn=lambda t, o, preset: 2.0)
+    index = (tmp_path / "p" / "index.html").read_text(encoding="utf-8")
+    assert 'id="lb-top"' in index and 'id="lb-bot"' in index and "hd-card" not in index
+
+
+# ── 막대 부호: 근거가 △·▼·(-) 로 적힌 음수일 때 부호 없는 막대 값은 반대 방향으로 그려졌다 ──
+@pytest.mark.parametrize("form", [None, config.MOTION_FORM_HARU])
+@pytest.mark.parametrize("template", ["bar_compare", "diverging_bar"])
+@pytest.mark.parametrize("neg", ["외국인 △224조", "외국인 ▼224조", "외국인 (-)224조", "외국인 - 224조", "외국인 ▽224조"])
+def test_unsigned_bar_value_against_marked_negative_fact_falls_back(template, form, neg):
+    items = [{"label": "외국인", "value": "224조"}, {"label": "기관", "value": "50조"}]
+    fell, _ = _bars(template, items, f"{neg}, 기관 50조", form)
+    assert fell
+
+
+@pytest.mark.parametrize("form", [None, config.MOTION_FORM_HARU])
+@pytest.mark.parametrize("template", ["bar_compare", "diverging_bar"])
+@pytest.mark.parametrize("fact,shown", [("△224조", "-224조"), ("-224조", "▼224조"), ("▼224조", "△224조"), ("(-)224조", "−224조")])
+def test_cross_notation_of_the_same_negative_passes_and_goes_left(template, form, fact, shown):
+    items = [{"label": "외국인", "value": shown}, {"label": "기관", "value": "+50조"}]
+    fell, widths = _bars(template, items, f"외국인 {fact}, 기관 +50조", form)
+    assert not fell and widths[0] > widths[1]
+
+
+def test_bar_sign_mismatch_warning_is_kept_for_marked_facts():
+    raw = {"cuts": [{"narration_ko": "수급을 봅니다.", "source_facts": ["f"], "motion": {"template": "bar_compare", "slots": {
+        "title": "t", "items": [{"label": "a", "value": "224조"}, {"label": "b", "value": "50조"}]}}}]}
+    d = schema.normalize_motion_directive(raw, {"number_facts": [{"fact_id": "f", "display": "외국인 △224조, 기관 50조"}]})
+    assert "motion_bar_sign_mismatch:1:224조" in d["header"]["mode_warnings"]
+    assert d["cuts"][0]["motion"]["template"] == "text_card"
+
+
+@pytest.mark.parametrize("form", [None, config.MOTION_FORM_HARU])
+@pytest.mark.parametrize("template", ["bar_compare", "diverging_bar"])
+@pytest.mark.parametrize("rng", ["20~30%", "20-30%", "20% ~ 30%"])
+def test_range_value_bar_falls_back(template, form, rng):
+    items = [{"label": "a", "value": rng}, {"label": "b", "value": "15%"}]
+    assert _bars(template, items, "a 20~30%, b 15%", form)[0]
