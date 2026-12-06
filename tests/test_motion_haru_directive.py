@@ -366,8 +366,20 @@ def test_preview_normalize_only_prints_lines_and_cover(monkeypatch, capsys):
     assert "guest: 그럼 왜 안 오르는데?" in out and "경고: 없음" in out and "외국인은 224조 던졌다" in out
 
 
-@pytest.mark.parametrize("extra", [[], ["--build-only"]])
-def test_preview_haru_stops_before_render(monkeypatch, capsys, extra):
-    _preview(monkeypatch, "--form", "haru", str(PATH), *extra)  # 정상 종료, 렌더를 부르면 _preview 가 실패시킨다
-    out = capsys.readouterr().out
-    assert "컷 1 [hook_number]" in out and "대화형 렌더는 D2" in out
+@pytest.mark.parametrize("extra,step", [([], "render"), (["--build-only"], "build"), (["--normalize-only"], None)])
+def test_preview_haru_runs_only_the_step_it_was_asked_for(monkeypatch, capsys, tmp_path, extra, step):
+    from engine.providers import gemini_tts
+
+    calls = []
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(sys, "argv", ["motion_preview", "--form", "haru", str(PATH), *extra])
+    monkeypatch.setattr(sys.stdout, "reconfigure", lambda **k: None, raising=False)
+    monkeypatch.setattr(gemini_tts, "synthesize", lambda *a, **k: pytest.fail("제미나이를 불렀다"))
+    monkeypatch.setattr(build, "render", lambda d, out, meta: calls.append(("render", schema.is_haru(d), None))
+                        or {"mp4": "x.mp4", "cut_map": [], "warnings": []})
+    monkeypatch.setattr(build, "build_project", lambda d, proj, meta, tts_fn=None:
+                        calls.append(("build", schema.is_haru(d), tts_fn)) or {})
+    motion_preview.main()
+    assert "컷 1 [hook_number]" in capsys.readouterr().out
+    # --build-only 는 무음 가짜 음성으로 프로젝트만, 플래그가 없으면 렌더 한 번(여기선 모의), 정규화만이면 둘 다 안 부른다
+    assert calls == {"render": [("render", True, None)], "build": [("build", True, motion_preview.fake_tts)], None: []}[step]
