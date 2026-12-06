@@ -138,7 +138,8 @@ def caption_chunks(text: str, keep: str = "") -> list[str]:
 
 
 def _index_html(total: float, hosts: str, vos: str, sfx: str, title: list[str], *,
-                cap_z: int = 5, extra_css: str = "", overlays: str = "") -> str:
+                cap_z: int = 5, extra_css: str = "", overlays: str = "", bgm_start: float = 0) -> str:
+    bgm_dur = round(total - bgm_start, 2) if bgm_start else total   # 끝 시각은 그대로 — 시작만 늦춘다
     l1 = templates.esc(title[0] if title else "")
     l2 = templates.esc(title[1] if len(title) > 1 else "")
     return f"""<!doctype html>
@@ -174,7 +175,7 @@ def _index_html(total: float, hosts: str, vos: str, sfx: str, title: list[str], 
       </div>
       <div class="lb" id="lb-bot" data-layout-ignore></div>
 {overlays}{vos}
-      <audio id="bgm" class="clip" src="assets/bgm.m4a" data-start="0" data-duration="{total}" data-track-index="20" data-volume="{config.MOTION_BGM_VOLUME}" data-fade-in="0.3" data-fade-out="1.2"></audio>
+      <audio id="bgm" class="clip" src="assets/bgm.m4a" data-start="{bgm_start}" data-duration="{bgm_dur}" data-track-index="20" data-volume="{config.MOTION_BGM_VOLUME}" data-fade-in="0.3" data-fade-out="1.2"></audio>
 {sfx}
     </div>
     <script>window.__timelines["main"] = gsap.timeline({{ paused: true }});</script>
@@ -365,7 +366,9 @@ def build_project(directive: dict, proj: Path, meta: dict, *,
         if cover:
             (proj / "compositions" / "cover.html").write_text(templates.cover_html(cover), encoding="utf-8")
             overlays += _host("cover", 0, config.MOTION_HARU_COVER_UNTIL_SEC, 13, 50)
-        layout = {"cap_z": 6, "extra_css": _HARU_INDEX_CSS, "overlays": overlays}
+        # 표지 동안(0~lead)은 효과음만 — BGM 은 첫 대사와 함께 시작한다
+        layout = {"cap_z": 6, "extra_css": _HARU_INDEX_CSS, "overlays": overlays,
+                  "bgm_start": config.MOTION_HARU_LEAD_SEC if cover else 0}
     (proj / "index.html").write_text(_index_html(total, "\n".join(hosts), "\n".join(vos), "\n".join(sfx_tags), title,
                                                  **layout), encoding="utf-8")
     return {"total_sec": total, "cut_map": cut_map, "warnings": warnings}

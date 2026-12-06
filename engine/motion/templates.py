@@ -58,6 +58,12 @@ def _num(s: Any) -> float | None:
     return -v if v > 0 and text[:m.start()].rstrip().endswith(_NEGATIVE_MARKS) else v
 
 
+def _bar_num(value: Any) -> float | None:
+    """막대 값 — schema 검문과 같은 읽기(환산·적은 부호). schema 가 templates 를 불러오므로 함수 안에서 가져온다."""
+    from . import schema
+    return schema.signed_value(value)
+
+
 def page(sid: str, css: str, body: str, js: str, src: str) -> str:
     src_html = f'\n    <div class="src" id="{sid}-src">{esc(src)}</div>' if src else ""
     src_js = (f'\n    tl.fromTo("#{sid}-src", {{ opacity: 0 }}, {{ opacity: 1, duration: 0.3 }}, 0.6);'
@@ -104,13 +110,13 @@ BAR_MAX_H_WITH_BADGE = 440   # 960 - 440 - 86 = 434px ≥ 배지 아래 끝(약 
 def bar_compare(sid: str, s: dict, cue: Cue, dur: float) -> tuple[str, str, str]:
     items = [i for i in (s.get("items") or []) if isinstance(i, dict)][:4]
     n = max(1, len(items))
-    if any((_num(i.get("value")) or 0) < 0 for i in items):
+    if any((_bar_num(i.get("value")) or 0) < 0 for i in items):
         # 음수를 절댓값으로 위로 세우면 순매도가 가장 큰 막대가 된다 → 양방향 막대. 큐 뜻(막대, 배지)은 그대로 옮긴다.
         return diverging_bar(sid, s, lambda k: cue(0) + 0.45 * k if k < len(items) else cue(1), dur)
     # 배지(top 300px·80px 글자·기울임)가 있으면 막대를 낮춰 값 글자(막대 위 86px)가 배지 아래에 오게 한다 —
     #   값이 비슷한 비교(환율 1,33x원 등)에서 배지가 숫자를 덮었다(2026-12-03 운영 시범 렌더).
     base, max_h = 960, (BAR_MAX_H_WITH_BADGE if s.get("badge") else 560)
-    vals = [_num(i.get("value")) if i.get("value") else None for i in items]
+    vals = [_bar_num(i.get("value")) if i.get("value") else None for i in items]
     rels = [i.get("rel") for i in items]
     nums = [v if v is not None else (float(r) if isinstance(r, (int, float)) else None) for v, r in zip(vals, rels)]
     top = max([abs(v) for v in nums if v is not None] or [1.0]) or 1.0
@@ -396,7 +402,7 @@ def text_card(sid: str, s: dict, cue: Cue, dur: float) -> tuple[str, str, str]:
 def diverging_bar(sid: str, s: dict, cue: Cue, dur: float) -> tuple[str, str, str]:
     items = [i for i in (s.get("items") or []) if isinstance(i, dict)][:4]
     n = len(items)
-    nums = [_num(i.get("value")) or 0.0 for i in items]
+    nums = [_bar_num(i.get("value")) or 0.0 for i in items]
     top = max([abs(v) for v in nums] or [1.0]) or 1.0
     axis, max_w, y0, row_h = 540, 420, 350, 165
     css = f"""

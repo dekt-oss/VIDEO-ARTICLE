@@ -224,6 +224,19 @@ def _signed_spans(text: str, explicit: bool) -> tuple[str, list[tuple[int, int, 
     return src, out
 
 
+def signed_value(text: Any) -> float | None:
+    """막대 길이용 값 — 검문과 **같은 읽기**: 말 금액 환산('-1조 5000억' = -1.5조)·적은 부호(▼·띄어 쓴 -·(-))까지.
+    templates 의 막대가 이 값만 쓴다(검문이 본 숫자와 그림이 다르면 방향·크기가 뒤집힌다)."""
+    _, spans = _signed_spans(str(text or ""), True)
+    if not spans:
+        return None
+    sign, num, _unit = spans[0][3]
+    try:
+        return -float(num) if sign == "-" else float(num)
+    except ValueError:
+        return None
+
+
 def _bad_spans(text: str, facts: list[Any], strict_sign: bool | str) -> tuple[str, list[tuple[int, int, str]]]:
     """(정규화한 글, 근거에 없는 숫자의 [(시작, 끝, 토큰 글자)]). 근거도 글과 같은 부호 규칙으로 읽는다."""
     explicit = strict_sign == EXPLICIT_SIGN
@@ -503,6 +516,12 @@ def normalize_motion_directive(obj: dict, fact_sheet: dict | None, broker: str =
             tpl, slots = "text_card", _fallback_slots(said)
         if tpl in ("bar_compare", "diverging_bar") and not _bar_units_match(slots):
             warns.append(f"motion_bar_needs_same_unit_values:{i}")
+            tpl, slots = "text_card", _fallback_slots(said)
+        if tpl in ("bar_compare", "diverging_bar") and (
+                bad := number_gate([x.get("value") for x in slots.get("items") or [] if isinstance(x, dict)],
+                                   facts, EXPLICIT_SIGN)):
+            # 막대 칸에 적은 부호(▼·띄어 쓴 -)가 근거 부호와 반대면 방향이 거꾸로 그려진다 — 폴백.
+            warns.append(f"motion_bar_sign_mismatch:{i}:{','.join(bad)[:60]}")
             tpl, slots = "text_card", _fallback_slots(said)
         if tpl == "coin_grid" and not _coin_percent(slots):
             warns.append(f"motion_coin_grid_needs_percent:{i}")

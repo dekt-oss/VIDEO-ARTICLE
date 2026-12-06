@@ -253,6 +253,51 @@ def test_positive_only_bar_compare_stays_vertical_for_both_forms():
     assert "s1-axis" in _html(plain)
 
 
+def _bars(template, items, facts, form):
+    """한 컷을 정규화 → (폴백했나, 막대 폭들). form=None 은 일반 motion, "haru" 는 대화형."""
+    raw = {"cuts": [{"narration_ko": "수급을 봅니다.", "lines": [{"who": "host", "text": "수급을 봅니다."}],
+                     "source_facts": ["f"], "motion": {"template": template, "slots": {"title": "t", "items": items}}}]}
+    d = schema.normalize_motion_directive(raw, {"number_facts": [{"fact_id": "f", "display": facts}]}, "", form=form)
+    if d["cuts"][0]["motion"]["template"] == "text_card":
+        return True, []
+    return False, [int(w) for w in re.findall(r'id="s1-b\d" style="[^"]*?(?:width:(\d+)px)', _html(d))]
+
+
+@pytest.mark.parametrize("form", [None, config.MOTION_FORM_HARU])
+@pytest.mark.parametrize("template", ["bar_compare", "diverging_bar"])
+def test_bar_mark_opposite_to_the_grounded_sign_falls_back(template, form):
+    # 근거는 +224조인데 막대 칸에 ▼ 를 적으면 왼쪽(순매도)으로 그려졌다 → 폴백
+    items = [{"label": "외국인", "value": "▼224조"}, {"label": "개인", "value": "+100조"}]
+    assert _bars(template, items, "외국인 +224조, 개인 +100조", form)[0]
+
+
+@pytest.mark.parametrize("form", [None, config.MOTION_FORM_HARU])
+@pytest.mark.parametrize("template", ["bar_compare", "diverging_bar"])
+def test_compound_amount_bar_uses_the_gated_reading_not_the_first_number(template, form):
+    # '-1조 5000억' = -1.5조 > +1.4조. 첫 숫자(-1)만 읽으면 폭 순서가 뒤집혔다
+    items = [{"label": "외국인", "value": "-1조 5000억"}, {"label": "개인", "value": "+1.4조"}]
+    fell, widths = _bars(template, items, "외국인 -1.5조, 개인 +1.4조", form)
+    assert not fell and len(widths) == 2
+    assert widths[0] > widths[1]   # 외국인(-1.5조)이 더 길다
+    assert max(widths) == 420
+
+
+def test_bgm_waits_for_the_first_line_when_there_is_a_cover(assemble):
+    _, read, _ = assemble(_norm())
+    index = read("index.html")
+    lead = config.MOTION_HARU_LEAD_SEC
+    m = re.search(r'<audio id="bgm"[^>]*data-start="([\d.]+)" data-duration="([\d.]+)"', index)
+    total = float(re.search(r'data-composition-id="main" data-start="0" data-duration="([\d.]+)"', index).group(1))
+    assert float(m.group(1)) == lead and round(float(m.group(1)) + float(m.group(2)), 2) == total
+
+
+def test_bgm_starts_at_zero_without_a_cover(assemble):
+    d = _norm()
+    d["header"]["cover"] = None
+    _, read, _ = assemble(d)
+    assert re.search(r'<audio id="bgm"[^>]*data-start="0" data-duration="[\d.]+"', read("index.html"))
+
+
 def test_answer_sample_uses_the_new_templates():
     d = _norm()
     assert d["header"]["mode_warnings"] == []
