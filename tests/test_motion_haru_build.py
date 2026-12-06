@@ -451,3 +451,59 @@ def test_bar_sign_mismatch_warning_is_kept_for_marked_facts():
 def test_range_value_bar_falls_back(template, form, rng):
     items = [{"label": "a", "value": rng}, {"label": "b", "value": "15%"}]
     assert _bars(template, items, "a 20~30%, b 15%", form)[0]
+
+
+# ── 수정 사이클 1: 사실별 부호 · 비막대 칸은 base 검문 · 하이픈 불일치 경고 코드 ──
+def _real_facts():
+    """실제 Fact Sheet 항목 모양(report_factsheet 가 만든 것): display 는 △, 구조화 value 는 부호 없는 224."""
+    from engine.report_factsheet import _normalize_number_fact as nf
+    return {"number_facts": [nf({"fact_id": "f1", "display": "외국인 △224조", "value": 224, "unit": "조"}, 0),
+                             nf({"fact_id": "f2", "display": "기관 50조", "value": 50, "unit": "조"}, 1)]}
+
+
+def _cut_with(form, template, slots, fs, keys=("f1", "f2")):
+    raw = {"cuts": [{"narration_ko": "수급을 봅니다.", "lines": [{"who": "host", "text": "수급을 봅니다."}],
+                     "source_facts": list(keys), "motion": {"template": template, "slots": slots}}]}
+    d = schema.normalize_motion_directive(raw, fs, "", form=form)
+    # 한 컷짜리 시험이라 표지·컷 수 경고는 늘 붙는다 — 숫자·막대 경고만 본다.
+    return d["cuts"][0]["motion"]["template"], [w for w in d["header"]["mode_warnings"] if "number" in w or "bar" in w]
+
+
+@pytest.mark.parametrize("form", [None, config.MOTION_FORM_HARU])
+@pytest.mark.parametrize("template", ["bar_compare", "diverging_bar"])
+def test_structured_unsigned_value_cannot_revive_the_positive_direction_of_a_marked_fact(template, form):
+    items = [{"label": "외국인", "value": "224조"}, {"label": "기관", "value": "50조"}]
+    tpl, warns = _cut_with(form, template, {"title": "t", "items": items}, _real_facts())
+    assert tpl == "text_card" and any(w.startswith("motion_bar_sign_mismatch:1:") for w in warns)
+
+
+@pytest.mark.parametrize("form", [None, config.MOTION_FORM_HARU])
+@pytest.mark.parametrize("template", ["bar_compare", "diverging_bar"])
+def test_same_facts_with_the_marked_direction_and_a_separate_positive_fact_still_draw(template, form):
+    items = [{"label": "외국인", "value": "△224조"}, {"label": "기관", "value": "50조"}]
+    tpl, warns = _cut_with(form, template, {"title": "t", "items": items}, _real_facts())
+    assert tpl == template and not warns
+
+
+def test_separate_positive_fact_with_the_same_number_is_not_overridden():
+    fs = _real_facts()
+    fs["number_facts"].append({"fact_id": "f3", "display": "개인 224조", "value": 224, "unit": "조"})
+    items = [{"label": "개인", "value": "224조"}, {"label": "기관", "value": "50조"}]
+    assert _cut_with(None, "bar_compare", {"title": "t", "items": items}, fs, ("f2", "f3"))[0] == "bar_compare"
+
+
+@pytest.mark.parametrize("form", [None, config.MOTION_FORM_HARU])
+def test_non_bar_slot_keeps_the_base_gate_for_marked_negative_fact(form):
+    slots = {"number": "224", "unit": "조", "label": "순매도"}
+    tpl, warns = _cut_with(form, "hook_number", slots, _real_facts(), ("f1",))
+    assert tpl == "hook_number" and not warns
+
+
+@pytest.mark.parametrize("form", [None, config.MOTION_FORM_HARU])
+@pytest.mark.parametrize("template", ["bar_compare", "diverging_bar"])
+def test_hyphen_mismatch_keeps_the_base_warning_code(template, form):
+    items = [{"label": "외국인", "value": "224조"}, {"label": "기관", "value": "50조"}]
+    fs = {"number_facts": [{"fact_id": "f1", "display": "외국인 -224조, 기관 50조"}]}
+    tpl, warns = _cut_with(form, template, {"title": "t", "items": items}, fs, ("f1",))
+    assert tpl == "text_card" and any(w.startswith("motion_number_ungrounded:1:") for w in warns)
+    assert not any("bar_sign" in w for w in warns)

@@ -320,6 +320,30 @@ def _bar_units_match(slots: dict) -> bool:
     return len({t[0][2] for t in toks}) == 1
 
 
+def _fact_directions(fact: Any) -> dict[tuple[str, str], set[str]]:
+    """사실 **하나** 안의 (숫자, 단위) → 방향 집합('-' 음수, '' 양수). 같은 숫자·단위가 부호 기호(▼·△·(-)·-)로 적힌 문구가
+    있으면 그것이 이 사실의 방향이다 — 부호 없는 구조화 value(224)·단위가 반대 방향을 되살리지 못한다(독립 리뷰 F1)."""
+    written: dict[tuple[str, str], set[str]] = {}
+    plain: dict[tuple[str, str], set[str]] = {}
+    for s in _fact_texts(fact):
+        for *_, (sign, num, unit), is_written in _signed_spans(s, True)[1]:
+            (written if is_written else plain).setdefault((num, unit), set()).add("-" if sign == "-" else "")
+    return {**plain, **written}
+
+
+def _bar_directions_ok(slots: dict, facts: list[Any]) -> bool:
+    """막대 값마다 방향(부호 없으면 양수)이 **같은 사실 하나** 안의 같은 숫자·단위 방향과 맞아야 한다(별개 사실의 양수는 별개)."""
+    dirs = [_fact_directions(f) for f in facts]
+    for i in slots.get("items") or []:
+        spans = _signed_spans(str(i.get("value") or ""), True)[1] if isinstance(i, dict) else []
+        if not spans:
+            return False
+        sign, num, unit = spans[0][3]
+        if not any(("-" if sign == "-" else "") in d.get((num, unit), ()) for d in dirs):
+            return False
+    return True
+
+
 def _coin_percent(slots: dict) -> bool:
     """coin_grid 는 0~100% 값 하나가 있어야 칸을 칠한다(%p·다른 단위·음수 불가). LLM 의 count 는 버린다."""
     toks = tokens_in(str(slots.get("value") or ""))
@@ -514,9 +538,10 @@ def normalize_motion_directive(obj: dict, fact_sheet: dict | None, broker: str =
             warns.append(f"motion_unknown_template:{i}:{tpl[:20]}")
             tpl, slots = "text_card", _fallback_slots(said)
         bars = ("bar_compare", "diverging_bar")
-        if bad := number_gate(slots, facts, SIGNED):
-            # 막대: 숫자·단위는 근거에 있는데 부호만 어긋나면(▼·△·(-)·부호 없음) 방향이 거꾸로 그려진다 — 그 사정을 따로 남긴다.
-            code = "motion_bar_sign_mismatch" if tpl in bars and not number_gate(slots, facts, False) else "motion_number_ungrounded"
+        # 막대만 근거의 부호 기호(▼·△·(-))까지 읽는다(SIGNED). 그 밖의 칸은 base 검문 그대로(hook_number '△224조' → 224조 통과).
+        if bad := number_gate(slots, facts, SIGNED if tpl in bars else True):
+            # 기호 부호만 어긋난 막대는 따로 남긴다. base 가 이미 걸러 온 불일치(하이픈 '-224조' 등)는 옛 코드 그대로.
+            code = "motion_bar_sign_mismatch" if tpl in bars and not number_gate(slots, facts) else "motion_number_ungrounded"
             warns.append(f"{code}:{i}:{','.join(bad)[:60]}")
             tpl, slots = "text_card", _fallback_slots(said)
         if tpl == "icon_ratio" and not _icon_counts(slots, config.MOTION_MAX_ICONS):
@@ -524,6 +549,9 @@ def normalize_motion_directive(obj: dict, fact_sheet: dict | None, broker: str =
             tpl, slots = "text_card", _fallback_slots(said)
         if tpl in bars and not _bar_units_match(slots):
             warns.append(f"motion_bar_needs_same_unit_values:{i}")
+            tpl, slots = "text_card", _fallback_slots(said)
+        if tpl in bars and not _bar_directions_ok(slots, facts):
+            warns.append(f"motion_bar_sign_mismatch:{i}:{','.join(str(x.get('value')) for x in slots.get('items') or [])[:60]}")
             tpl, slots = "text_card", _fallback_slots(said)
         if tpl == "coin_grid" and not _coin_percent(slots):
             warns.append(f"motion_coin_grid_needs_percent:{i}")
