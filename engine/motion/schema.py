@@ -26,6 +26,7 @@ from . import templates
 TEMPLATE_CUES: dict[str, int] = {
     "hook_number": 2, "bar_compare": 2, "vs_split": 2, "icon_ratio": 3, "card_stack": 5,
     "strike_vs_fact": 2, "flow_chain": 2, "cycle3": 5, "scale_tilt": 1, "stamp_card": 2, "text_card": 1,
+    "diverging_bar": 5, "coin_grid": 2, "follow_end": 2,
 }
 
 # 숫자 토큰 = 부호 + 숫자 + 붙은 단위. **토큰째 정확히** 대조한다(코덱스 코드 리뷰: 부분문자열 비교는
@@ -64,12 +65,15 @@ def _norm(s: str) -> str:
 
 _RANGE_RE = re.compile(r"(\d[\d.,]*)\s*[~∼\-–]\s*(\d[\d.,]*)\s*(" + "|".join(re.escape(u) for u in _UNITS) + r")")
 _PERIOD_HEAD_RE = re.compile(r"\d[QHqh]$")   # '3Q26'·'1H21' 의 뒤 두 자리 바로 앞
+# 분기·반기에서 **실제 연도**('2026년')로 끝나는 기간 범위의 연결 기호. 금액 앞 음수('3Q26 - 224조')는 안 잡는다.
+_PERIOD_TO_YEAR_RE = re.compile(r"(\d[QHqh](?:\d{4}|\d{2}))\s*[-–−~∼]\s*(?=(?:19|20)\d{2}\s*년)")
 _WON_UNIT = {"십억원": "십억", "조원": "조", "억원": "억", "만원": "만", "천억원": "천억", "천원": "천"}
 
 
 def _korean_amounts(text: str, explicit: bool = False) -> str:
     """말로 쓴 금액을 Fact Sheet 표기로 맞춘다: '1조 1천억' → '1.1조', '2027~2028년' → '2027년 2028년'."""
     t = re.sub(r"(\d)\s*(?:%|％|퍼센트)\s*포인트", r"\1%p", str(text or ""))  # 15%p ≠ 15%
+    t = _PERIOD_TO_YEAR_RE.sub(r"\1 ", t)   # '4Q25 - 2026년' 의 끝 연도는 음수도, '25년' 으로 번질 범위도 아니다
     t = re.sub(r"(\d)\s*(?:％|퍼센트)", r"\1%", t)  # 전각·말로 쓴 % 도 같은 토큰
     t = re.sub(r"(\d+)\s*조\s*(\d)\s*천\s*억", lambda m: f"{m.group(1)}.{m.group(2)}조", t)
     t = re.sub(r"(\d+)\s*조\s*(\d{1,4})\s*억", lambda m: f"{int(m.group(1)) + int(m.group(2)) / 10000:g}조", t)
@@ -297,6 +301,13 @@ def _bar_units_match(slots: dict) -> bool:
     return len({t[2] for t in toks}) == 1
 
 
+def _coin_percent(slots: dict) -> bool:
+    """coin_grid 는 0~100% 값 하나가 있어야 칸을 칠한다(%p·다른 단위·음수 불가). LLM 의 count 는 버린다."""
+    toks = tokens_in(str(slots.get("value") or ""))
+    slots.pop("count", None)
+    return len(toks) == 1 and toks[0][0] == "" and toks[0][2] == "%" and templates.coin_count(slots.get("value")) > 0
+
+
 def _scrub_title(text: str, facts: list[Any], warns: list[str], strict_sign: bool | str = True,
                  code: str = "motion_title_number_dropped") -> str:
     """근거 없는 숫자 토큰을 **그 자리(단위 포함)째** 지운다(재검사 ❌B: 미등록 단위가 남았다)."""
@@ -427,6 +438,7 @@ TEMPLATE_LABEL_KO: dict[str, str] = {
     "hook_number": "큰 숫자", "bar_compare": "막대 비교", "vs_split": "좌우 비교", "icon_ratio": "아이콘 비율",
     "card_stack": "카드 목록", "strike_vs_fact": "오해→실제", "flow_chain": "흐름도", "cycle3": "순환 고리",
     "scale_tilt": "저울", "stamp_card": "도장 카드", "text_card": "설명 카드",
+    "diverging_bar": "양방향 막대", "coin_grid": "동전 비율", "follow_end": "좋아요·팔로우",
 }
 
 
@@ -489,8 +501,11 @@ def normalize_motion_directive(obj: dict, fact_sheet: dict | None, broker: str =
         if tpl == "icon_ratio" and not _icon_counts(slots, config.MOTION_MAX_ICONS):
             warns.append(f"motion_icon_ratio_without_values:{i}")
             tpl, slots = "text_card", _fallback_slots(said)
-        if tpl == "bar_compare" and not _bar_units_match(slots):
+        if tpl in ("bar_compare", "diverging_bar") and not _bar_units_match(slots):
             warns.append(f"motion_bar_needs_same_unit_values:{i}")
+            tpl, slots = "text_card", _fallback_slots(said)
+        if tpl == "coin_grid" and not _coin_percent(slots):
+            warns.append(f"motion_coin_grid_needs_percent:{i}")
             tpl, slots = "text_card", _fallback_slots(said)
         cue_words = [str(w) for w in (m.get("cue_words") or []) if str(w).strip()]
         lost = [w for w in cue_words if w not in narr]

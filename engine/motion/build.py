@@ -1,10 +1,12 @@
 """모션그래픽 지시서 → HyperFrames 프로젝트 → mp4. 그림·영상 생성 API 를 부르지 않는다.
 
 흐름: 컷별 제미나이 TTS → 길이·큐 시각 → 장면 HTML·자막·효과음 → index.html
-      → `npx hyperframes render` → 음량 정규화(-14 LUFS).
+      → `npx hyperframes render` → 음량 정규화(-14 LUFS) → 첫 프레임 섬네일.
 손작업 원본: content_samsung_auto_2027/side_usedcar/_build/{tts,gen,scenes}.py.
+하나 박사 대화형(schema.is_haru): 대사 줄마다 화자 음성, 출연진 층·화자 자막, 표지(header.cover) 층.
+손작업 원본: assets/templates/haru-shorts/tools/build_shorts.py·episodes/report_eugene_3q26.py.
 
-반환 계약(report_render 가 소비): {"mp4", "total_sec", "cut_map", "warnings"}.
+반환 계약(report_render 가 소비): {"mp4", "total_sec", "cut_map", "warnings"} + "thumbnail"(PNG 경로 또는 None).
 ★ TTS 는 실패하면 **잡을 실패시킨다**(소리 없는
   모션그래픽은 쓸모가 없고, 조용히 done 이 되면 아무도 모른다. 메모리: 로컬 렌더 env 사고).
 """
@@ -17,11 +19,11 @@ import re
 import shutil
 import subprocess
 from pathlib import Path
-from typing import Any
+from typing import Any, Callable
 
 from .. import config, hf_render, speech_text
 from ..util import log
-from . import schema, templates
+from . import haru_cast, schema, templates
 
 ROOT = Path(__file__).resolve().parents[2]
 FONTS = ("Pretendard-Black.otf", "Pretendard-ExtraBold.otf", "Pretendard-Bold.otf")
@@ -36,7 +38,10 @@ _CUE_SFX = {"hook_number": ("pop", "impact-bass-1"), "bar_compare": ("pop", "pop
             "vs_split": ("click-soft", "click-soft"), "icon_ratio": ("pop", "pop", "impact-bass-1"),
             "card_stack": ("click-soft",) * 5, "strike_vs_fact": ("click-soft", "impact-bass-2"),
             "flow_chain": ("click-soft", "pop"), "cycle3": ("click-soft",) * 3 + ("impact-bass-2", "pop"),
-            "scale_tilt": ("impact-bass-2",), "stamp_card": ("impact-bass-1", "pop"), "text_card": ("pop",)}
+            "scale_tilt": ("impact-bass-2",), "stamp_card": ("impact-bass-1", "pop"), "text_card": ("pop",),
+            "diverging_bar": ("pop",) * 4 + ("impact-bass-1",), "coin_grid": ("pop", "pop"),
+            "follow_end": ("pop", "impact-bass-1")}
+_HARU_PRESETS = {"host": "haru_host", "guest": "haru_guest"}   # config.GEMINI_TTS_PRESETS
 _SFX_VOL = {"pop": 0.4, "click-soft": 0.45, "impact-bass-1": 0.45, "impact-bass-2": 0.4, "riser": 0.25,
             "whoosh": 0.3, "whoosh-short": 0.35, "whoosh-cinematic": 0.3}
 
@@ -132,7 +137,8 @@ def caption_chunks(text: str, keep: str = "") -> list[str]:
     return [c for c in out if c.strip()]
 
 
-def _index_html(total: float, hosts: str, vos: str, sfx: str, title: list[str]) -> str:
+def _index_html(total: float, hosts: str, vos: str, sfx: str, title: list[str], *,
+                cap_z: int = 5, extra_css: str = "", overlays: str = "") -> str:
     l1 = templates.esc(title[0] if title else "")
     l2 = templates.esc(title[1] if len(title) > 1 else "")
     return f"""<!doctype html>
@@ -153,7 +159,7 @@ def _index_html(total: float, hosts: str, vos: str, sfx: str, title: list[str]) 
       #lb-title {{ position: absolute; left: 40px; right: 40px; top: 150px; text-align: center; font-family: "PretendardBlack"; line-height: 1.08; letter-spacing: -0.02em; word-break: keep-all; }}
       #lb-title .l1 {{ display: block; font-size: 62px; color: #ffffff; }}
       #lb-title .l2 {{ display: block; font-size: 74px; color: #ffe000; }}
-    </style>
+{extra_css}    </style>
   </head>
   <body>
     <!-- engine/motion/build.py 가 생성 — 직접 고치지 말 것 -->
@@ -162,12 +168,12 @@ def _index_html(total: float, hosts: str, vos: str, sfx: str, title: list[str]) 
 {hosts}
       <div id="captions" data-composition-id="captions" data-composition-src="compositions/captions.html"
         data-start="0" data-duration="{total}" data-track-index="2" data-track-kind="captions"
-        data-width="1080" data-height="1920" style="z-index:5"></div>
+        data-width="1080" data-height="1920" style="z-index:{cap_z}"></div>
       <div class="lb" id="lb-top" data-layout-allow-safe-zone>
         <div id="lb-title" data-layout-allow-safe-zone><span class="l1">{l1}</span><span class="l2">{l2}</span></div>
       </div>
       <div class="lb" id="lb-bot" data-layout-ignore></div>
-{vos}
+{overlays}{vos}
       <audio id="bgm" class="clip" src="assets/bgm.m4a" data-start="0" data-duration="{total}" data-track-index="20" data-volume="{config.MOTION_BGM_VOLUME}" data-fade-in="0.3" data-fade-out="1.2"></audio>
 {sfx}
     </div>
@@ -203,8 +209,34 @@ _CAPTIONS = """<template>
 """
 
 
-def build_project(directive: dict, proj: Path, meta: dict) -> dict[str, Any]:
-    """프로젝트 폴더를 만든다(렌더는 안 함). 반환: total_sec·cut_map·warnings."""
+# 대화형: 아래 띠를 내려 그 위에 화자 자막(z6)·출연진(z5)을 올린다. 템플릿 무대(y≈322~1112)는 그대로.
+_HARU_INDEX_CSS = "      #lb-bot { top: 1420px; }\n"
+_HARU_CAPTION_CSS = """    .cap { top: 1150px; }
+    .cap-who { display: inline-block; font-family: "PretendardXB", sans-serif; font-size: 32px; color: #0E1A2B; padding: 6px 18px; border-radius: 12px; margin-bottom: 10px; }
+"""
+
+
+def _host(cid: str, start: float, dur: float, track: int, z: int) -> str:
+    return (f'      <div id="{cid}" data-composition-id="{cid}" data-composition-src="compositions/{cid}.html" '
+            f'data-start="{start}" data-duration="{dur}" data-track-index="{track}" data-track-kind="graphics" '
+            f'data-width="1080" data-height="1920" style="z-index:{z}"></div>\n')
+
+
+def _segments(cut: dict, i: int, haru: bool) -> list[tuple[str, str]]:
+    """컷 → [(화자, 말)]. 일반 설명형은 내레이터 한 덩어리(화자 "")."""
+    if not haru:
+        return [("", str(cut.get("narration_ko") or "").strip())]
+    lines = [(str(x.get("who") or ""), str(x.get("text") or "").strip()) for x in cut.get("lines") or []]
+    if not lines or any(who not in schema.SPEAKERS or not text for who, text in lines):
+        # 내레이터 한 명으로 몰래 넘기지 않는다 — 화자가 틀린 영상이 나간다.
+        raise ValueError(f"대화형 지시서 컷 {i} 의 대사(lines)가 없거나 화자·글이 비었다")
+    return lines
+
+
+def build_project(directive: dict, proj: Path, meta: dict, *,
+                  tts_fn: Callable[..., float] | None = None) -> dict[str, Any]:
+    """프로젝트 폴더를 만든다(렌더는 안 함). 반환: total_sec·cut_map·warnings.
+    tts_fn(text, out_mp3, preset=) 은 시험·미리보기용 가짜 음성 주입 자리 — 없으면 제미나이(실패 시 잡 실패)."""
     header = directive.get("header") or {}
     cuts = [c for c in (directive.get("cuts") or []) if isinstance(c, dict)]
     if not cuts:
@@ -223,28 +255,47 @@ def build_project(directive: dict, proj: Path, meta: dict) -> dict[str, Any]:
     (proj / "hyperframes.json").write_text(json.dumps({"paths": {"blocks": "compositions", "assets": "assets"}}), encoding="utf-8")
     (proj / "meta.json").write_text(json.dumps({"id": "motion", "name": "motion"}), encoding="utf-8")
 
+    haru = schema.is_haru(directive)
+    cover = header.get("cover") if haru else None
+    tts = tts_fn or _tts
     warnings: list[str] = []
-    t0, hosts, vos, caps, shows, sfx_rows, cut_map = 0.0, [], [], [], [], [], []
+    hosts, vos, caps, shows, sfx_rows, cut_map, talk = [], [], [], [], [], [], []
+    t0 = 0.0
+    if cover:   # 표지 동안은 효과음만 — 첫 장면은 표지가 빠질 때, 첫 대사는 lead(= 그 뒤 VO_LEAD)에 시작한다
+        t0 = config.MOTION_HARU_COVER_UNTIL_SEC
+        sfx_rows += [("impact-bass-1", 0.05), ("pop", config.MOTION_HARU_STICKER_SHAKE_SEC), ("whoosh-short", t0 - 0.1)]
+    cap_pad = 0.0 if haru else 0.05   # 대화형 자막은 줄 사이에 겹치지 않게 음성 시각 그대로
     for i, c in enumerate(cuts, 1):
         sid = f"s{i}"
-        narr = str(c.get("narration_ko") or "").strip()
-        mp3 = proj / "assets" / "voice" / f"vo{i:02d}.mp3"
-        vo = _tts(speech_text.for_speech(narr) or narr, str(mp3))
-        spans = speech_spans(str(mp3), vo)
-        dur = round(vo + config.MOTION_SCENE_PAD_SEC, 2)
-        nos = len(re.sub(r"\s", "", narr)) or 1
+        voiced = []   # (화자, 말, 글자 수, 말하는 구간, 음성 길이, 장면 안 시작)
+        off, spoken = config.MOTION_VO_LEAD_SEC, 0.0
+        for j, (who, text) in enumerate(_segments(c, i, haru), 1):
+            name = f"vo{i:02d}_{j}" if haru else f"vo{i:02d}"
+            mp3 = proj / "assets" / "voice" / f"{name}.mp3"
+            vo = tts(speech_text.for_speech(text) or text, str(mp3), preset=_HARU_PRESETS.get(who, "report_solo"))
+            voiced.append((who, text, len(re.sub(r"\s", "", text)) or 1, speech_spans(str(mp3), vo), vo, off))
+            aid = f"vo-{sid}-{j}" if haru else f"vo-{sid}"
+            vos.append(f'      <audio id="{aid}" class="clip" src="assets/voice/{name}.mp3" '
+                       f'data-start="{round(t0 + off, 2)}" data-duration="{round(vo - 0.01, 2)}" '
+                       f'data-track-index="3" data-volume="1"></audio>')
+            if haru:
+                talk.append((who, t0 + off, t0 + off + vo))
+            off += vo + config.MOTION_HARU_LINE_GAP_SEC
+            spoken += vo
+        dur = round(spoken + (config.MOTION_HARU_LINE_GAP_SEC * len(voiced) if haru else config.MOTION_SCENE_PAD_SEC), 2)
         m = c.get("motion") or {}
         tpl = str(m.get("template") or "text_card")
         cue_words = [str(w) for w in (m.get("cue_words") or [])]
         need = schema.TEMPLATE_CUES.get(tpl, 2)
         times: list[float] = []
         for w in cue_words:
-            k = narr.find(w)
-            if k < 0:
+            for _, text, nos, spans, _, at in voiced:   # 큐 시각은 그 낱말이 든 줄의 음성 기준
+                k = text.find(w)
+                if k >= 0:
+                    times.append(round(at + char_to_time(spans, len(re.sub(r"\s", "", text[:k])) / nos), 2))
+                    break
+            else:
                 warnings.append(f"motion_cue_missing:{i}:{w}")
-                continue
-            times.append(round(config.MOTION_VO_LEAD_SEC
-                               + char_to_time(spans, len(re.sub(r"\s", "", narr[:k])) / nos), 2))
 
         def cue(n: int, _t: list[float] = times, _d: float = dur, _need: int = need) -> float:
             # 큐 낱말이 모자라면 장면을 고르게 나눈 시각(코덱스: 누락 시 비례 폴백)
@@ -255,23 +306,26 @@ def build_project(directive: dict, proj: Path, meta: dict) -> dict[str, Any]:
         hosts.append(f'      <div id="{sid}" data-composition-id="{sid}" data-composition-src="compositions/{sid}.html" '
                      f'data-start="{round(t0, 2)}" data-duration="{dur}" data-track-index="1" data-track-kind="graphics" '
                      f'data-width="1080" data-height="1920" style="z-index:2"></div>')
-        vos.append(f'      <audio id="vo-{sid}" class="clip" src="assets/voice/vo{i:02d}.mp3" '
-                   f'data-start="{round(t0 + config.MOTION_VO_LEAD_SEC, 2)}" data-duration="{round(vo - 0.01, 2)}" '
-                   f'data-track-index="3" data-volume="1"></audio>')
-        # 자막 — 컷마다 한 벌(뜻 단위 덩어리)
-        keep = cue_words[0] if cue_words else ""
-        pos = 0
-        for j, ch in enumerate(caption_chunks(narr, keep)):
-            n = len(re.sub(r"\s", "", ch))
-            a = t0 + config.MOTION_VO_LEAD_SEC + char_to_time(spans, pos / nos)
-            pos += n
-            b = t0 + config.MOTION_VO_LEAD_SEC + char_to_time(spans, pos / nos)
-            body = templates.esc(ch.rstrip(".,")).replace(" ", " ")
-            if keep and keep in body:
-                body = body.replace(keep, f'<span class="hl">{templates.esc(keep)}</span>', 1)
-            cid = f"cap-{i}-{j + 1}"
-            caps.append(f'    <div id="{cid}" class="cap"><span class="cap-t">{body}</span></div>')
-            shows.append(f'    show("#{cid}", {round(a - 0.05, 2)}, {round(b + 0.05, 2)});')
+        # 자막 — 음성 한 덩어리(컷 또는 대사 줄)마다 뜻 단위로 자른다
+        cap_no = 0
+        for who, text, nos, spans, _, at in voiced:
+            keep = next((w for w in cue_words if w in text), "") if haru else (cue_words[0] if cue_words else "")
+            tag = (f'<span class="cap-who" style="background:{haru_cast.COLORS[who]}">{haru_cast.NAMES[who]}</span><br>'
+                   if haru else "")
+            pos = 0
+            for ch in caption_chunks(text, keep):
+                n = len(re.sub(r"\s", "", ch))
+                a = t0 + at + char_to_time(spans, pos / nos)
+                pos += n
+                b = t0 + at + char_to_time(spans, pos / nos)
+                body = templates.esc(ch.rstrip(".,")).replace(" ", " ")
+                if keep and keep in body:
+                    body = body.replace(keep, f'<span class="hl">{templates.esc(keep)}</span>', 1)
+                cap_no += 1
+                cid = f"cap-{i}-{cap_no}"
+                mark = " data-layout-allow-safe-zone" if haru else ""   # 이름표+글 두 단은 릴스 아래 안전선을 조금 넘는다
+                caps.append(f'    <div id="{cid}" class="cap"{mark}>{tag}<span class="cap-t">{body}</span></div>')
+                shows.append(f'    show("#{cid}", {round(a - cap_pad, 2)}, {round(b + cap_pad, 2)});')
         if i > 1:
             sfx_rows.append((_CUT_SFX[i % 3], t0 - 0.1))
         for n, name in enumerate(_CUE_SFX.get(tpl, ())[:max(len(times), 1)]):
@@ -299,16 +353,34 @@ def build_project(directive: dict, proj: Path, meta: dict) -> dict[str, Any]:
         lanes[lane] = a + d
         sfx_tags.append(f'      <audio id="sfx-{k}" class="clip" src="assets/sfx/{name}.mp3" data-start="{a}" '
                         f'data-duration="{d}" data-track-index="{lane}" data-volume="{_SFX_VOL.get(name, 0.35)}"></audio>')
+    captions = _CAPTIONS.replace("  </style>", _HARU_CAPTION_CSS + "  </style>", 1) if haru else _CAPTIONS
     (proj / "compositions" / "captions.html").write_text(
-        _CAPTIONS.replace("{CAPS}", "\n".join(caps)).replace("{SHOW}", "\n".join(shows)), encoding="utf-8")
+        captions.replace("{CAPS}", "\n".join(caps)).replace("{SHOW}", "\n".join(shows)), encoding="utf-8")
     title = [str(x) for x in (header.get("title_lines") or [])][:2]
-    (proj / "index.html").write_text(_index_html(total, "\n".join(hosts), "\n".join(vos), "\n".join(sfx_tags), title),
-                                     encoding="utf-8")
+    layout: dict[str, Any] = {}
+    if haru:
+        (proj / "compositions" / "cast.html").write_text(
+            haru_cast.cast_html(talk, total, config.MOTION_HARU_COVER_UNTIL_SEC if cover else 0.0), encoding="utf-8")
+        overlays = _host("cast", 0, total, 12, 5)
+        if cover:
+            (proj / "compositions" / "cover.html").write_text(templates.cover_html(cover), encoding="utf-8")
+            overlays += _host("cover", 0, config.MOTION_HARU_COVER_UNTIL_SEC, 13, 50)
+        layout = {"cap_z": 6, "extra_css": _HARU_INDEX_CSS, "overlays": overlays}
+    (proj / "index.html").write_text(_index_html(total, "\n".join(hosts), "\n".join(vos), "\n".join(sfx_tags), title,
+                                                 **layout), encoding="utf-8")
     return {"total_sec": total, "cut_map": cut_map, "warnings": warnings}
 
 
+def first_frame(mp4: str, png: str) -> str:
+    """섬네일 = 영상 첫 프레임(대화형은 표지가 첫 프레임부터 완성돼 있다)."""
+    p = _run(["ffmpeg", "-y", "-v", "error", "-i", mp4, "-frames:v", "1", png])
+    if p.returncode != 0 or not os.path.exists(png):
+        raise RuntimeError(f"섬네일 추출 실패: {p.stderr[-300:]}")
+    return png
+
+
 def render(directive: dict, work_dir: str, meta: dict, lang: str = "ko") -> dict[str, Any]:
-    """지시서 → 최종 mp4. 반환: {"mp4", "total_sec", "cut_map", "warnings"}."""
+    """지시서 → 최종 mp4. 반환: {"mp4", "total_sec", "cut_map", "warnings", "thumbnail"}."""
     if lang not in config.MOTION_LANGS:
         raise ValueError(f"모션그래픽은 {config.MOTION_LANGS} 만 지원한다(요청 {lang}) — 장면 글자가 한국어다")
     work = Path(work_dir).resolve()   # hyperframes 는 proj 에서 돈다 — 상대경로면 출력이 proj 안쪽에 생긴다
@@ -326,5 +398,11 @@ def render(directive: dict, work_dir: str, meta: dict, lang: str = "ko") -> dict
               "-ar", "48000", "-c:a", "aac", "-b:a", "192k", str(out)])
     if q.returncode != 0:
         raise RuntimeError(f"음량 정규화 실패: {q.stderr[-300:]}")
+    thumb: str | None = None
+    try:
+        thumb = first_frame(str(out), str(work / "thumb.png"))
+    except RuntimeError as exc:   # 음성 값을 이미 쓴 완성 영상은 버리지 않는다 — 경고로 남긴다
+        log.warning("%s", exc)
+        info.setdefault("warnings", []).append("motion_thumbnail_failed")
     log.info("모션 렌더 완료: %.1f초 · 컷 %d · 경고 %d", info["total_sec"], len(info["cut_map"]), len(info["warnings"]))
-    return {"mp4": str(out), **info}
+    return {"mp4": str(out), "thumbnail": thumb, **info}

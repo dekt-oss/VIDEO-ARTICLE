@@ -16,6 +16,8 @@ import html
 import re
 from typing import Any, Callable
 
+from .. import config
+
 Cue = Callable[[int], float]
 
 INK, AMBER, YELLOW, RED, BLUE, GREEN = "#141a2a", "#c98a00", "#ffe000", "#e5303d", "#4da3ff", "#1f8a4c"
@@ -40,14 +42,20 @@ def esc(s: Any) -> str:
     return html.escape(str(s or ""), quote=False)
 
 
+_NEGATIVE_MARKS = tuple(mark for mark, sign in config.MOTION_SIGN_MARKS.items() if sign == "-")
+
+
 def _num(s: Any) -> float | None:
-    m = re.search(r"-?\d+(?:[.,]\d+)*", str(s or ""))
+    """첫 숫자의 값. 유니코드 −·▼·△ 같은 감소 표기도 음수로 읽는다."""
+    text = str(s or "").replace("\u2212", "-")
+    m = re.search(r"-?\d+(?:[.,]\d+)*", text)
     if not m:
         return None
     try:
-        return float(m.group(0).replace(",", ""))
+        v = float(m.group(0).replace(",", ""))
     except ValueError:
         return None
+    return -v if v > 0 and text[:m.start()].rstrip().endswith(_NEGATIVE_MARKS) else v
 
 
 def page(sid: str, css: str, body: str, js: str, src: str) -> str:
@@ -96,6 +104,9 @@ BAR_MAX_H_WITH_BADGE = 440   # 960 - 440 - 86 = 434px ≥ 배지 아래 끝(약 
 def bar_compare(sid: str, s: dict, cue: Cue, dur: float) -> tuple[str, str, str]:
     items = [i for i in (s.get("items") or []) if isinstance(i, dict)][:4]
     n = max(1, len(items))
+    if any((_num(i.get("value")) or 0) < 0 for i in items):
+        # 음수를 절댓값으로 위로 세우면 순매도가 가장 큰 막대가 된다 → 양방향 막대. 큐 뜻(막대, 배지)은 그대로 옮긴다.
+        return diverging_bar(sid, s, lambda k: cue(0) + 0.45 * k if k < len(items) else cue(1), dur)
     # 배지(top 300px·80px 글자·기울임)가 있으면 막대를 낮춰 값 글자(막대 위 86px)가 배지 아래에 오게 한다 —
     #   값이 비슷한 비교(환율 1,33x원 등)에서 배지가 숫자를 덮었다(2026-12-03 운영 시범 렌더).
     base, max_h = 960, (BAR_MAX_H_WITH_BADGE if s.get("badge") else 560)
@@ -381,11 +392,105 @@ def text_card(sid: str, s: dict, cue: Cue, dur: float) -> tuple[str, str, str]:
     return css, body, js
 
 
+# ── 12. 가운데 축 양방향 막대 (음수는 왼쪽, 양수는 오른쪽. 길이 = 크기 비례) ──
+def diverging_bar(sid: str, s: dict, cue: Cue, dur: float) -> tuple[str, str, str]:
+    items = [i for i in (s.get("items") or []) if isinstance(i, dict)][:4]
+    n = len(items)
+    nums = [_num(i.get("value")) or 0.0 for i in items]
+    top = max([abs(v) for v in nums] or [1.0]) or 1.0
+    axis, max_w, y0, row_h = 540, 420, 350, 165
+    css = f"""
+    .{sid}-lab {{ position: absolute; left: 0; right: 0; text-align: center; white-space: nowrap; font-family: "PretendardXB"; font-size: 46px; color: #4a5263; }}
+    .{sid}-lab b {{ font-family: "PretendardBlack"; font-size: 62px; margin-left: 22px; color: {GREEN}; }}
+    .{sid}-lab b.neg {{ color: {RED}; }}
+    .{sid}-bar {{ position: absolute; height: 56px; border-radius: 12px; background: {GREEN}; transform-origin: 0 50%; }}
+    .{sid}-bar.neg {{ background: {RED}; transform-origin: 100% 50%; }}
+    #{sid}-axis {{ position: absolute; left: {axis - 3}px; width: 6px; top: {y0 + 74}px; height: {max(n, 1) * row_h - 74}px; background: #8a93a6; }}
+    #{sid}-badge {{ top: {y0 + max(n, 1) * row_h + 10}px; }}"""
+    body = f'    <div class="h" id="{sid}-h">{esc(s.get("title"))}<small>{esc(s.get("subtitle"))}</small></div>\n'
+    body += f'    <div id="{sid}-axis"></div>\n'
+    for k, (it, v) in enumerate(zip(items, nums)):
+        w = max(8, round(max_w * abs(v) / top))
+        neg = " neg" if v < 0 else ""
+        left = axis - 3 - w if v < 0 else axis + 3
+        y = y0 + k * row_h
+        body += (f'    <div class="{sid}-lab" id="{sid}-t{k}" style="top:{y}px">{esc(it.get("label"))}<b class="{neg.strip()}">{esc(it.get("value"))}</b></div>\n'
+                 f'    <div class="{sid}-bar{neg}" id="{sid}-b{k}" style="left:{left}px;top:{y + 88}px;width:{w}px"></div>\n')
+    if s.get("badge"):
+        body += f'    <div class="chip" id="{sid}-badge"><span>{esc(s.get("badge"))}</span></div>\n'
+    js = f'    tl.fromTo(["#{sid}-h", "#{sid}-axis"], {{ opacity: 0 }}, {{ opacity: 1, duration: 0.3 }}, 0.05);\n'
+    for k in range(n):
+        t = cue(k) - 0.15
+        js += (f'    tl.fromTo("#{sid}-t{k}", {{ opacity: 0, y: 20 }}, {{ opacity: 1, y: 0, duration: 0.25 }}, {_t(t)});\n'
+               f'    tl.fromTo("#{sid}-b{k}", {{ scaleX: 0 }}, {{ scaleX: 1, duration: 0.5, ease: "power3.out" }}, {_t(t)});\n')
+    if s.get("badge"):
+        js += f'    tl.fromTo("#{sid}-badge span", {{ opacity: 0, scale: 0.3 }}, {{ opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2.2)" }}, {_t(cue(n))});\n'
+    return css, body, js
+
+
+# ── 13. 동전 격자 비율 (10칸 중 7칸 강조) ──────────────────────
+def coin_count(value: Any) -> int:
+    """강조 칸 수 — **근거 % 에서 코드가 계산**한다(LLM 이 칸 수를 못 정한다). 0 = 그릴 수 없는 값."""
+    v = _num(value)
+    if v is None or not 0 < v <= 100:
+        return 0
+    return int(v / 100 * config.MOTION_COIN_CELLS + 0.5)
+
+
+def coin_grid(sid: str, s: dict, cue: Cue, dur: float) -> tuple[str, str, str]:
+    cells, on = config.MOTION_COIN_CELLS, coin_count(s.get("value"))
+    css = f"""
+    .{sid}-coin {{ position: absolute; width: 150px; height: 150px; border-radius: 50%; background: #d5dbe5; box-shadow: 0 8px 0 rgba(20,26,42,0.14); }}
+    #{sid}-lab {{ position: absolute; top: 720px; left: 60px; right: 60px; text-align: center; font-family: "PretendardXB"; font-size: 46px; color: #4a5263; }}
+    #{sid}-val {{ position: absolute; top: 790px; left: 0; right: 0; text-align: center; font-family: "PretendardBlack"; font-size: 110px; line-height: 1.1; color: {AMBER}; }}
+    #{sid}-badge {{ top: 960px; }}"""
+    body = f'    <div class="h" id="{sid}-h">{esc(s.get("title"))}<small>동전 {cells}개 = 전체</small></div>\n'
+    for k in range(cells):
+        body += (f'    <div class="{sid}-coin{f" {sid}-on" if k < on else ""}" id="{sid}-c{k}" '
+                 f'style="left:{121 + (k % 5) * 172}px;top:{360 + (k // 5) * 172}px"></div>\n')
+    body += f'    <div id="{sid}-lab">{esc(s.get("label"))}</div>\n    <div id="{sid}-val">{esc(s.get("value"))}</div>\n'
+    if s.get("badge"):
+        body += f'    <div class="chip" id="{sid}-badge"><span>{esc(s.get("badge"))}</span></div>\n'
+    js = (f'    tl.fromTo("#{sid}-h", {{ opacity: 0 }}, {{ opacity: 1, duration: 0.3 }}, 0.05);\n'
+          f'    tl.fromTo(".{sid}-coin", {{ scale: 0 }}, {{ scale: 1, duration: 0.2, stagger: 0.04, ease: "back.out(2)" }}, 0.1);\n')
+    if on:
+        js += f'    tl.to(".{sid}-on", {{ backgroundColor: "{YELLOW}", duration: 0.2, stagger: 0.07 }}, {_t(cue(0) - 0.2)});\n'
+    js += f'    tl.fromTo(["#{sid}-lab", "#{sid}-val"], {{ opacity: 0, y: 20 }}, {{ opacity: 1, y: 0, duration: 0.3 }}, {_t(cue(0))});\n'
+    if s.get("badge"):
+        js += f'    tl.fromTo("#{sid}-badge span", {{ opacity: 0, scale: 0.3 }}, {{ opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2.2)" }}, {_t(cue(1))});\n'
+    return css, body, js
+
+
+# ── 14. 좋아요·팔로우 끝 화면 (대화형 마지막 컷) ──────────────────
+_THUMB_UP = ('<svg width="300" height="280" viewBox="0 0 100 94"><path d="M8 40 H26 V90 H8 Z" fill="{c}"/>'
+             '<path d="M30 42 L48 8 Q56 2 60 12 L56 36 H86 Q96 38 94 50 L86 84 Q84 90 76 90 H30 Z" fill="{c}"/></svg>')
+
+
+def follow_end(sid: str, s: dict, cue: Cue, dur: float) -> tuple[str, str, str]:
+    css = f"""
+    #{sid}-th {{ position: absolute; left: 150px; top: 420px; width: 300px; height: 280px; }}
+    #{sid}-lk {{ position: absolute; left: 120px; top: 740px; width: 360px; text-align: center; font-family: "PretendardBlack"; font-size: 62px; color: {AMBER}; }}
+    #{sid}-fw {{ position: absolute; left: 560px; top: 490px; width: 400px; height: 150px; border-radius: 75px; background: {RED}; color: #fff; display: flex; align-items: center; justify-content: center; font-family: "PretendardBlack"; font-size: 62px; white-space: nowrap; }}
+    #{sid}-nm {{ position: absolute; left: 560px; top: 750px; width: 400px; text-align: center; font-family: "PretendardBlack"; font-size: 50px; }}"""
+    body = (f'    <div class="h" id="{sid}-h">{esc(s.get("headline"))}</div>\n'
+            f'    <div id="{sid}-th">{_THUMB_UP.format(c=YELLOW)}</div>\n'
+            f'    <div id="{sid}-lk">{esc(s.get("like") or "좋아요")}</div>\n'
+            f'    <div id="{sid}-fw">{esc(s.get("follow") or "+ 팔로우")}</div>\n'
+            f'    <div id="{sid}-nm">{esc(s.get("channel"))}</div>\n')
+    js = (f'    tl.fromTo("#{sid}-h", {{ opacity: 0, y: -20 }}, {{ opacity: 1, y: 0, duration: 0.3 }}, 0.05);\n'
+          f'    tl.fromTo("#{sid}-th", {{ opacity: 0, scale: 1.7 }}, {{ opacity: 1, scale: 1, duration: 0.26, ease: "back.out(2.4)" }}, {_t(cue(0) - 0.15)});\n'
+          f'    tl.fromTo("#{sid}-lk", {{ opacity: 0, y: 30 }}, {{ opacity: 1, y: 0, duration: 0.3 }}, {_t(cue(0))});\n'
+          f'    tl.fromTo("#{sid}-fw", {{ opacity: 0, scale: 1.7 }}, {{ opacity: 1, scale: 1, duration: 0.26, ease: "back.out(2.4)" }}, {_t(cue(1) - 0.15)});\n'
+          f'    tl.fromTo("#{sid}-nm", {{ opacity: 0, y: 30 }}, {{ opacity: 1, y: 0, duration: 0.3 }}, {_t(cue(1))});\n')
+    return css, body, js
+
+
 TEMPLATES: dict[str, Callable[..., tuple[str, str, str]]] = {
     "hook_number": hook_number, "bar_compare": bar_compare, "vs_split": vs_split,
     "icon_ratio": icon_ratio, "card_stack": card_stack, "strike_vs_fact": strike_vs_fact,
     "flow_chain": flow_chain, "cycle3": cycle3, "scale_tilt": scale_tilt,
     "stamp_card": stamp_card, "text_card": text_card,
+    "diverging_bar": diverging_bar, "coin_grid": coin_grid, "follow_end": follow_end,
 }
 
 
@@ -412,3 +517,107 @@ def end_card(sid: str, meta: dict) -> str:
     js = (f'    tl.fromTo("#{sid}-card", {{ opacity: 0, y: 30 }}, {{ opacity: 1, y: 0, duration: 0.35, ease: "power3.out" }}, 0.05);\n'
           f'    tl.fromTo("#{sid}-go", {{ opacity: 0 }}, {{ opacity: 1, duration: 0.3 }}, 0.6);\n')
     return page(sid, css, body, js, "")
+
+
+# ── 표지 층(대화형 header.cover — 첫 화면 = 섬네일) ─────────────────
+# 첫 프레임부터 완성돼 있어야 한다: 등장 애니메이션을 달지 않는다(흔들림과 끝의 페이드 아웃만).
+# 단색 남색 + 차트 카드 + 빨간 태그. 손작업 원본: episodes/report_eugene_3q26.py 의 COVER.
+_ACCENT_RE = re.compile(r"[+\-−▲▼△▽]?\d[\d,.]*\s*(?:%p|%|조원|조|억원|억|만원|만|원|배|bp|달러)")
+
+
+def _cover_chart(ch: dict) -> str:
+    """차트 카드. 막대·점 높이만 그래프 값에서 계산한다 — 축 숫자·값 라벨은 달지 않는다."""
+    series = ch.get("series") or []
+    vals = [_num(x.get("value")) or 0.0 for x in series]
+    hi, n = ch.get("highlight"), max(1, len(series))
+    high, low = max(vals + [0.0]), min(vals + [0.0])
+    plot_top, plot_h, span = 210, 380, (high - low) or 1.0
+    zero = plot_top + plot_h * high / span
+    step = 800 / n
+    width = min(110, round(step * 0.67))
+    size = 32 if n <= 6 else 22
+    marks, labels, points = "", "", []
+    for k, (x, v) in enumerate(zip(series, vals)):
+        left = round(70 + step * k + (step - width) / 2)
+        on = " on" if k == hi else ""
+        h = max(4, round(plot_h * abs(v) / span))
+        if ch.get("kind") == "line":
+            cx, cy = left + width // 2, round(zero - plot_h * v / span)
+            points.append(f"{cx},{cy}")
+            marks += f'<div class="cv-dot{on}" style="left:{cx - 14}px;top:{cy - 14}px"></div>'
+        else:
+            marks += f'<div class="cv-bar{on}" style="left:{left}px;top:{round(zero - h if v >= 0 else zero)}px;width:{width}px;height:{h}px"></div>'
+        labels += f'<div class="cv-x{on}" style="left:{round(70 + step * k)}px;width:{round(step)}px;font-size:{size}px">{esc(x.get("label"))}</div>'
+    line = (f'<svg width="940" height="720" style="position:absolute;left:0;top:0" data-layout-ignore><polyline points="{" ".join(points)}" '
+            f'fill="none" stroke="#5B6E91" stroke-width="8" stroke-linejoin="round"/></svg>') if points else ""
+    grid = "".join(f'<div class="cv-grid" style="top:{plot_top + g * 126}px"></div>' for g in range(4))
+    callout = f'<div class="cv-callout">{esc(ch.get("callout"))}</div>' if ch.get("callout") else ""
+    badge = f'<div class="cv-badge"><span>{esc(ch.get("badge"))}</span></div>' if ch.get("badge") else ""
+    return (f'    <div class="cv-card"><div class="cv-title">{esc(ch.get("title"))}</div>{grid}{line}{marks}{labels}'
+            f'{callout}{badge}</div>\n')
+
+
+def cover_html(cover: dict) -> str:
+    """compositions/cover.html. 글자·숫자는 schema._cover 가 검문한 칸 그대로, 쪽수 줄(source)은 코드가 만든 것."""
+    chart = cover.get("chart")
+    title, accented = [], False
+    for raw in (cover.get("title_lines") or [])[:2]:
+        text = esc(raw)
+        if not accented:   # 숫자 하나만 강조색
+            text, hit = _ACCENT_RE.subn(lambda m: f'<em>{m.group(0)}</em>', text, count=1)
+            accented = bool(hit)
+        title.append(f"<span>{text}</span>")
+    top, sticker_top = (150, 1380) if chart else (520, 1120)
+    tag = f'<div><b class="cv-tag">{esc(cover.get("tag"))}</b></div>' if cover.get("tag") else ""
+    body = (f'    <div class="cv-head" style="top:{top}px">{tag}<div class="cv-h">{"".join(title)}</div>'
+            f'<div class="cv-sub">{esc(cover.get("subtitle"))}</div></div>\n')
+    if chart:
+        body += _cover_chart(chart)
+    if cover.get("sticker"):
+        body += f'    <div id="cv-st" style="top:{sticker_top}px"><span>{esc(cover.get("sticker"))}</span></div>\n'
+    body += f'    <div class="cv-src">{esc(cover.get("source"))}</div>\n'
+    until, fade = config.MOTION_HARU_COVER_UNTIL_SEC, config.MOTION_HARU_COVER_FADE_SEC
+    js = ""
+    if cover.get("sticker"):
+        js += (f'    tl.fromTo("#cv-st", {{ x: 0 }}, {{ x: 10, duration: 0.045, yoyo: true, repeat: 5, ease: "none" }}, '
+               f'{config.MOTION_HARU_STICKER_SHAKE_SEC:.2f});\n')
+    js += (f'    tl.to("#cv", {{ opacity: 0, duration: {fade} }}, {until - fade:.2f});\n'
+           f'    tl.set("#cv", {{ visibility: "hidden" }}, {until:.2f});\n')
+    return f"""<template>
+  <style>
+    @font-face {{ font-family: "PretendardBlack"; src: url("assets/fonts/Pretendard-Black.otf"); }}
+    @font-face {{ font-family: "PretendardXB"; src: url("assets/fonts/Pretendard-ExtraBold.otf"); }}
+    #root {{ position: absolute; inset: 0; word-break: keep-all; font-family: "PretendardXB", sans-serif; }}
+    #cv {{ position: absolute; inset: 0; background: #0B1220; color: #ffffff; }}
+    .cv-head {{ position: absolute; left: 40px; right: 40px; text-align: center; }}
+    .cv-tag {{ display: inline-block; font-size: 36px; padding: 8px 22px; border-radius: 10px; background: #E8202E; }}
+    .cv-h {{ margin-top: 26px; font-family: "PretendardBlack"; font-size: 86px; line-height: 1.14; letter-spacing: -0.02em; }}
+    .cv-h span {{ display: block; }}
+    .cv-h em {{ font-style: normal; color: #FF5A5F; }}
+    .cv-sub {{ margin-top: 26px; font-size: 40px; color: #9fb0c8; }}
+    .cv-card {{ position: absolute; left: 70px; width: 940px; top: 640px; height: 700px; border-radius: 28px; background: #111B2E; border: 2px solid #22314C; }}
+    .cv-title {{ position: absolute; left: 40px; right: 40px; top: 30px; font-size: 38px; color: #C9D4E5; }}
+    .cv-grid {{ position: absolute; left: 60px; width: 820px; height: 2px; background: #1E2B44; }}
+    .cv-bar {{ position: absolute; border-radius: 12px 12px 0 0; background: #3A4A66; }}
+    .cv-bar.on {{ background: #FFD23F; box-shadow: 0 0 40px rgba(255,210,63,0.4); }}
+    .cv-dot {{ position: absolute; width: 28px; height: 28px; border-radius: 50%; background: #5B6E91; }}
+    .cv-dot.on {{ background: #FFD23F; box-shadow: 0 0 40px 10px rgba(255,210,63,0.5); }}
+    .cv-x {{ position: absolute; top: 620px; text-align: center; color: #7F8FA9; }}
+    .cv-x.on {{ color: #FFD23F; }}
+    .cv-callout {{ position: absolute; right: 40px; top: 100px; font-family: "PretendardBlack"; font-size: 72px; color: #FFD23F; white-space: nowrap; }}
+    .cv-badge {{ position: absolute; left: 40px; top: 108px; }}
+    .cv-badge span {{ display: inline-block; font-family: "PretendardBlack"; font-size: 46px; padding: 8px 24px; border-radius: 16px; background: #3DDC97; color: #05301d; transform: rotate(-6deg); }}
+    #cv-st {{ position: absolute; left: 40px; right: 40px; text-align: center; }}
+    #cv-st span {{ display: inline-block; font-family: "PretendardBlack"; font-size: 46px; padding: 12px 30px; border-radius: 999px; background: #4EA8FF; color: #06203d; box-shadow: 0 8px 0 rgba(0,0,0,0.45); transform: rotate(-3deg); }}
+    .cv-src {{ position: absolute; left: 40px; right: 40px; top: 1500px; text-align: center; font-size: 30px; color: #6F7F99; }}
+  </style>
+  <div id="root" data-composition-id="cover" data-width="1080" data-height="1920">
+    <div id="cv" data-layout-allow-overlap>
+{body}    </div>
+  </div>
+  <script>
+    const tl = gsap.timeline({{ paused: true }});
+{js}    window.__timelines["cover"] = tl;
+  </script>
+</template>
+"""

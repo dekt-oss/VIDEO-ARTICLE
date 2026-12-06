@@ -1,0 +1,327 @@
+"""하나 박사 대화형 조립(D2) — docs/plans/2026-12-05-template-engine-dialogue-default.md §2-2·2-4·2-6.
+
+LLM·제미나이 TTS·HyperFrames 렌더를 부르지 않는다. 음성은 가짜(고정 길이) 주입, 정답 샘플은 손작업 편.
+"""
+
+from __future__ import annotations
+
+import ast
+import copy
+import hashlib
+import json
+import pathlib
+import re
+import subprocess
+import sys
+
+import pytest
+
+from engine import config
+from engine.motion import build, schema, templates
+from engine.providers import gemini_tts
+from scripts import motion_preview
+
+ROOT = pathlib.Path(__file__).resolve().parents[1]
+PATH = ROOT / "tests" / "fixtures" / "motion_haru_eugene.json"
+FX = json.loads(PATH.read_text(encoding="utf-8"))
+USED = json.loads((ROOT / "tests" / "fixtures" / "motion_usedcar.json").read_text(encoding="utf-8"))
+EPISODE = ROOT / "assets" / "templates" / "haru-shorts" / "tools" / "episodes" / "report_eugene_3q26.py"
+VOICE = 2.0
+GAP = config.MOTION_HARU_LINE_GAP_SEC
+NAME = {"T": "하나 박사", "H": "궁금이"}
+
+
+def _norm(raw=None, fs=None):
+    return schema.normalize_motion_directive(raw or FX["directive"], fs or FX["fact_sheet"], FX["broker"],
+                                             form=config.MOTION_FORM_HARU)
+
+
+def _sample_lines():
+    tree = ast.parse(EPISODE.read_text(encoding="utf-8"))
+    r1 = next(n.value for n in tree.body if isinstance(n, ast.Assign) and getattr(n.targets[0], "id", "") == "R1")
+    return ast.literal_eval({k.arg: k.value for k in r1.keywords}["lines"])
+
+
+@pytest.fixture
+def assemble(monkeypatch, tmp_path):
+    """가짜 음성(줄마다 VOICE 초)으로 조립 → (info, 파일 읽기 함수, TTS 호출 기록)."""
+    monkeypatch.setattr(build, "speech_spans", lambda path, total: [(0.0, total)])
+    monkeypatch.setattr(build, "_dur", lambda path: 0.5)   # 효과음 길이
+    monkeypatch.setattr(gemini_tts, "synthesize", lambda *a, **k: pytest.fail("제미나이를 불렀다"))
+
+    def run(directive):
+        calls = []
+
+        def fake(text, out, preset):
+            calls.append((preset, text))
+            return VOICE
+
+        info = build.build_project(directive, tmp_path / "p", FX["meta"], tts_fn=fake)
+        return info, lambda name: (tmp_path / "p" / name).read_text(encoding="utf-8"), calls
+
+    return run
+
+
+def _voices(index: str) -> list[float]:
+    return [float(x) for x in re.findall(r'<audio id="vo-[^"]+"[^>]*data-start="([\d.]+)"', index)]
+
+
+# ── AC1 대사 순서·화자·이름표·컷 길이 ──
+def test_lines_speakers_and_nametags_follow_the_answer_sample(assemble):
+    info, read, calls = assemble(_norm())
+    sample = _sample_lines()
+    assert [p for p, _ in calls] == [{"T": "haru_host", "H": "haru_guest"}[ln[0]] for ln in sample]
+    assert len(_voices(read("index.html"))) == len(sample)
+
+    def merged(pairs):
+        out: list[list[str]] = []
+        for who, text in pairs:
+            text = re.sub(r"[\s.,]", "", text)
+            if out and out[-1][0] == who:
+                out[-1][1] += text
+            else:
+                out.append([who, text])
+        return out
+
+    caps = re.findall(r'class="cap"[^>]*><span class="cap-who"[^>]*>([^<]+)</span><br><span class="cap-t">(.*?)</span></div>',
+                      read("compositions/captions.html"))
+    shown = [(who, re.sub(r"<[^>]+>", "", body).replace("&amp;", "&")) for who, body in caps]
+    assert merged(shown) == merged((NAME[ln[0]], ln[1]) for ln in sample)
+    css = read("compositions/captions.html")
+    assert "word-break: keep-all" in css and "#FFD23F" in css and "#4EA8FF" in css
+
+
+def test_cut_length_is_sum_of_line_lengths_plus_gaps(assemble):
+    d = _norm()
+    info, read, _ = assemble(d)
+    cuts = info["cut_map"][:-1]
+    for c, m in zip(d["cuts"], cuts):
+        assert m["end_sec"] - m["start_sec"] == pytest.approx(len(c["lines"]) * (VOICE + GAP), abs=0.011)
+    starts = _voices(read("index.html"))
+    assert starts[1] - starts[0] == pytest.approx(VOICE + GAP, abs=0.011)          # 같은 컷 안 다음 줄
+    assert starts[2] == pytest.approx(cuts[1]["start_sec"] + config.MOTION_VO_LEAD_SEC, abs=0.011)
+    assert info["cut_map"][-1]["template"] == "end_card" and "투자 권유 아님" in read(f"compositions/s{len(cuts) + 1}.html")
+    assert info["warnings"] == []
+
+
+def test_cue_time_is_measured_inside_the_line_that_has_the_word(assemble):
+    d = _norm()
+    _, read, _ = assemble(d)
+    first = d["cuts"][0]["lines"]
+    second_line_at = config.MOTION_VO_LEAD_SEC + VOICE + GAP
+    host = first[1]["text"]
+    frac = len(re.sub(r"\s", "", host[:host.find("빠졌어")])) / len(re.sub(r"\s", "", host))
+    want = round(second_line_at + frac * VOICE, 2)            # 도장 = 두 번째 줄 '빠졌어'
+    assert f'ease: "power4.in" }}, {want:.2f});' in read("compositions/s1.html")
+
+
+# ── AC2 표지 층 ──
+def test_cover_is_complete_from_the_first_frame_and_leaves_at_cover_until(assemble):
+    info, read, _ = assemble(_norm())
+    index, cover, cast, caps = (read(n) for n in ("index.html", "compositions/cover.html",
+                                                  "compositions/cast.html", "compositions/captions.html"))
+    until, lead = config.MOTION_HARU_COVER_UNTIL_SEC, config.MOTION_HARU_LEAD_SEC
+    assert (until, lead) == (1.8, 1.9)
+    assert re.search(r'id="cover"[^>]*data-start="0" data-duration="1.8"[^>]*z-index:50', index)
+    assert info["cut_map"][0]["start_sec"] == until and re.search(r'id="s1"[^>]*data-start="1.8"', index)
+    assert _voices(index)[0] == lead and min(_voices(index)) == lead
+    assert min(float(x) for x in re.findall(r'show\("#cap-[\d-]+", ([\d.]+),', caps)) >= until
+    assert "tl.fromTo('#ca-f, #ca-n, #cb-f, #cb-n',{opacity:0},{opacity:1,duration:0.2},1.80);" in cast
+    assert all(float(t) >= lead for t in re.findall(r"repeat:\d+,ease:'none'\},([\d.]+)\);", cast))   # 입은 대사부터
+    # 첫 프레임부터 완성: 투명 시작값이 없고, 흔들림(0.9) 뒤 페이드 아웃만 있다
+    assert "opacity: 0" not in cover.split("<script>")[0] and "fromTo" in cover
+    assert re.findall(r"tl\.fromTo\([^\n]*opacity", cover) == []
+    assert 'tl.fromTo("#cv-st", { x: 0 }' in cover and "}, 0.90);" in cover
+    assert 'tl.to("#cv", { opacity: 0, duration: 0.2 }, 1.60);' in cover and "1.80);" in cover
+    for text in ("증권사 리포트 해부", "이익은 역대급인데", "<em>224조</em>", "개인은 100조 샀다", "그런데 주가는 역사적 저점",
+                 "271조 →", "+221%", "3Q26", "자료: 유진투자증권 p5·p8·p10"):
+        assert text in cover, text
+    assert cover.count("<em>") == 1 and cover.count('class="cv-bar') == 5 and cover.count('class="cv-bar on"') == 1
+    assert "radial-gradient" not in cover
+    # 효과음은 표지 동안에도 난다
+    assert any(float(t) < until for t in re.findall(r'id="sfx-\d+"[^>]*data-start="([\d.]+)"', index))
+    assert "#lb-bot { top: 1420px; }" in index and re.search(r'id="cast"[^>]*z-index:5', index)
+    assert re.search(r'id="captions"[^>]*z-index:6', index)
+
+
+def test_cover_without_chart_still_assembles(assemble):
+    d = _norm()
+    d["header"]["cover"]["chart"] = None
+    _, read, _ = assemble(d)
+    cover = read("compositions/cover.html")
+    assert 'class="cv-card"' not in cover and "이익은 역대급인데" in cover and "그런데 주가는 역사적 저점" in cover
+    assert "개인은 100조 샀다" in cover
+
+
+def test_line_chart_and_negative_bars_draw_from_the_zero_line():
+    ch = {"title": "t", "series": [{"label": "a", "value": "-5조"}, {"label": "b", "value": "10조"}], "highlight": 1}
+    bar = templates.cover_html({"title_lines": ["t"], "chart": {**ch, "kind": "bar"}})
+    tops = [(int(t), int(h)) for t, h in re.findall(r'class="cv-bar[^"]*" style="left:\d+px;top:(\d+)px;width:\d+px;height:(\d+)px', bar)]
+    assert tops[0][0] == pytest.approx(tops[1][0] + tops[1][1], abs=1)           # 음수 막대는 양수 막대 바닥에서 아래로
+    line = templates.cover_html({"title_lines": ["t"], "chart": {**ch, "kind": "line"}})
+    assert "<polyline" in line and line.count('class="cv-dot') == 2
+
+
+def test_without_cover_the_dialogue_starts_right_away(assemble, tmp_path):
+    d = _norm()
+    d["header"]["cover"] = None
+    info, read, _ = assemble(d)
+    assert info["cut_map"][0]["start_sec"] == 0.0 and _voices(read("index.html"))[0] == config.MOTION_VO_LEAD_SEC
+    assert "opacity:0}" not in read("compositions/cast.html") and not (tmp_path / "p" / "compositions" / "cover.html").exists()
+
+
+@pytest.mark.parametrize("lines", [None, [], [{"who": "narrator", "text": "안녕"}], [{"who": "host", "text": " "}]])
+def test_haru_cut_without_valid_lines_fails_instead_of_narrator(assemble, lines):
+    d = _norm()
+    d["cuts"][2]["lines"] = lines
+    with pytest.raises(ValueError, match="컷 3"):
+        assemble(d)
+
+
+# ── AC3 새 템플릿 ──
+def _one_cut(template, slots, facts):
+    raw = {"cuts": [{"lines": [{"who": "host", "text": "한번 볼까."}], "source_facts": ["f"],
+                     "motion": {"template": template, "slots": slots}}]}
+    return _norm(raw, {"number_facts": [{"fact_id": "f", "display": facts}]})
+
+
+def _html(d):
+    m = d["cuts"][0]["motion"]
+    return templates.render_scene("s1", m["template"], m["slots"], lambda n: 1.0 + n, 6.0, "")
+
+
+def test_coin_grid_cells_are_computed_from_the_grounded_percent():
+    d = _one_cut("coin_grid", {"title": "t", "value": "70%", "count": 3}, "두 회사 70%")
+    assert d["cuts"][0]["motion"]["template"] == "coin_grid" and "count" not in d["cuts"][0]["motion"]["slots"]
+    html = _html(d)
+    assert html.count('class="s1-coin s1-on"') == 7 and html.count('class="s1-coin') == config.MOTION_COIN_CELLS
+
+
+@pytest.mark.parametrize("value,facts", [
+    ("80%", "두 회사 70%"),        # 근거 없는 숫자
+    ("70조", "두 회사 70조"),       # %가 아니다
+    ("70%p", "두 회사 70%p"),
+    ("-70%", "두 회사 -70%"),
+    ("▼70%", "두 회사 ▼70%"),
+    ("170%", "두 회사 170%"),
+    ("2%", "두 회사 2%"),          # 한 칸도 못 칠한다
+])
+def test_coin_grid_falls_back_without_a_drawable_percent(value, facts):
+    assert _one_cut("coin_grid", {"title": "t", "value": value}, facts)["cuts"][0]["motion"]["template"] == "text_card"
+
+
+_FLOW = "외국인 -224조, 개인 +100조"
+_ITEMS = [{"label": "외국인", "value": "-224조"}, {"label": "개인", "value": "+100조"}]
+
+
+@pytest.mark.parametrize("items,facts", [
+    ([{"label": "a", "value": "-999조"}, _ITEMS[1]], _FLOW),        # 근거 없음
+    ([{"label": "a", "value": "224조"}, _ITEMS[1]], _FLOW),         # 화면 숫자는 부호까지
+    ([_ITEMS[0], {"label": "b", "value": "30%"}], _FLOW + ", 30%"),  # 단위 섞임
+    ([{"label": "a", "rel": 3}, {"label": "b", "rel": 9}], _FLOW),
+])
+def test_diverging_bar_numbers_are_gated(items, facts):
+    assert _one_cut("diverging_bar", {"title": "t", "items": items}, facts)["cuts"][0]["motion"]["template"] == "text_card"
+
+
+def test_follow_end_numbers_are_gated():
+    ok = {"headline": "매일 리포트", "channel": "하루지식하나"}
+    assert _one_cut("follow_end", dict(ok), _FLOW)["cuts"][0]["motion"]["template"] == "follow_end"
+    assert "좋아요" in _html(_one_cut("follow_end", dict(ok), _FLOW))
+    bad = _one_cut("follow_end", {**ok, "channel": "구독 99만"}, _FLOW)
+    assert bad["cuts"][0]["motion"]["template"] == "text_card"
+
+
+@pytest.mark.parametrize("minus", ["-", "−", "▼", "△"])
+@pytest.mark.parametrize("template", ["bar_compare", "diverging_bar"])
+def test_negative_values_go_left_of_the_center_axis(template, minus):
+    s = {"title": "t", "items": [{"label": "외국인", "value": f"{minus}224조"}, {"label": "개인", "value": "+100조"}]}
+    html = templates.render_scene("s1", template, s, lambda n: 1.0 + n, 6.0, "")
+    left, width = (int(x) for x in re.search(r'class="s1-bar neg" id="s1-b0" style="left:(\d+)px;top:\d+px;width:(\d+)px', html).groups())
+    pos_left, pos_width = (int(x) for x in re.search(r'class="s1-bar" id="s1-b1" style="left:(\d+)px;top:\d+px;width:(\d+)px', html).groups())
+    assert left + width < 540 < pos_left and width > pos_width and 'id="s1-axis"' in html
+
+
+def test_positive_only_bar_compare_stays_vertical_for_both_forms():
+    s = {"title": "t", "items": [{"label": "a", "value": "440조"}, {"label": "b", "value": "997조"}]}
+    html = templates.render_scene("s1", "bar_compare", s, lambda n: 1.0 + n, 6.0, "")
+    assert 'id="s1-base"' in html and "s1-axis" not in html
+    plain = schema.normalize_motion_directive(
+        {"cuts": [{"narration_ko": "수급을 봅니다.", "source_facts": ["f"],
+                   "motion": {"template": "bar_compare", "slots": {"title": "t", "items": copy.deepcopy(_ITEMS)}}}]},
+        {"number_facts": [{"fact_id": "f", "display": _FLOW}]})
+    assert "s1-axis" in _html(plain)
+
+
+def test_answer_sample_uses_the_new_templates():
+    d = _norm()
+    assert d["header"]["mode_warnings"] == []
+    used = [c["motion"]["template"] for c in d["cuts"]]
+    assert (used[3], used[5], used[8]) == ("coin_grid", "diverging_bar", "follow_end")
+
+
+# ── AC4 일반 motion 회귀 ──
+def test_plain_motion_project_is_unchanged_by_the_dialogue_branch(monkeypatch, tmp_path):
+    # D2 전 코드(41ea531)가 같은 가짜 값으로 만든 index.html·compositions 의 해시.
+    monkeypatch.setattr(build, "_tts", lambda text, out, **k: 3.0)
+    monkeypatch.setattr(build, "speech_spans", lambda path, total: [(0.0, total)])
+    monkeypatch.setattr(build, "_dur", lambda path: 0.5)
+    d = schema.normalize_motion_directive(USED["directive"], USED["fact_sheet"], USED["broker"])
+    build.build_project(d, tmp_path, USED["meta"])
+    h = hashlib.sha256()
+    for f in sorted([tmp_path / "index.html", *(tmp_path / "compositions").glob("*.html")], key=lambda p: p.name):
+        h.update(f.name.encode())
+        h.update(f.read_bytes().replace(b"\r\n", b"\n"))
+    assert h.hexdigest() == "dc2ed0fb55922336c5c8d6d5cc15528c30b164ec4b8e88515a87d6d38540b83b"
+
+
+# ── AC5 분기 → 연도 기간 범위 ──
+_YEARS = [{"display": "4Q25 실적, 2026년 전망, 외국인 +224조, 3Q26"}]
+
+
+@pytest.mark.parametrize("mode", [schema.EXPLICIT_SIGN, True, False])
+@pytest.mark.parametrize("text", ["4Q25 - 2026년", "4Q25-2026년", "4Q25 − 2026년", "4Q25~2026년"])
+def test_quarter_to_year_range_passes(text, mode):
+    assert schema.number_gate(f"{text} 실적 전망", _YEARS, strict_sign=mode) == []
+
+
+@pytest.mark.parametrize("text", ["3Q26 - 224조", "3Q26-224조", "4Q25 - 2026조"])
+def test_minus_before_an_amount_after_a_quarter_is_still_a_sign(text):
+    assert schema.number_gate(f"외국인 {text}", _YEARS, strict_sign=schema.EXPLICIT_SIGN)
+
+
+def test_quarter_to_year_range_survives_in_lines_and_subtitle():
+    raw = copy.deepcopy(FX["directive"])
+    fs = copy.deepcopy(FX["fact_sheet"])
+    fs["number_facts"].append({"fact_id": "years", **_YEARS[0]})
+    raw["cuts"][2]["source_facts"].append("years")
+    raw["cuts"][2]["lines"][1]["text"] = "4Q25 - 2026년 흐름이야?"
+    raw["header"]["cover"]["source_facts"].append("years")
+    raw["header"]["cover"]["subtitle"] = "4Q25 - 2026년 실적 전망"
+    d = _norm(raw, fs)
+    assert d["header"]["mode_warnings"] == [] and len(d["cuts"][2]["lines"]) == 2
+    assert d["header"]["cover"]["subtitle"] == "4Q25 - 2026년 실적 전망"
+
+
+# ── 섬네일 · AC6 미리보기 ──
+def test_thumbnail_is_the_first_frame(tmp_path):
+    mp4 = tmp_path / "a.mp4"
+    subprocess.run(["ffmpeg", "-v", "error", "-y", "-f", "lavfi", "-i", "color=c=navy:s=64x64:d=0.2", str(mp4)], check=True)
+    png = build.first_frame(str(mp4), str(tmp_path / "t.png"))
+    assert pathlib.Path(png).read_bytes()[:8] == b"\x89PNG\r\n\x1a\n"
+    with pytest.raises(RuntimeError, match="섬네일"):
+        build.first_frame(str(tmp_path / "none.mp4"), str(tmp_path / "n.png"))
+
+
+def test_preview_build_only_makes_a_haru_project_without_tts_or_render(monkeypatch, tmp_path, capsys):
+    monkeypatch.chdir(tmp_path)
+    monkeypatch.setattr(gemini_tts, "synthesize", lambda *a, **k: pytest.fail("제미나이를 불렀다"))
+    monkeypatch.setattr(build, "render", lambda *a, **k: pytest.fail("렌더를 불렀다"))
+    monkeypatch.setattr(sys, "argv", ["motion_preview", "--form", "haru", "--build-only", str(PATH)])
+    monkeypatch.setattr(sys.stdout, "reconfigure", lambda **k: None, raising=False)
+    motion_preview.main()
+    proj = tmp_path / "outputs" / "motion_preview" / PATH.stem / "motion_proj"
+    assert "컷 1 [hook_number]" in capsys.readouterr().out
+    for name in ("index.html", "compositions/cover.html", "compositions/cast.html", "compositions/captions.html"):
+        assert (proj / name).exists(), name
+    assert (proj / "assets" / "voice" / "vo01_2.mp3").stat().st_size > 0

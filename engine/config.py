@@ -5300,6 +5300,14 @@ MOTION_MAX_ICONS: int = 10                             # icon_ratio 한쪽 아�
 MOTION_SILENCE_DB: str = "-35dB"                       # 자막 시각 추정용 무음 기준(silencedetect)
 MOTION_SILENCE_MIN_SEC: float = 0.15
 MOTION_END_CARD_TITLE_MAX: int = 70                    # 끝 출처 카드 리포트 제목 최대 글자
+MOTION_COIN_CELLS: int = 10                            # coin_grid 동전 칸 수(강조 칸 = 근거 % 에서 코드가 계산)
+# 대화형 조립(손작업 틀 haru-shorts/tools/build_shorts.py 와 같은 값)
+MOTION_HARU_LINE_GAP_SEC: float = 0.12                 # 대사 줄 뒤 간격. 컷 길이 = Σ(줄 음성 + 이 값)
+MOTION_HARU_COVER_UNTIL_SEC: float = 1.8               # 표지(첫 화면=섬네일)가 빠지고 본편이 시작하는 시각
+MOTION_HARU_LEAD_SEC: float = round(MOTION_HARU_COVER_UNTIL_SEC + MOTION_VO_LEAD_SEC, 2)  # 표지 있는 편의 첫 대사 시작
+MOTION_HARU_COVER_FADE_SEC: float = 0.2                # 표지 페이드 아웃 길이(COVER_UNTIL 에 끝난다)
+MOTION_HARU_STICKER_SHAKE_SEC: float = 0.9             # 표지 반전 스티커 흔들림 시각
+MOTION_FAKE_VOICE_CHARS_PER_SEC: float = 7.0           # motion_preview --build-only 무음 음성 길이 추정(공백 제외 글자)
 
 # 째리의 술 수업 — voice-driven timeline (separate from report motion).
 JJERI_FIRST_LEAD = 0.2

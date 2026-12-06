@@ -259,23 +259,16 @@
     ],
     "estimated_sec": 7,
     "motion": {
-     "template": "vs_split",
+     "template": "coin_grid",
      "cue_words": [
       "70%",
-      "31%"
+      "둘 빼면"
      ],
      "slots": {
       "title": "3분기 코스피 영업이익",
-      "left": {
-       "label": "삼성전자+SK하이닉스",
-       "value": "70%",
-       "sub": "이익 비중"
-      },
-      "right": {
-       "label": "둘 빼면",
-       "value": "+31%",
-       "sub": "나머지"
-      }
+      "label": "삼성전자 + SK하이닉스",
+      "value": "70%",
+      "badge": "둘 빼면 +31%"
      }
     }
    },
@@ -325,7 +318,7 @@
     ],
     "estimated_sec": 13,
     "motion": {
-     "template": "card_stack",
+     "template": "diverging_bar",
      "cue_words": [
       "224조",
       "100조",
@@ -334,12 +327,22 @@
      ],
      "slots": {
       "title": "올해 누가 사고 팔았나",
+      "subtitle": "연초 이후 누적 순매수",
       "items": [
-       "외국인 -224조",
-       "개인 +100조",
-       "기관 +47.3조"
+       {
+        "label": "외국인",
+        "value": "-224조"
+       },
+       {
+        "label": "개인",
+        "value": "+100조"
+       },
+       {
+        "label": "기관",
+        "value": "+47.3조"
+       }
       ],
-      "note": "10월 급락에도 외국인은 안 돌아옴"
+      "badge": "10월 급락에도 외국인은 안 돌아옴"
      }
     }
    },
@@ -422,17 +425,16 @@
     "source_facts": [],
     "estimated_sec": 5,
     "motion": {
-     "template": "stamp_card",
+     "template": "follow_end",
      "cue_words": [
       "좋아요",
       "팔로우"
      ],
      "slots": {
       "headline": "매일 리포트 하나, 쉽게",
-      "stamp": "좋아요",
-      "stamp_sub": "+ 팔로우",
-      "card_title": "채널",
-      "card_body": "하루지식하나"
+      "like": "좋아요",
+      "follow": "+ 팔로우",
+      "channel": "하루지식하나"
      }
     }
    }
