@@ -75,8 +75,10 @@ def _korean_amounts(text: str, explicit: bool = False) -> str:
     t = re.sub(r"(\d)\s*(?:%|％|퍼센트)\s*포인트", r"\1%p", str(text or ""))  # 15%p ≠ 15%
     t = _PERIOD_TO_YEAR_RE.sub(r"\1 ", t)   # '4Q25 - 2026년' 의 끝 연도는 음수도, '25년' 으로 번질 범위도 아니다
     t = re.sub(r"(\d)\s*(?:％|퍼센트)", r"\1%", t)  # 전각·말로 쓴 % 도 같은 토큰
-    t = re.sub(r"(\d+)\s*조\s*(\d)\s*천\s*억", lambda m: f"{m.group(1)}.{m.group(2)}조", t)
-    t = re.sub(r"(\d+)\s*조\s*(\d{1,4})\s*억", lambda m: f"{int(m.group(1)) + int(m.group(2)) / 10000:g}조", t)
+    # 정수부는 천 단위 쉼표 묶음째 먹는다 — '1,000조 5000억' 이 '000조' 만 잡혀 '-1,0.5조' 로 읽혔다(코덱스 F4).
+    t = re.sub(r"(\d+(?:,\d{3})*)\s*조\s*(\d)\s*천\s*억", lambda m: f"{m.group(1).replace(',', '')}.{m.group(2)}조", t)
+    t = re.sub(r"(\d+(?:,\d{3})*)\s*조\s*(\d{1,4}|\d,\d{3})\s*억",
+               lambda m: f"{int(m.group(1).replace(',', '')) + int(m.group(2).replace(',', '')) / 10000:g}조", t)
 
     def spread(m: re.Match) -> str:
         if explicit and "-" in m.group(0) and _PERIOD_HEAD_RE.search(m.string, 0, m.start()):

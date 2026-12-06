@@ -370,3 +370,21 @@ def test_preview_build_only_makes_a_haru_project_without_tts_or_render(monkeypat
     for name in ("index.html", "compositions/cover.html", "compositions/cast.html", "compositions/captions.html"):
         assert (proj / name).exists(), name
     assert (proj / "assets" / "voice" / "vo01_2.mp3").stat().st_size > 0
+
+
+@pytest.mark.parametrize("form", [None, config.MOTION_FORM_HARU])
+@pytest.mark.parametrize("template", ["bar_compare", "diverging_bar"])
+@pytest.mark.parametrize("big", ["-1,000조 5000억", "-1000조 5000억", "-1,000조 5천억", "-1,000조 5,000억"])
+def test_thousands_comma_compound_amount_keeps_bar_order(template, form, big):
+    # 코덱스 F4: '1,000조 5000억' 이 '-1,0.5조'(-10.5조)로 읽혀 1000.5조 막대가 8px 이 됐다
+    items = [{"label": "외국인", "value": big}, {"label": "개인", "value": "+900조"}]
+    fell, widths = _bars(template, items, "외국인 -1000.5조, 개인 +900조", form)
+    assert not fell and widths == [420, 378]
+
+
+def test_thousands_comma_amount_is_one_value_in_gate_and_bar():
+    assert schema.number_gate("1,000조 5000억", [{"display": "순매도 1000.5조"}]) == []
+    assert schema.number_gate("1000.5조", [{"display": "순매도 1,000조 5000억"}]) == []
+    for text, want in [("1,000조 5000억", 1000.5), ("-1,000조 5000억", -1000.5), ("▼1,000조 5000억", -1000.5),
+                       ("1000조 5000억", 1000.5), ("-1조 5000억", -1.5)]:
+        assert schema.signed_value(text) == want
