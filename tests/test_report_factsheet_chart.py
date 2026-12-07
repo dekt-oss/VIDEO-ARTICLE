@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import copy
+import json
 import pathlib
 
 import pytest
@@ -74,3 +75,105 @@ def test_prompt_and_edge_twin_ask_for_graph_values():
     assert f"시점 최대 {config.FACTSHEET_MAX_CHART_POINTS}개" in report_factsheet.FACTSHEET_SYSTEM
     assert "{MAX_" not in report_factsheet.FACTSHEET_SYSTEM
     assert 'chart: String(item.chart ?? "")' in edge
+
+
+# ── 표지 전용 판정(D3 독립 검사 W1·W2) ───────────────────────
+
+def _fact(period, value, *quotes, unit="조", chart="op"):
+    return {"fact_id": "f", "value": value, "unit": unit, "period": period, "chart": chart,
+            "source_refs": [{"quote": q} for q in quotes]}
+
+
+def test_invented_quote_next_to_a_real_one_never_reaches_the_cover():
+    """W1: 숫자 없는 진짜 인용 + 숫자 든 지어낸 인용 — 옛 두 판정은 그대로 참이어도 표지는 못 쓴다."""
+    real, fake = "3분기 영업이익은 시장 기대를 웃돌았다", "3Q23 영업이익 52조"
+    v = report_evidence.validate_fact(_fact("3Q23", 52, real, fake), real + ".")
+    assert v["number_match"] is True and v["quote_supports_claim"] is True   # 근거 게이트는 불변
+    assert v["chart_value_in_source_quote"] is False
+    fs = _sheet()
+    fs["number_facts"][1]["source_refs"] = [{"quote": "그림 3. 코스피 3분기 영업이익(십억원)"},
+                                            {"quote": "3Q26 영업이익 999,999 십억원"}]
+    fs["number_facts"][1]["value"] = 999999.0
+    chart, warns = _chart(report_evidence.attach_evidence(fs, {"text": SOURCE}))
+    assert chart is None and "motion_cover_chart_dropped:3Q26" in warns
+
+
+def test_non_chart_fact_validation_has_no_new_key():
+    assert set(report_evidence.validate_fact(_fact("3Q23", 52, "3Q23 영업이익 52조", chart=""), "x")) == {
+        "number_match", "unit_match", "period_match", "quote_supports_claim"}
+
+
+@pytest.mark.parametrize("period,value,unit,quote,source,expected", [
+    # W2 — 한 인용 두 시점
+    ("3Q22", 40, "조", "3Q22 영업이익 40조, 3Q23 영업이익 50조", None, True),
+    ("3Q23", 50, "조", "3Q22 영업이익 40조, 3Q23 영업이익 50조", None, True),
+    ("3Q23", 40, "조", "3Q22 영업이익 40조, 3Q23 영업이익 50조", None, False),
+    ("3Q22", 50, "조", "3Q22 영업이익 40조, 3Q23 영업이익 50조", None, False),
+    ("3Q23", 40, "조", "3Q22는 40조였고 3Q23은 50조였다", None, False),       # 조사가 붙어도 시점
+    ("3Q22", 40, "조", "40조(3Q22), 50조(3Q23)", None, False),               # 첫 시점 앞에 값 — 모호
+    ("3Q23", 50, "조", "40조였던 영업이익이 3Q23 50조로", None, True),
+    ("3Q23", 40, "조", "40조였던 영업이익이 3Q23 50조로", None, False),
+    ("3Q23", 52, "조", "영업이익 52조원(3Q23)", None, True),
+    ("3Q23", 52, "조", "영업이익 52조원을 기록", None, False),                # 시점 표기 없음
+    # 단위·숫자
+    ("3Q23", 52, "억원", "3Q23 영업이익 52조원", None, False),
+    ("3Q23", 52, "조", "3Q23 영업이익률 52% 기록", None, False),
+    ("3Q23", 52, "억원", "3Q23 영업이익 52억 달러", None, False),
+    ("3Q23", 5000, "억원", "3Q23 영업이익 1조 5000억원", None, False),         # 복합 금액의 토막
+    ("3Q23", -15, "%", "3Q23 영업이익 증감률 △15%", None, True),
+    ("3Q23", 15, "%", "3Q23 영업이익 증감률 △15%", None, False),
+    # 표 단위 머리글
+    ("3Q23", 52877, "십억원", "영업이익(십억원) 3Q22 55,187 3Q23 52,877", None, True),
+    ("3Q22", 52877, "십억원", "영업이익(십억원) 3Q22 55,187 3Q23 52,877", None, False),
+    ("3Q22", 55187, "십억원", "영업이익(십억원) 3Q22 3Q23 55,187 52,877", None, False),   # 가로형 표
+    # 원문 그대로가 아닌 인용
+    ("3Q23", 52, "조", "코스피 영업이익은 크게 늘어 사상 최대를 새로 썼다 3Q23 52조",
+     "코스피 영업이익은 크게 늘어 사상 최대를 새로 썼다.", False),            # 90% 부분 일치
+    ("3Q23", 5.2, "조", "3Q23 영업이익 5.2조", "3Q23 영업이익 52조", False),
+    ("3Q23", 52, "조", "52조(3Q23 영업이익)", "152조(3Q23 영업이익)", False),   # 숫자 중간에서 자른 인용
+    ("3Q23", 52, "조", "3Q23 영업이익 52조", "3Q23  영업이익\n52조", True),     # 추출 공백 차이
+    ("3Q23", 52, "조", "3Q23 영업이익 52조", "이익이 늘었다. 3Q23 영업이익 52조", True),   # 문장 뒤
+    ("3Q23", 52, "조", "3Q23 영업이익 52조", "- 3Q23 영업이익 52조", True),               # 글머리표
+    ("3Q23", 52, "조", "52조(3Q23 영업이익)", "△52조(3Q23 영업이익)", False),             # 부호를 떼고 자른 인용
+    ("3Q22", 55187, "십억원", "그림 3. 영업이익 (단위: 십억원) 3Q22 55,187 3Q23 52,877", None, True),
+])
+def test_chart_value_pairing(period, value, unit, quote, source, expected):
+    assert report_evidence.chart_value_in_source_quote(
+        _fact(period, value, quote, unit=unit), source or quote) is expected
+
+
+def test_chart_value_is_unknown_without_source():
+    assert report_evidence.chart_value_in_source_quote(_fact("3Q23", 52, "3Q23 영업이익 52조"), "") is None
+
+
+def test_eugene_fixture_quotes_satisfy_the_cover_rule():
+    fx = json.loads((ROOT / "tests/fixtures/motion_haru_eugene.json").read_text(encoding="utf-8"))
+    graph = [f for f in fx["fact_sheet"]["number_facts"] if f.get("chart")]
+    source = "\n".join(r["quote"] for f in graph for r in f["source_refs"])
+    assert len(graph) == 5
+    for f in graph:
+        assert report_evidence.chart_value_in_source_quote(f, source) is True, f["fact_id"]
+
+
+# ── 그래프 시점 상한(W3) ─────────────────────────────────────
+
+def _body(i):
+    return {"fact_id": f"n{i}", "value": i, "unit": "%", "metric": f"m{i}", "display": f"지표{i}"}
+
+
+def test_graph_values_are_capped_and_do_not_push_out_core_numbers(caplog):
+    graph = [{**_point(f"1Q{18 + i}", 100 + i, ""), "fact_id": f"g{i}"} for i in range(8)]
+    other = [{**_point(f"2Q{18 + i}", 200 + i, ""), "fact_id": f"o{i}", "chart": "other"} for i in range(3)]
+    body = [_body(i) for i in range(25)]
+    out = report_factsheet.normalize_factsheet({"number_facts": graph + other + body})["number_facts"]
+    assert [f["fact_id"] for f in out if f["chart"]] == ["g0", "g3", "g4", "g5", "g6", "g7"]   # 첫 시점 + 최근
+    assert [f["fact_id"] for f in out if not f["chart"]] == [f"n{i}" for i in range(14)]
+    assert len(out) == config.FACTSHEET_MAX_NUMBER_FACTS
+    assert "그래프 값" in caplog.text
+
+
+def test_single_point_graph_does_not_beat_a_series():
+    lone = {**_point("3Q18", 1, ""), "fact_id": "lone", "chart": "lone"}
+    series = [_point("3Q25", 84272, ""), _point("3Q26", 270587, "")]
+    out = report_factsheet.normalize_factsheet({"number_facts": [lone] + series})["number_facts"]
+    assert [f["fact_id"] for f in out] == ["op_3q25", "op_3q26"]

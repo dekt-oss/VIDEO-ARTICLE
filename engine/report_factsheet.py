@@ -366,6 +366,31 @@ def _dedupe_semantic(facts: list[dict[str, Any]],
     return out
 
 
+def _trim_chart_facts(facts: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """그래프 값은 **그래프 1개·시점 상한**까지(프롬프트 지시를 코드가 강제). 순서는 그대로 둔다.
+
+    시점이 2개 이상인 첫 그래프를 고르고(없으면 첫 그래프), 넘치면 첫 시점 + 최근 시점들을 남긴다.
+    나머지 그래프 값은 버린다 — 일반 수치로 돌리면 다시 20개 예산을 먹는다.
+    """
+    graphs: dict[str, list[dict[str, Any]]] = {}
+    for f in facts:
+        if gid := str(f.get("chart") or "").strip():
+            graphs.setdefault(gid, []).append(f)
+    if not graphs:
+        return facts
+    points = next((g for g in graphs.values() if len({f.get("period") for f in g}) >= 2),
+                  next(iter(graphs.values())))
+    cap = max(0, min(config.FACTSHEET_MAX_CHART_POINTS,
+                     config.FACTSHEET_MAX_NUMBER_FACTS - config.FACTSHEET_MIN_NON_CHART_FACTS))
+    if len(points) > cap:
+        points = (points[:1] + points[len(points) - max(cap - 1, 0):])[:cap]
+    keep = {id(f) for f in points}
+    out = [f for f in facts if not str(f.get("chart") or "").strip() or id(f) in keep]
+    if len(out) < len(facts):
+        log.warning("그래프 값 %d건 제거 — 그래프 1개·시점 최대 %d개", len(facts) - len(out), cap)
+    return out
+
+
 def normalize_factsheet(obj: dict[str, Any],
                         *, packet: dict[str, Any] | None = None) -> dict[str, Any]:
     """LLM 출력 정규화.
@@ -399,24 +424,28 @@ def normalize_factsheet(obj: dict[str, Any],
     #    _dedupe_fact_ids 는 id 중복만 개명할 뿐 의미 중복을 걸러 주지 않는다(리뷰 지적).
     # ★ 원문이 있으면 인용의 **실재 여부**까지 보고 고른다. 없으면 길이만 본다.
     source_text = str((packet or {}).get("text") or "")
-    facts = _dedupe_semantic(facts, source_text)
+    facts = _trim_chart_facts(_dedupe_semantic(facts, source_text))
     # ③ 프롬프트의 개수 지시를 코드가 다시 강제한다.
     if len(facts) > config.FACTSHEET_MAX_NUMBER_FACTS:
         log.warning("number_facts %d개 → 상한 %d개로 자른다", len(facts),
                     config.FACTSHEET_MAX_NUMBER_FACTS)
-        kept, cut = (facts[:config.FACTSHEET_MAX_NUMBER_FACTS],
-                     facts[config.FACTSHEET_MAX_NUMBER_FACTS:])
+        # 그래프 값(위에서 상한 이하)은 자리를 지키고, 남은 예산을 일반 수치가 앞에서부터 채운다.
+        body = [f for f in facts if not str(f.get("chart") or "").strip()]
+        cut = body[config.FACTSHEET_MAX_NUMBER_FACTS - (len(facts) - len(body)):]
+        dropped = {id(f) for f in cut}
+        kept = [f for f in facts if id(f) not in dropped]
         # ★ 앞에서부터 자르는 원칙은 지킨다(모델이 중요한 것부터 쓰도록 프롬프트가 지시한다).
         #   단 **한 가지 경우만 예외다**: 남긴 20개에 쓸 만한 인용이 하나도 없는데 잘려 나갈
         #   쪽에는 있는 경우. 그대로 두면 attach_evidence 가 no_fact_has_source_ref 로 시트를
         #   통째로 막는다 — 근거가 있었는데 우리가 버려서 막히는 것이다(리뷰 지적).
-        #   순서를 흔들지 않게 **맨 뒤 한 자리만** 인용 있는 첫 사실로 바꾼다.
+        #   순서를 흔들지 않게 **일반 수치의 맨 뒤 한 자리만** 인용 있는 첫 사실로 바꾼다.
         if kept and not any(_usable_refs(f, source_text) for f in kept):
             rescue = next((f for f in cut if _usable_refs(f, source_text)), None)
             if rescue is not None:
                 log.warning("상한 안에 인용이 하나도 없어 %s 를 살려 넣는다",
                             rescue.get("fact_id"))
-                kept[-1] = rescue
+                last = max(i for i, f in enumerate(kept) if not str(f.get("chart") or "").strip())
+                kept[last] = rescue
         facts = kept
     out["number_facts"] = _dedupe_fact_ids(facts)
     # numbers 는 display 에서 파생(기존 소비자 계약 유지: list[str]).

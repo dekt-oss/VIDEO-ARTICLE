@@ -44,6 +44,7 @@ const FACTSHEET_MAX_TOKENS = Number(Deno.env.get("LLM_FACTSHEET_MAX_TOKENS") ?? 
 const MAX_NUMBER_FACTS = Number(Deno.env.get("FACTSHEET_MAX_NUMBER_FACTS") ?? "20");
 // engine/config.py:FACTSHEET_MAX_CHART_POINTS 트윈.
 const MAX_CHART_POINTS = Number(Deno.env.get("FACTSHEET_MAX_CHART_POINTS") ?? "6");
+const MIN_NON_CHART_FACTS = 14;   // FACTSHEET_MIN_NON_CHART_FACTS 트윈
 const CALL_TIMEOUT_MS = 60_000;
 
 // engine/config.py 트윈 — EVIDENCE_QUOTE_MAX_CHARS · EVIDENCE_MAX_SOURCE_REFS ·
@@ -510,6 +511,26 @@ function normalizeNumberFact(item: any, index: number, chunks: any[] = []) {
   };
 }
 
+/** engine/report_factsheet._trim_chart_facts 트윈 — 그래프 1개·시점 상한. */
+function trimChartFacts(facts: any[]): any[] {
+  const graphs = new Map<string, any[]>();
+  for (const f of facts) {
+    const gid = String(f.chart ?? "").trim();
+    if (gid) graphs.set(gid, [...(graphs.get(gid) ?? []), f]);
+  }
+  if (graphs.size === 0) return facts;
+  const all = [...graphs.values()];
+  let points = all.find((g) => new Set(g.map((f: any) => f.period)).size >= 2) ?? all[0];
+  const cap = Math.max(0, Math.min(MAX_CHART_POINTS, MAX_NUMBER_FACTS - MIN_NON_CHART_FACTS));
+  if (points.length > cap) {
+    points = [...points.slice(0, 1), ...points.slice(points.length - Math.max(cap - 1, 0))].slice(0, cap);
+  }
+  const keep = new Set(points);
+  const out = facts.filter((f: any) => !String(f.chart ?? "").trim() || keep.has(f));
+  if (out.length < facts.length) console.warn(`그래프 값 ${facts.length - out.length}건 제거 — 그래프 1개·시점 최대 ${cap}개`);
+  return out;
+}
+
 function normalizeFactsheet(obj: any, chunks: any[] = [], sourceText = "") {
   const out: Record<string, any> = { company: String(obj?.company ?? "") };
   for (const k of FS_LIST_KEYS) {
@@ -580,17 +601,22 @@ function normalizeFactsheet(obj: any, chunks: any[] = [], sourceText = "") {
       kept[prev].period = lose.period;
     }
   }
-  facts = kept;
+  facts = trimChartFacts(kept);
   // ★ 프롬프트의 개수 지시를 코드가 다시 강제한다(engine/report_factsheet 트윈).
   //   모델이 안 지키는 것을 실측했으므로 지시만 믿을 수 없다.
   if (facts.length > MAX_NUMBER_FACTS) {
-    const cut = facts.slice(MAX_NUMBER_FACTS);
-    facts.length = MAX_NUMBER_FACTS;
+    // 그래프 값은 자리를 지키고, 남은 예산을 일반 수치가 앞에서부터 채운다.
+    const isBody = (f: any) => !String(f.chart ?? "").trim();
+    const body = facts.filter(isBody);
+    const cut = body.slice(MAX_NUMBER_FACTS - (facts.length - body.length));
+    const dropped = new Set(cut);
+    facts = facts.filter((f: any) => !dropped.has(f));
+    facts.length = MAX_NUMBER_FACTS;   // 어떤 경우에도 넘지 않는 최종 상한
     // ★ 남긴 것에 쓸 만한 인용이 하나도 없는데 잘려 나갈 쪽에 있으면 맨 뒤 한 자리를 바꾼다 —
     //   그대로 두면 근거 게이트가 no_fact_has_source_ref 로 시트를 통째로 막는다.
     if (facts.length > 0 && !facts.some((f: any) => usableRefs(f) > 0)) {
       const rescue = cut.find((f: any) => usableRefs(f) > 0);
-      if (rescue) facts[facts.length - 1] = rescue;
+      if (rescue) facts[facts.map(isBody).lastIndexOf(true)] = rescue;
     }
   }
   const seen: Record<string, number> = {};

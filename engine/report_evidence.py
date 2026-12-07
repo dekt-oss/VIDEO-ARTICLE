@@ -370,10 +370,130 @@ def normalize_source_refs(value: Any, chunks: Any) -> list[dict[str, Any]]:
     return out[: config.EVIDENCE_MAX_SOURCE_REFS]
 
 
+# 나레이션에서 **시점**을 가리키는 표기. 시청자에게 수치로 들리지 않으므로 밀도 계산에서 뺀다.
+# 뒤에 자릿수 단위가 붙은 것(2,000억)은 값이므로 연도로 보지 않는다.
+_PERIOD_MARKER_RE = re.compile(
+    r"(?:19|20)\d{2}\s*년"                       # 2026년
+    r"|(?:19|20)\d{2}\s*[FEP]\b"                 # 2026F
+    r"|\bFY\s*\d{2,4}"                           # FY26
+    # 2Q26 · 1H26 · 3Q26F(전망). 끝의 [FEP] 를 허용하지 않으면 "3Q26F" 가 통째로 안 걸린다
+    # — \b 가 뒤따르는 F 때문에 실패하기 때문이다(실측: 차트 축 라벨이 기간으로 안 읽혔다).
+    r"|[1-4]\s*[QH]\s*(?:19|20)?\d{2}\s*[FEP]?\b"
+    r"|\d{1,2}\s*분기"                            # 3분기
+    r"|\b\d{2}\s*년(?![\d])"                      # 26년
+    r"|(?:19|20)\d{2}(?![\d,.]|\s*[조억만천원%배])"  # 문장 속 홑 연도(2026 대비)
+)
+
+
+# ─────────────────────────────────────────────────────────────
+# 표지 차트 전용 판정 — 막대는 화면 첫 장에 크게 나가므로 위 4종보다 좁게 본다.
+# ─────────────────────────────────────────────────────────────
+# re.ASCII: '3Q22는' 처럼 조사가 붙어도 \b 가 성립해야 한다(놓친 시점이 있으면 다른 시점의 값을 가져간다).
+_CHART_PERIOD_RE = re.compile(_PERIOD_MARKER_RE.pattern, re.ASCII)
+
+
+def _compact(text: str) -> str:
+    """인용↔원문 **그대로** 대조용 — 폭·천 단위 쉼표·공백 차이만 없앤다. 숫자 사이 공백은 남긴다(두 칸이 한 값이 되면 안 된다).
+
+    shortcut: 소수점·부호까지 글자 그대로 요구한다. 따옴표 모양만 달라도 차트가 빠지면 그때 정규화를 넓힌다.
+    """
+    s = unicodedata.normalize("NFKC", text or "")
+    s = " ".join(re.sub(r"(?<=\d),(?=\d{3})", "", s).split())
+    return re.sub(r"(?<!\d) | (?!\d)", "", s)
+
+
+def _verbatim(quote: str, source: str) -> bool:
+    """_compact 된 인용이 _compact 된 원문에 있나. 숫자 중간·부호 뒤에서 잘라 낸 인용은 아니다."""
+    head = ""
+    if quote[:1].isdigit():
+        head = r"(?<!\d)(?<!\d\.)"
+        if not _CHART_PERIOD_RE.match(quote):     # 시점 앞의 '-' 는 글머리표, 값 앞의 '-'·'△' 는 부호다
+            head += r"(?<![\-−△▽▼])"
+    tail = r"(?!\.?\d)" if quote[-1:].isdigit() else ""
+    return bool(re.search(head + re.escape(quote) + tail, source))
+
+
+def _period_key(period: str) -> str:
+    return re.sub(r"년$", "", "".join(period.split())).upper()
+
+
+def _unit_values(segment: str, unit: str, header: bool) -> list[float]:
+    """구간에서 그 단위가 붙은 값들(순서대로, 부호 포함). header 면 단위 없는 표 칸 숫자도 그 단위다."""
+    aliases = {**_UNIT_ALIASES, **config.EVIDENCE_CHART_UNIT_ALIASES}
+    want = aliases.get(unit, unit)
+    spellings = sorted({unit, *(k for k, v in aliases.items() if v == want)}, key=len, reverse=True)
+    unit_re = re.compile(r"\s*(?:" + "|".join(map(re.escape, spellings)) + ")")
+    # '1조 5,791억' 은 한 값이다 — 토막(5,791억)을 따로 읽지 않는다.
+    compound = [(s, e) for _v, s, e in korean_scaled_spans(segment) if len(_KO_NUM_RE.findall(segment[s:e])) > 1]
+    out: list[float] = []
+    for m in re.finditer(r"\d+(?:,\d{3})*(?:\.\d+)?", segment):
+        if any(s <= m.start() < e for s, e in compound):
+            continue
+        hit = unit_re.match(segment, m.end())
+        if hit:
+            if re.compile(config.EVIDENCE_CHART_UNIT_CONTINUATION).match(segment, hit.end()):
+                continue
+        elif not header or re.match(r"\s*[%A-Za-z가-힣]", segment[m.end():]):
+            continue
+        sign = ""
+        before = segment[:m.start()].rstrip()
+        for mark, value in config.MOTION_SIGN_MARKS.items():
+            if before.endswith(mark):
+                sign = value
+                break
+        out.append(float(sign + m.group(0).replace(",", "")))
+    return out
+
+
+def _quote_pairs_value(quote: str, period: str, value: float, unit: str) -> bool:
+    """인용 **하나** 안에서 period 의 값이 value 인가. 확신할 수 없으면 False.
+
+    시점이 하나면 그 뒤 첫 값(뒤에 없으면 앞의 값이 딱 하나일 때). 둘 이상이면 각 시점이 다음 시점 전까지를
+    소유한다 — 첫 시점 앞에 값이 있거나, 값 없는 시점(가로형 표)·같은 시점 중복이 있으면 모호하다.
+    """
+    text = unicodedata.normalize("NFKC", quote)
+    marks = list(_CHART_PERIOD_RE.finditer(text))
+    keys = [_period_key(m.group(0)) for m in marks]
+    target = _period_key(period)
+    if target not in keys or len(set(keys)) != len(keys):
+        return False
+    names = "|".join(map(re.escape, {unit, *_UNIT_ALIASES, *config.EVIDENCE_CHART_UNIT_ALIASES}))
+    found = re.search(rf"(?:\(\s*(?:단위\s*:?\s*)?|단위\s*:\s*)({names})(?=\s*[),]|\s|$)", text)
+    aliases = {**_UNIT_ALIASES, **config.EVIDENCE_CHART_UNIT_ALIASES}
+    header = bool(found) and aliases.get(found.group(1), found.group(1)) == aliases.get(unit, unit)
+
+    first = marks[0].start()
+    cut = min(found.end(), first) if header else first   # 머리글 앞 숫자('그림 3')에는 그 단위를 주지 않는다
+    before = _unit_values(text[:cut], unit, False) + _unit_values(text[cut:first], unit, header)
+    ends = [m.start() for m in marks[1:]] + [len(text)]
+    owned = [_unit_values(text[m.end():end], unit, header) for m, end in zip(marks, ends)]
+    if len(marks) == 1:
+        return owned[0][0] == value if owned[0] else before == [value]
+    if before or not all(owned):
+        return False
+    return owned[keys.index(target)][0] == value
+
+
+def chart_value_in_source_quote(fact: dict[str, Any], source_text: str) -> bool | None:
+    """원문에 **실제로 있는** 인용 하나 안에서 이 시점의 값(같은 숫자·단위)이 확인되는가. 판정 불가는 None."""
+    unit = str(fact.get("unit") or "").strip()
+    value = fact.get("value")
+    if not source_text or value is None:
+        return None
+    source = _compact(source_text)
+    for ref in fact.get("source_refs") or []:
+        quote = str(ref.get("quote") or "")
+        if (unit and len(_squash(quote)) >= config.EVIDENCE_QUOTE_MIN_CHARS
+                and _verbatim(_compact(quote), source)
+                and _quote_pairs_value(quote, str(fact.get("period") or ""), float(value), unit)):
+            return True
+    return False
+
+
 def validate_fact(fact: dict[str, Any], source_text: str) -> dict[str, Any]:
     """수치 사실 1개를 원문과 대조한다. **코드 판정** — 모델 자기보고를 덮어쓴다.
 
-    반환은 4종 판정 dict. 판정 불가(원문 없음·인용 없음)는 False 가 아니라 None 이다 —
+    반환은 4종 판정 dict(그래프 사실은 표지 전용 판정 하나 더). 판정 불가(원문 없음·인용 없음)는 False 가 아니라 None 이다 —
     "검증했더니 틀렸다"와 "검증할 수 없었다"를 섞으면 게이트가 거짓말을 한다.
     """
     refs = fact.get("source_refs") or []
@@ -389,12 +509,15 @@ def validate_fact(fact: dict[str, Any], source_text: str) -> dict[str, Any]:
             number_match = value_supported_by_quote(fact.get("value"), joined)
 
     unit_match = bool(normalize_unit(fact.get("unit"))) if fact.get("value") is not None else None
-    return {
+    out = {
         "number_match": number_match,
         "unit_match": unit_match,
         "period_match": period_is_explicit(fact.get("period")),
         "quote_supports_claim": quote_supports,
     }
+    if str(fact.get("chart") or "").strip():
+        out["chart_value_in_source_quote"] = chart_value_in_source_quote(fact, source_text)
+    return out
 
 
 def attach_evidence(fact_sheet: dict[str, Any], packet: dict[str, Any] | None) -> dict[str, Any]:
@@ -562,21 +685,6 @@ def validate_story_plan(plan: dict[str, Any], fact_sheet: dict[str, Any]) -> lis
             seen[ref] = seen.get(ref, 0) + 1
     out.extend(f"evidence_reused:{ref}" for ref, n in seen.items() if n > 1)
     return sorted(set(out))
-
-
-# 나레이션에서 **시점**을 가리키는 표기. 시청자에게 수치로 들리지 않으므로 밀도 계산에서 뺀다.
-# 뒤에 자릿수 단위가 붙은 것(2,000억)은 값이므로 연도로 보지 않는다.
-_PERIOD_MARKER_RE = re.compile(
-    r"(?:19|20)\d{2}\s*년"                       # 2026년
-    r"|(?:19|20)\d{2}\s*[FEP]\b"                 # 2026F
-    r"|\bFY\s*\d{2,4}"                           # FY26
-    # 2Q26 · 1H26 · 3Q26F(전망). 끝의 [FEP] 를 허용하지 않으면 "3Q26F" 가 통째로 안 걸린다
-    # — \b 가 뒤따르는 F 때문에 실패하기 때문이다(실측: 차트 축 라벨이 기간으로 안 읽혔다).
-    r"|[1-4]\s*[QH]\s*(?:19|20)?\d{2}\s*[FEP]?\b"
-    r"|\d{1,2}\s*분기"                            # 3분기
-    r"|\b\d{2}\s*년(?![\d])"                      # 26년
-    r"|(?:19|20)\d{2}(?![\d,.]|\s*[조억만천원%배])"  # 문장 속 홑 연도(2026 대비)
-)
 
 
 def spoken_numbers(text: str) -> list[float]:

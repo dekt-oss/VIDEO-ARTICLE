@@ -329,6 +329,12 @@ LLM_FACTSHEET_MAX_TOKENS: int = _get_int("LLM_FACTSHEET_MAX_TOKENS", 16384)
 FACTSHEET_MAX_NUMBER_FACTS: int = _get_int("FACTSHEET_MAX_NUMBER_FACTS", 20)
 # 표지 차트용 그래프 값(리포트, number_facts 의 chart) — 핵심 그래프 1개의 시점 상한. 위 개수 예산 안에 든다.
 FACTSHEET_MAX_CHART_POINTS: int = _get_int("FACTSHEET_MAX_CHART_POINTS", 6)
+# 위 예산 중 그래프가 아닌 수치 몫의 하한 — 그래프 값이 핵심 수치(목표주가·실적)를 밀어내지 못한다.
+FACTSHEET_MIN_NON_CHART_FACTS: int = 14
+# 표지 차트 판정 전용 단위 별칭(report_evidence._UNIT_ALIASES 에 더한다 — 근거 게이트의 unit_norm 은 안 바뀐다).
+EVIDENCE_CHART_UNIT_ALIASES: dict[str, str] = {"십억원": "십억원", "십억": "십억원", "백만원": "백만원"}
+# 인용에서 단위 글자 뒤에 이것이 이어지면 다른 단위다('억' 뒤 '달러', '%' 뒤 'p').
+EVIDENCE_CHART_UNIT_CONTINUATION: str = r"\s*(?:달러|불|엔|위안|유로|원|USD|[pP]|포인트)"
 # 논문 Fact Sheet 의 claim 상한. ★ 같은 사고가 논문 라인에서 재현됐다(2026-08-29):
 #   원문 전문(34,835자)을 추출 프롬프트에 넣자 **16384 토큰에서 잘렸다** — 리포트 라인이
 #   2026-08-03 에 겪은 것과 같은 자리다. claim 하나가 20개 필드(population·sample_size·

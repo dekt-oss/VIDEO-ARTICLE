@@ -52,7 +52,8 @@
     "unit": "십억원",
     "metric": "3분기 코스피 영업이익",
     "source_page": 5,
-    "validation": {"number_match": true, "quote_supports_claim": true},
+    "source_refs": [{"quote": "3Q22 영업이익 55,187 십억원"}],
+   "validation": {"number_match": true, "quote_supports_claim": true, "chart_value_in_source_quote": true},
     "chart": "kospi_op_3q",
     "period": "3Q22"
    },
@@ -62,7 +63,8 @@
     "unit": "십억원",
     "metric": "3분기 코스피 영업이익",
     "source_page": 5,
-    "validation": {"number_match": true, "quote_supports_claim": true},
+    "source_refs": [{"quote": "3Q23 영업이익 52,877 십억원"}],
+   "validation": {"number_match": true, "quote_supports_claim": true, "chart_value_in_source_quote": true},
     "chart": "kospi_op_3q",
     "period": "3Q23"
    },
@@ -72,7 +74,8 @@
     "unit": "십억원",
     "metric": "3분기 코스피 영업이익",
     "source_page": 5,
-    "validation": {"number_match": true, "quote_supports_claim": true},
+    "source_refs": [{"quote": "3Q24 영업이익 68,341 십억원"}],
+   "validation": {"number_match": true, "quote_supports_claim": true, "chart_value_in_source_quote": true},
     "chart": "kospi_op_3q",
     "period": "3Q24"
    },
@@ -82,7 +85,8 @@
     "unit": "십억원",
     "metric": "3분기 코스피 영업이익",
     "source_page": 5,
-    "validation": {"number_match": true, "quote_supports_claim": true},
+    "source_refs": [{"quote": "3Q25 영업이익 84,272 십억원"}],
+   "validation": {"number_match": true, "quote_supports_claim": true, "chart_value_in_source_quote": true},
     "chart": "kospi_op_3q",
     "period": "3Q25"
    },
@@ -92,7 +96,8 @@
     "unit": "십억원",
     "metric": "3분기 코스피 영업이익",
     "source_page": 5,
-    "validation": {"number_match": true, "quote_supports_claim": true},
+    "source_refs": [{"quote": "3Q26 영업이익 270,587 십억원"}],
+   "validation": {"number_match": true, "quote_supports_claim": true, "chart_value_in_source_quote": true},
     "chart": "kospi_op_3q",
     "period": "3Q26"
    }

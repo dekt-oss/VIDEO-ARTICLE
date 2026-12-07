@@ -23,6 +23,7 @@ from pathlib import Path
 
 import pytest
 
+from engine import config, report_factsheet
 from engine import report_evidence as ev
 
 INDEX_TS = Path(__file__).resolve().parents[1] / "supabase/functions/generate-report-draft/index.ts"
@@ -138,3 +139,58 @@ def test_locate_chunk_matches_engine():
     ts = _run_node({"mode": "locate", "cases": LOCATE_CASES})
     py = [ev.locate_chunk(c["quote"], c["chunks"]) for c in LOCATE_CASES]
     assert ts == py, f"chunk_id 해소가 갈린다: python={py} ts={ts}"
+
+
+# ── normalizeFactsheet — 그래프 1개·시점 상한·20개 예산이 두 경로에서 같아야 한다 ──
+
+def _extract_normalize_js() -> str:
+    src = INDEX_TS.read_text(encoding="utf-8")
+    consts = re.findall(r"^const (?:MAX_NUMBER_FACTS|MAX_CHART_POINTS|MIN_NON_CHART_FACTS|QUOTE_MAX_CHARS|"
+                        r"SOURCE_REFS_MAX|QUOTE_MIN_CHARS) = .*$", src, re.M)
+    assert len(consts) == 6, consts
+    blocks = [re.search(p, src, re.M | re.S) for p in (
+        r"^const UNIT_ALIASES\b.*?^function canonCompValue\(.*?^}",
+        r"^const FS_LIST_KEYS\b.*?^function normalizeFactsheet\(.*?^}")]
+    assert all(blocks), "normalizeFactsheet 블록을 못 찾았다 — 엣지 함수 구조가 바뀌었으면 이 테스트를 고쳐라"
+    code = "\n".join(b.group(0) for b in blocks)
+    # TS → JS: 이 블록의 타입 표기만 지운다(CI 의 node 는 TS 를 못 읽을 수 있다).
+    code = code.replace(" as const", "")
+    code = re.sub(r"new (Map|Set)<[^()]*>\(", r"new \1(", code)
+    code = re.sub(r": (?:Record<[^>]*>|number \| null|any\[\]|any|number|string)(?=\s*(?:[),;{]|=))", "", code)
+    return ("const Deno = { env: { get: () => undefined } };\n" + "\n".join(consts) + "\n" + code +
+            "\nconsole.log(JSON.stringify(JSON.parse(process.argv[2]).map((c) =>\n"
+            "  normalizeFactsheet({ number_facts: c.facts }, [], c.source).number_facts\n"
+            "    .map((f) => [f.fact_id, f.chart]))));\n")
+
+
+def _num(i, **kw):
+    return {"fact_id": f"n{i}", "value": i, "unit": "%", "metric": f"m{i}", **kw}
+
+
+def _normalize_cases() -> list[dict]:
+    graph = [_num(100 + i, chart="a", period=f"1Q{18 + i}") for i in range(8)]
+    other = [_num(200 + i, chart="b", period=f"2Q{18 + i}") for i in range(3)]
+    lone = [_num(300, chart="lone", period="3Q18")]
+    body = [_num(i) for i in range(25)]
+    quote = "영업이익 99% 증가를 전망한다"   # 값까지 든 인용 — 값 없는 인용의 판정 차이는 이 시험 범위 밖
+    cited = _num(99, source_refs=[{"quote": quote}])
+    return [{"facts": graph + other + body, "source": ""},
+            {"facts": lone + body[:3] + graph[:3], "source": ""},
+            {"facts": body, "source": ""},
+            {"facts": body + graph[:2] + [cited], "source": quote + "."},
+            {"facts": body[:20] + [cited] + graph[:2], "source": ""}]
+
+
+@pytest.mark.skipif(shutil.which("node") is None, reason="node 없음")
+def test_normalize_factsheet_chart_caps_match_engine():
+    cases = _normalize_cases()
+    with tempfile.TemporaryDirectory() as d:
+        path = Path(d) / "twin.mjs"
+        path.write_text(_extract_normalize_js(), encoding="utf-8")
+        proc = subprocess.run(["node", str(path), json.dumps(cases, ensure_ascii=False)],
+                              capture_output=True, text=True, encoding="utf-8", timeout=60)
+    assert proc.returncode == 0, f"node 실행 실패:\n{proc.stderr}"
+    py = [[[f["fact_id"], f.get("chart", "")] for f in report_factsheet.normalize_factsheet(
+        {"number_facts": c["facts"]}, packet={"text": c["source"]})["number_facts"]] for c in cases]
+    assert json.loads(proc.stdout) == py
+    assert len(py[0]) == config.FACTSHEET_MAX_NUMBER_FACTS and sum(1 for _, g in py[0] if g) == 6

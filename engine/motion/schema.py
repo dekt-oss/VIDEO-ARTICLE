@@ -413,7 +413,8 @@ def _cover_chart(raw: Any, facts: list[Any], fact_sheet: dict | None,
                  warns: list[str]) -> tuple[dict | None, list[Any]]:
     """표지 차트. **근거는 그래프 사실(number_facts 의 `chart`=그래프 id)뿐** — 본문 숫자('개인 +100조')가
     막대가 되면 안 된다(독립 리뷰 F1). 한 차트 = 한 그래프 id, **전부 아니면 없음**.
-    그중에서도 **원문 대조를 통과한 값만** 쓴다(report_evidence.validate_fact) — 판정이 없으면(엣지 폴백 산출물) 못 쓴다.
+    그중에서도 **원문 인용 안에서 시점·값이 확인된 것만** 쓴다(report_evidence.chart_value_in_source_quote) —
+    판정이 없으면(엣지 폴백·옛 Fact Sheet) 못 쓴다.
     그래프 표시 사실이 없는 Fact Sheet 는 경고 없이 chart=None. 반환: (차트, 쓴 그래프 사실)."""
     if not isinstance(raw, dict):
         return None, []
@@ -421,8 +422,7 @@ def _cover_chart(raw: Any, facts: list[Any], fact_sheet: dict | None,
     marked = [f for f in nfs if isinstance(f, dict) and str(f.get("chart") or "").strip()]
     if not marked:
         return None, []
-    graph = [f for f in marked if (f.get("validation") or {}).get("number_match") is True
-             and f["validation"].get("quote_supports_claim") is True]
+    graph = [f for f in marked if (f.get("validation") or {}).get("chart_value_in_source_quote") is True]
     items = raw.get("series") if isinstance(raw.get("series"), list) else []
     series, used = [], []
     for it in items:
