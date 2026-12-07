@@ -1,0 +1,26 @@
+<template>
+  <style>
+    @font-face { font-family: 'Wanted Sans'; src: url('assets/fonts/WantedSans-ExtraBold.otf'); font-weight: 800; }
+    @font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-Bold.woff2'); font-weight: 700; }
+    @font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-SemiBold.woff2'); font-weight: 600; }
+    @font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-ExtraBold.woff2'); font-weight: 800; }
+    #root { position: absolute; inset: 0; overflow: hidden; font-family: 'Pretendard'; color: #1F2A44; }
+    .world { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; overflow: visible; }
+    .wwrap { position: absolute; inset: 0; transform: translateY(110px); }
+    .capbox { position: absolute; left: 234px; width: 606px; top: 1052px; height: 176px; }
+    .captext { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 800; font-size: 38px; line-height: 1.4; letter-spacing: -0.03em; color: #1F2A44; opacity: 0; }
+    .captext b { font-weight: 800; }
+    .boombox { position: absolute; width: 600px; height: 120px; display: flex; align-items: center; justify-content: center; }
+    .boom { display: inline-block; font-family: 'Wanted Sans'; font-weight: 800; letter-spacing: -0.03em; -webkit-text-stroke: 6px #0E1525; paint-order: stroke fill; opacity: 0; white-space: nowrap; }
+    .chip { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: 34px; padding: 6px 18px; border-radius: 14px; border: 3px solid #0E1525; background: #FFF8EE; color: #1F2A44; white-space: nowrap; opacity: 0; }
+
+  </style>
+  <div id="root" data-composition-id="thumb" data-width="1080" data-height="1920">
+    <div style="position:absolute; inset:0; background:#120A05;"><img id="th-p0" src="assets/img/thumb_cover.jpg" style="position:absolute; left:0; top:0; width:1080px; height:1920px; object-fit:cover;" alt=""></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.set(["#th-p0"], { opacity: 1 }, 0);
+    window.__timelines["thumb"] = tl;
+  </script>
+</template>

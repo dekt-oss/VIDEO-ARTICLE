@@ -1,0 +1,70 @@
+<template>
+  <style>
+    @font-face { font-family: 'Wanted Sans'; src: url('assets/fonts/WantedSans-ExtraBold.otf'); font-weight: 800; }
+    @font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-Bold.woff2'); font-weight: 700; }
+    @font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-SemiBold.woff2'); font-weight: 600; }
+    @font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-ExtraBold.woff2'); font-weight: 800; }
+    #root { position: absolute; inset: 0; overflow: hidden; font-family: 'Pretendard'; color: #1F2A44; }
+    .world { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; overflow: visible; }
+    .wwrap { position: absolute; inset: 0; transform: translateY(110px); }
+    .capbox { position: absolute; left: 234px; width: 606px; top: 1052px; height: 176px; }
+    .captext { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 800; font-size: 38px; line-height: 1.4; letter-spacing: -0.03em; color: #1F2A44; opacity: 0; }
+    .captext b { font-weight: 800; }
+    .boombox { position: absolute; width: 600px; height: 120px; display: flex; align-items: center; justify-content: center; }
+    .boom { display: inline-block; font-family: 'Wanted Sans'; font-weight: 800; letter-spacing: -0.03em; -webkit-text-stroke: 6px #0E1525; paint-order: stroke fill; opacity: 0; white-space: nowrap; }
+    .chip { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: 34px; padding: 6px 18px; border-radius: 14px; border: 3px solid #0E1525; background: #FFF8EE; color: #1F2A44; white-space: nowrap; opacity: 0; }
+
+  </style>
+  <div id="root" data-composition-id="famous" data-width="1080" data-height="1920">
+    <style>
+    .ph { position: absolute; border: 7px solid #FFF8EE; border-radius: 20px; overflow: hidden; box-shadow: 0 14px 0 rgba(0,0,0,0.35), 0 0 0 4px #0E1525; opacity: 0; background: #fff; }
+    .ph img { width: 100%; height: 100%; display: block; }
+    .ph .cr { position: absolute; right: 10px; bottom: 8px; font-size: 19px; font-weight: 700; color: #fff; background: rgba(0,0,0,0.55); padding: 2px 10px; border-radius: 8px; }
+
+    .app { position: absolute; border: 6px solid #0E1525; border-radius: 34px; overflow: hidden; background: #fff; box-shadow: 0 14px 0 rgba(0,0,0,0.35); opacity: 0; }
+    .app img { width: 100%; height: 100%; object-fit: cover; object-position: top; display: block; }
+    .card { position: absolute; border: 5px solid #0E1525; border-radius: 24px; background: #FFF8EE; box-shadow: 0 10px 0 rgba(0,0,0,0.35); opacity: 0; text-align: center; padding: 20px 18px; color: #1F2A44; }
+    .card .t { font-family: 'Wanted Sans'; font-weight: 800; font-size: 46px; line-height: 1.15; letter-spacing: -0.03em; }
+    .card .s { font-weight: 800; font-size: 30px; line-height: 1.35; margin-top: 8px; }
+    .src { position: absolute; font-size: 22px; font-weight: 700; color: #F6D9B8; background: rgba(0,0,0,0.5); padding: 3px 12px; border-radius: 8px; opacity: 0; white-space: nowrap; }
+</style><div id="fa-world-wrap" class="wwrap"><svg class="world" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg"><defs>
+  <filter id="fa-b4" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="4"/></filter>
+  <filter id="fa-b10" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="10"/></filter>
+  <filter id="fa-b22" x="-50%" y="-50%" width="200%" height="200%"><feGaussianBlur stdDeviation="22"/></filter>
+  <filter id="fa-glow" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="9" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <filter id="fa-shadow" x="-30%" y="-30%" width="160%" height="160%"><feDropShadow dx="6" dy="10" stdDeviation="8" flood-color="#000" flood-opacity="0.55"/></filter>
+  <linearGradient id="fa-a12" x1="0" x2="1"><stop offset="0" stop-color="#8F5A12"/><stop offset="0.3" stop-color="#E9B04A"/><stop offset="0.42" stop-color="#FFE3A0"/><stop offset="0.7" stop-color="#D08C25"/><stop offset="1" stop-color="#7A4A0C"/></linearGradient>
+  <linearGradient id="fa-a18" x1="0" x2="1"><stop offset="0" stop-color="#4A1A05"/><stop offset="0.3" stop-color="#A9461A"/><stop offset="0.42" stop-color="#E7894A"/><stop offset="0.7" stop-color="#8E3610"/><stop offset="1" stop-color="#3A1404"/></linearGradient>
+  <linearGradient id="fa-lshade" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.38"/></linearGradient>
+  <linearGradient id="fa-glass" x1="0" x2="1"><stop offset="0" stop-color="#fff" stop-opacity="0.34"/><stop offset="0.13" stop-color="#fff" stop-opacity="0.07"/><stop offset="0.5" stop-color="#fff" stop-opacity="0.02"/><stop offset="0.86" stop-color="#fff" stop-opacity="0.06"/><stop offset="1" stop-color="#fff" stop-opacity="0.3"/></linearGradient>
+  <linearGradient id="fa-bglass" x1="0" x2="1"><stop offset="0" stop-color="#DDE7E2" stop-opacity="0.5"/><stop offset="0.12" stop-color="#fff" stop-opacity="0.1"/><stop offset="0.5" stop-color="#fff" stop-opacity="0.03"/><stop offset="0.88" stop-color="#fff" stop-opacity="0.08"/><stop offset="1" stop-color="#C9D6D0" stop-opacity="0.45"/></linearGradient>
+  <linearGradient id="fa-bar" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#6B3D1C"/><stop offset="0.08" stop-color="#4A2812"/><stop offset="1" stop-color="#1E0F06"/></linearGradient>
+  <linearGradient id="fa-wood" x1="0" x2="1"><stop offset="0" stop-color="#3A1E0C"/><stop offset="0.25" stop-color="#8A5328"/><stop offset="0.42" stop-color="#A86A36"/><stop offset="0.7" stop-color="#6E3F1C"/><stop offset="1" stop-color="#2A1408"/></linearGradient>
+  <linearGradient id="fa-cork" x1="0" x2="1"><stop offset="0" stop-color="#3B2412"/><stop offset="0.35" stop-color="#9A6A3E"/><stop offset="1" stop-color="#2E1A0C"/></linearGradient>
+  <linearGradient id="fa-label" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#F7EBCD"/><stop offset="1" stop-color="#E3CD9A"/></linearGradient>
+  <linearGradient id="fa-metal" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#6E6A64"/><stop offset="0.35" stop-color="#2E2B28"/><stop offset="1" stop-color="#151311"/></linearGradient>
+  <linearGradient id="fa-gold" x1="0" x2="1"><stop offset="0" stop-color="#8C6A22"/><stop offset="0.45" stop-color="#F3D27A"/><stop offset="1" stop-color="#9A7426"/></linearGradient>
+  <radialGradient id="fa-caustic"><stop offset="0" stop-color="#FFC266" stop-opacity="0.85"/><stop offset="1" stop-color="#FFC266" stop-opacity="0"/></radialGradient>
+  <radialGradient id="fa-caustic18"><stop offset="0" stop-color="#F0803A" stop-opacity="0.8"/><stop offset="1" stop-color="#F0803A" stop-opacity="0"/></radialGradient>
+  <radialGradient id="fa-shad"><stop offset="0" stop-color="#000" stop-opacity="0.6"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
+  <radialGradient id="fa-head" cx="0.4" cy="0.38"><stop offset="0" stop-color="#B07440"/><stop offset="0.7" stop-color="#7A4721"/><stop offset="1" stop-color="#4A2810"/></radialGradient>
+  <radialGradient id="fa-honey"><stop offset="0" stop-color="#FFB547" stop-opacity="0.55"/><stop offset="1" stop-color="#FFB547" stop-opacity="0"/></radialGradient>
+  <linearGradient id="fa-sea" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#3E7DA6"/><stop offset="1" stop-color="#173A57"/></linearGradient>
+  <linearGradient id="fa-sky" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#2B3E5E"/><stop offset="1" stop-color="#8098B4"/></linearGradient>
+</defs><linearGradient id="fa-wall" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#0D0704"/><stop offset="0.6" stop-color="#2A160B"/><stop offset="1" stop-color="#0D0704"/></linearGradient><rect x="-400" y="-600" width="1880" height="2600" fill="url(#fa-wall)"/><g><circle cx="534" cy="753" r="41" fill="#F59E5B" opacity="0.12" filter="url(#fa-b10)"/><circle cx="947" cy="786" r="18" fill="#F59E5B" opacity="0.19" filter="url(#fa-b10)"/><circle cx="979" cy="749" r="23" fill="#F59E5B" opacity="0.20" filter="url(#fa-b10)"/><circle cx="691" cy="798" r="20" fill="#C9D8FF" opacity="0.13" filter="url(#fa-b10)"/><circle cx="522" cy="811" r="45" fill="#FFE2A8" opacity="0.13" filter="url(#fa-b10)"/><circle cx="112" cy="496" r="26" fill="#FFC266" opacity="0.24" filter="url(#fa-b10)"/><circle cx="452" cy="844" r="24" fill="#F59E5B" opacity="0.14" filter="url(#fa-b10)"/><circle cx="289" cy="811" r="44" fill="#FFC266" opacity="0.24" filter="url(#fa-b10)"/><circle cx="993" cy="547" r="43" fill="#F59E5B" opacity="0.16" filter="url(#fa-b10)"/><circle cx="104" cy="542" r="18" fill="#C9D8FF" opacity="0.11" filter="url(#fa-b10)"/><circle cx="447" cy="691" r="26" fill="#FFC266" opacity="0.14" filter="url(#fa-b10)"/><circle cx="813" cy="497" r="56" fill="#FFC266" opacity="0.12" filter="url(#fa-b10)"/><circle cx="652" cy="541" r="30" fill="#F59E5B" opacity="0.10" filter="url(#fa-b10)"/><circle cx="145" cy="508" r="52" fill="#FFC266" opacity="0.19" filter="url(#fa-b10)"/><circle cx="646" cy="694" r="52" fill="#FFE2A8" opacity="0.18" filter="url(#fa-b10)"/><circle cx="467" cy="538" r="58" fill="#FFC266" opacity="0.23" filter="url(#fa-b10)"/></g><rect x="-400" y="860" width="1880" height="1040" fill="url(#fa-bar)"/><path d="M-400 894 C300 888 760 902 1480 892" stroke="#2A1508" stroke-opacity="0.45" stroke-width="3" fill="none"/><path d="M-400 930 C300 924 760 938 1480 928" stroke="#2A1508" stroke-opacity="0.45" stroke-width="3" fill="none"/><path d="M-400 972 C300 966 760 980 1480 970" stroke="#2A1508" stroke-opacity="0.45" stroke-width="3" fill="none"/><path d="M-400 1010 C300 1004 760 1018 1480 1008" stroke="#2A1508" stroke-opacity="0.45" stroke-width="3" fill="none"/><rect x="-400" y="860" width="1880" height="5" fill="#A36A3A" opacity="0.85"/></svg><div class="boombox" style="left:240px; top:540px;"><span id="fa-q" class="boom" style="font-size:88px; color:#FDE68A;">하이볼 대표선수?</span></div><div id="fa-a0" class="app" style="left:155px; top:400px; width:270px; height:350px; transform: rotate(-5deg);"><img src="assets/img/app/kakubin_top.jpg" alt=""></div><div id="fa-a1" class="app" style="left:405px; top:400px; width:270px; height:350px; transform: rotate(0deg);"><img src="assets/img/app/jwblack_top.jpg" alt=""></div><div id="fa-a2" class="app" style="left:655px; top:400px; width:270px; height:350px; transform: rotate(5deg);"><img src="assets/img/app/jameson_top.jpg" alt=""></div><div style="position:absolute; left:-10px; top:790px; width:600px; display:flex; justify-content:center;"><span id="fa-k0" class="chip" style="font-size:36px; border-color:#B45309; color:#B45309;">깔끔</span></div><div style="position:absolute; left:240px; top:790px; width:600px; display:flex; justify-content:center;"><span id="fa-k1" class="chip" style="font-size:36px; border-color:#B45309; color:#B45309;">스모키</span></div><div style="position:absolute; left:490px; top:790px; width:600px; display:flex; justify-content:center;"><span id="fa-k2" class="chip" style="font-size:36px; border-color:#B45309; color:#B45309;">부드러움</span></div><div style="position:absolute; left:140px; top:360px; width:800px; display:flex; justify-content:center;"><span id="fa-s" class="src" data-layout-ignore>술째리고 앱 화면</span></div></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#fa-world-wrap", { filter: "blur(10px)" }, { filter: "blur(0px)", duration: 0.25, ease: "power3.out" }, 0);
+    tl.fromTo("#fa-q", { scale: 0.5, opacity: 0, rotation: -9 }, { scale: 1, opacity: 1, rotation: -3, duration: 0.38, ease: "back.out(1.7)", transformOrigin: "50% 50%" }, 0.35);
+    tl.to(["#fa-q"], { opacity: 0, duration: 0.12 }, 2.16);
+    tl.fromTo("#fa-s", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 2.26);
+    tl.fromTo("#fa-a0", { opacity: 0, y: 160, rotation: -9 }, { opacity: 1, x: 0, y: 0, rotation: -5, duration: 0.4, ease: "back.out(1.4)" }, 2.35);
+    tl.fromTo("#fa-a1", { opacity: 0, y: 160, rotation: -4 }, { opacity: 1, x: 0, y: 0, rotation: 0, duration: 0.4, ease: "back.out(1.4)" }, 3.45);
+    tl.fromTo("#fa-a2", { opacity: 0, y: 160, rotation: 1 }, { opacity: 1, x: 0, y: 0, rotation: 5, duration: 0.4, ease: "back.out(1.4)" }, 4.69);
+    tl.fromTo("#fa-k0", { scale: 0.5, opacity: 0, rotation: -6 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.38, ease: "back.out(1.7)", transformOrigin: "50% 50%" }, 2.65);
+    tl.fromTo("#fa-k1", { scale: 0.5, opacity: 0, rotation: -6 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.38, ease: "back.out(1.7)", transformOrigin: "50% 50%" }, 3.75);
+    tl.fromTo("#fa-k2", { scale: 0.5, opacity: 0, rotation: -6 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.38, ease: "back.out(1.7)", transformOrigin: "50% 50%" }, 4.99);
+    window.__timelines["famous"] = tl;
+  </script>
+</template>

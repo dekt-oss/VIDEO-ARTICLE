@@ -1,0 +1,155 @@
+[
+ {
+  "k": 0,
+  "sid": "hook",
+  "who": "R",
+  "file": "assets/vo/b00.mp3",
+  "sec": 2.472,
+  "head": 0.0,
+  "end": 2.229
+ },
+ {
+  "k": 1,
+  "sid": "test",
+  "who": "J",
+  "file": "assets/vo/b01.mp3",
+  "sec": 4.08,
+  "head": 0.148,
+  "end": 4.01
+ },
+ {
+  "k": 2,
+  "sid": "test",
+  "who": "J",
+  "file": "assets/vo/b02.mp3",
+  "sec": 4.68,
+  "head": 0.067,
+  "end": 4.582
+ },
+ {
+  "k": 3,
+  "sid": "test",
+  "who": "J",
+  "file": "assets/vo/b03.mp3",
+  "sec": 3.864,
+  "head": 0.05,
+  "end": 3.735
+ },
+ {
+  "k": 4,
+  "sid": "test",
+  "who": "R",
+  "file": "assets/vo/b04.mp3",
+  "sec": 2.472,
+  "head": 0.0,
+  "end": 2.265
+ },
+ {
+  "k": 5,
+  "sid": "test",
+  "who": "J",
+  "file": "assets/vo/b05.mp3",
+  "sec": 4.296,
+  "head": 0.067,
+  "end": 2.972
+ },
+ {
+  "k": 6,
+  "sid": "why",
+  "who": "R",
+  "file": "assets/vo/b06.mp3",
+  "sec": 2.184,
+  "head": 0.0,
+  "end": 2.025
+ },
+ {
+  "k": 7,
+  "sid": "why",
+  "who": "J",
+  "file": "assets/vo/b07.mp3",
+  "sec": 5.352,
+  "head": 0.138,
+  "end": 5.229
+ },
+ {
+  "k": 8,
+  "sid": "why",
+  "who": "J",
+  "file": "assets/vo/b08.mp3",
+  "sec": 3.264,
+  "head": 0.088,
+  "end": 3.141
+ },
+ {
+  "k": 9,
+  "sid": "famous",
+  "who": "R",
+  "file": "assets/vo/b09.mp3",
+  "sec": 2.016,
+  "head": 0.0,
+  "end": 1.868
+ },
+ {
+  "k": 10,
+  "sid": "famous",
+  "who": "J",
+  "file": "assets/vo/b10.mp3",
+  "sec": 4.608,
+  "head": 0.113,
+  "end": 4.526
+ },
+ {
+  "k": 11,
+  "sid": "market",
+  "who": "J",
+  "file": "assets/vo/b11.mp3",
+  "sec": 6.288,
+  "head": 0.091,
+  "end": 6.229
+ },
+ {
+  "k": 12,
+  "sid": "market",
+  "who": "J",
+  "file": "assets/vo/b12.mp3",
+  "sec": 5.64,
+  "head": 0.083,
+  "end": 5.547
+ },
+ {
+  "k": 13,
+  "sid": "budget",
+  "who": "R",
+  "file": "assets/vo/b13.mp3",
+  "sec": 2.208,
+  "head": 0.0,
+  "end": 2.027
+ },
+ {
+  "k": 14,
+  "sid": "budget",
+  "who": "J",
+  "file": "assets/vo/b14.mp3",
+  "sec": 5.064,
+  "head": 0.131,
+  "end": 4.97
+ },
+ {
+  "k": 15,
+  "sid": "end",
+  "who": "J",
+  "file": "assets/vo/b15.mp3",
+  "sec": 2.88,
+  "head": 0.0,
+  "end": 2.798
+ },
+ {
+  "k": 16,
+  "sid": "end",
+  "who": "R",
+  "file": "assets/vo/b16.mp3",
+  "sec": 3.312,
+  "head": 0.0,
+  "end": 3.094
+ }
+]
