@@ -163,12 +163,12 @@ def audio_tracks(plan: dict, voice_dir: Path | None) -> list[dict]:
     return tracks
 
 
-def build(plan: dict, out: Path, gsap: Path, voice_dir: Path | None) -> None:
+def build(plan: dict, out: Path, gsap: Path, voice_dir: Path | None, *, template: Path = TEMPLATE) -> None:
     tracks = audio_tracks(plan, voice_dir)
     vendor = gsap.read_bytes()
     if hashlib.sha256(vendor).hexdigest() != "92bb9a96476f983d212a2bc4f54c889039c1696dd4461d40a736860938570fbb":
         raise ValueError("GSAP 3.15.0 fixture hash mismatch")
-    index = TEMPLATE.read_text(encoding="utf-8")
+    index = template.read_text(encoding="utf-8")
     fonts = ["Pretendard-Bold.otf", "Pretendard-Medium.otf"]
     out.mkdir(parents=True, exist_ok=False)
     try:
