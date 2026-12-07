@@ -37,10 +37,12 @@ SETS = {
     },
 }
 
-# 배경판 — 장면별로 지울 물체 문구(영문)와 물체 대충 상자(화면 비율 x0,y0,x1,y1). 상자는 첫 실행 뒤 mask_check.png 로 보고 고친다.
+# 배경판 — 장면별로 지울 물체 문구(영문). box·smoke 는 layers.py 명령줄에 넘길 값의 메모다(이 파일은 erase 만 쓴다):
+#   python ../layers.py shorts/bg/r4/hormuz.png shorts/bg/r4/hormuz_plate.png 0.25 0.40 0.75 0.72 shorts/bg/r4/layers/hormuz --smoke
+# hormuz 상자는 2026-12-07 실제 그림 mask_check.png 로 확인(0.05~0.95 는 해·바다까지 잡았다).
 LAYERS = {
     "r4": {
-        "hormuz": {"erase": "the burning oil tanker ship and its black smoke", "box": (0.05, 0.40, 0.95, 0.70), "smoke": True},
+        "hormuz": {"erase": "the burning oil tanker ship and its black smoke", "box": (0.25, 0.40, 0.75, 0.72), "smoke": True},
     },
 }
 

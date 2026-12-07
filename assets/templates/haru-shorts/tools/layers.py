@@ -70,6 +70,7 @@ def cut_layers(orig_bgr, plate_bgr, mask, split_smoke=False):
     diff = cv2.absdiff(orig_bgr, plate).max(axis=2) > DIFF_MIN
     region = diff & ~mask
     region[mid:] = False    # 물체 y 중앙보다 위만 — 연기 밑동에 구멍이 안 난다
+    region = _largest_closed(region)   # 연기 기둥 한 덩어리만 — 배경판이 다시 그린 해·구름 띠가 같이 움직이지 않게
     return obj, _soft_rgba(orig_bgr, region), plate
 
 
