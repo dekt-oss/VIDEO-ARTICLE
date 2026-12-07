@@ -16,7 +16,9 @@ def speech_span(f, dur):
     starts = [float(x.split(': ')[1]) for x in log.splitlines() for x in [x[x.find('silence_start'):]] if x.startswith('silence_start')]
     ends = [float(x.split(' |')[0].split(': ')[1]) for x in log.splitlines() for x in [x[x.find('silence_end'):]] if x.startswith('silence_end')]
     head = ends[0] if starts and starts[0] < 0.01 and ends else 0.0
-    end = starts[-1] if starts and starts[-1] > head + 0.3 else dur
+    # 끝 무음은 파일 끝까지 이어지는 무음만 본다(문장 중간 쉼을 끝으로 잘못 잘라 대사가 끊긴 사고 2026-12-07 하이볼 b05).
+    trailing = starts and (len(starts) > len(ends) or ends[-1] >= dur - 0.25)   # 끝 무음의 silence_end 는 디코더 지연으로 파일 끝보다 0.07~0.12초 앞에 찍힌다
+    end = starts[-1] if trailing and starts[-1] > head + 0.3 else dur
     assert 0 <= head < end <= dur + 0.01, (f, head, end, dur)
     return round(max(0.0, head - 0.05), 3), round(min(dur, end + 0.08), 3)
 
