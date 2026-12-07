@@ -28,6 +28,9 @@ LEAD = {'hook': 0.25, 'thumb': 0.0}
 TAIL = {'thumb': 0.5, 'end': 0.3}   # 빈 시간 없이 타이트하게(직전 편 운영자 지시)
 ORDER = ['thumb', 'hook', 'test', 'why', 'famous', 'market', 'budget', 'end']
 DY = 110
+# 앱 검색 녹화(운영자 촬영 2026-12-08)가 다 돌 때까지 CTA 대사 칸을 늘린다
+APP_VID, APP_VID_SEC, APP_FREEZE = 'assets/video/app_search.mp4', 5.77, 4.16
+HOLD = {15: APP_VID_SEC + 0.3}
 BT, CAP, SCN = {}, {}, {}
 for w in ORDER:
     t = LEAD.get(w, 0.15); BT[w] = []; CAP[w] = []
@@ -36,7 +39,7 @@ for w in ORDER:
             continue
         BT[w].append(round(t, 3)); CAP[w].append([text, round(t, 3), None, v, who])
         words = len(text.replace('\n', ' ').split())   # 읽기 바닥: 0.5초 + 단어당 0.3초
-        t += round(max(v['end'] - v['head'] + GAP, 0.5 + 0.3 * words), 3)
+        t += round(max(v['end'] - v['head'] + GAP, 0.5 + 0.3 * words, HOLD.get(v['k'], 0)), 3)
     for a, b in zip(CAP[w], CAP[w][1:]):
         a[2] = b[1]
     SCN[w] = round(t + TAIL.get(w, 0.1), 2)
@@ -394,18 +397,21 @@ end_world = f'<svg class="world" viewBox="0 0 1080 1920" xmlns="http://www.w3.or
 HEART = '<svg width="44" height="40" viewBox="-42 -38 84 64"><path d="M0 22 C-34 0 -40 -26 -20 -34 C-8 -38 0 -28 0 -20 C0 -28 8 -38 20 -34 C40 -26 34 0 0 22 Z" fill="#fff"/></svg>'
 PILL = "opacity:0; display:inline-flex; align-items:center; gap:14px; border:5px solid " + INK + "; border-radius:999px; padding:12px 34px; font-family:'Wanted Sans'; font-weight:800; font-size:50px;"
 MINI = [('kakubin', 195), ('jwblack', 425), ('jameson', 655), ('evan', 885 - 30)]
-html = (''.join(app(f'en-a{k}', n, cx, 560, 200, 260, (-4, -1, 2, 5)[k]) for k, (n, cx) in enumerate(MINI))
-        + f'''<div style="position:absolute; left:240px; top:420px; width:600px; display:flex; justify-content:center;">
-      <div id="en-app" style="{PILL} background:{TOMATO}; color:#fff;">술째리고 앱</div></div>'''
+PH = 800; PW, PT = round(PH * 1040 / 1444), 215 - DY   # 월드가 DY 만큼 내려가 있다: 실제 위 215px ~ 말풍선(1040) 위
+html = (f'''<div id="en-ph" style="position:absolute; left:{540 - PW // 2}px; top:{PT}px; width:{PW}px; height:{PH}px; border:6px solid {INK}; border-radius:34px; overflow:hidden; background:#fff; box-shadow:0 14px 0 rgba(0,0,0,0.35); opacity:0;">
+      <video id="en-vid" class="clip" src="{APP_VID}" data-start="{b[0]}" data-duration="{APP_VID_SEC}" data-track-index="0" muted playsinline style="width:100%; height:100%; object-fit:cover; display:block;"></video>
+      <div style="position:absolute; left:0; right:0; bottom:14px; display:flex; justify-content:center;"><span id="en-lb" class="src" data-layout-ignore style="position:static; background:rgba(14,26,43,0.78); color:#fff;">술째리고 앱 실제 화면</span></div>
+      <div id="en-hl" style="position:absolute; left:{round(PW * 0.088)}px; top:{round(PH * 0.602)}px; width:{round(PW * 0.808)}px; height:{round(PH * 0.152)}px; border:6px solid {TOMATO}; border-radius:18px; opacity:0;"></div></div>'''
+
         + f'''<div style="position:absolute; left:90px; top:520px; width:900px; display:flex; justify-content:center; gap:26px;">
       <div id="en-like" style="{PILL} background:#E5484D; color:#fff;">{HEART}좋아요</div>
       <div id="en-follow" style="{PILL} background:#fff; color:{INK};">+ 팔로우</div></div>''')
 d16 = dur('end', 1)
 js = [BLUR_IN.format('en'),
-      pop('#en-app', b[0] + 0.1),
-      *[card_in(f'#en-a{k}', b[0] + 0.3 + k * 0.15, 'y: 160', (-4, -1, 2, 5)[k]) for k in range(4)],
-      f'tl.to("#en-app", {{ scale: 0.92, duration: 0.1, yoyo: true, repeat: 1, ease: "power2.inOut" }}, {round(b[0] + 1.6, 2)});',
-      out_(['#en-app'] + [f'#en-a{k}' for k in range(4)], b[1] - 0.1, 0.15),
+      f'tl.fromTo("#en-ph", {{ opacity: 0, y: 80, scale: 0.94 }}, {{ opacity: 1, y: 0, scale: 1, duration: 0.3, ease: "back.out(1.4)" }}, {round(b[0] - 0.05, 2)});',
+      fade_in('#en-lb', b[0] + 0.2),
+      f'tl.fromTo("#en-hl", {{ opacity: 0, scale: 1.15 }}, {{ opacity: 1, scale: 1, duration: 0.25, ease: "back.out(2)" }}, {round(b[0] + APP_FREEZE + 0.1, 2)});',
+      out_(['#en-ph', '#en-lb'], b[1] - 0.2, 0.15),
       pop('#en-like', round(b[1] + d16 * 0.3, 2), -3), pop('#en-follow', round(b[1] + d16 * 0.45, 2), 3),
       f'tl.to("#en-like", {{ scale: 0.88, duration: 0.09, yoyo: true, repeat: 1, ease: "power2.inOut" }}, {round(b[1] + d16 * 0.3 + 0.6, 2)});',
       f'tl.to("#en-follow", {{ scale: 0.88, duration: 0.09, yoyo: true, repeat: 1, ease: "power2.inOut" }}, {round(b[1] + d16 * 0.45 + 0.6, 2)});']
@@ -419,7 +425,7 @@ for w, h in out.items():
 S0 = STARTS['hook']
 CHAPTERS = [(S0, '비싼 만큼 맛있을까?'), (STARTS['test'], '하이볼 블라인드 시음'), (STARTS['why'], '안 묻히는 위스키는?'),
             (STARTS['famous'], '하이볼 대표 위스키'), (STARTS['market'], '편의점 위스키 근황'), (STARTS['budget'], '가성비 추천'),
-            (STARTS['end'], '가격은 앱에서'), (STARTS['end'] + BT['end'][1], '도움 됐다면?')]
+            (STARTS['end'], ''), (STARTS['end'] + BT['end'][1], '도움 됐다면?')]
 ch_html = ''.join(f'<div id="fr-ch{k}" class="ch">{t}</div>' for k, (s, t) in enumerate(CHAPTERS))
 ch_js = []
 for k, (s, t) in enumerate(CHAPTERS):
@@ -515,6 +521,8 @@ front = f"""<template>
     tl.set("#fr-jjeri", {{ y: 0 }}, 0);
     {chr(10).join('    ' + j for j in spk_js)}
     {chr(10).join('    ' + j for j in ch_js)}
+    tl.to(["#fr-badgebox", "#fr-top"], {{ opacity: 0, duration: 0.15 }}, {STARTS['end']:.2f});
+    tl.to(["#fr-badgebox", "#fr-top"], {{ opacity: 1, duration: 0.2 }}, {STARTS['end'] + BT['end'][1] - 0.1:.2f});
     {all_caps_js}
     tl.set({{}}, {{}}, {TOTAL});
     window.__timelines["front"] = tl;
@@ -540,7 +548,7 @@ SFX = [('whisky/stamp', S['thumb'] + 0.02),
        ('whisky/swish', S['market']), ('click-soft', S['market'] + bm[0] + 0.2), ('whisky/coin', S['market'] + bm[0] + dur('market', 0) * 0.75),
        ('whisky/shine', S['market'] + bm[1] + 0.15), ('click-soft', S['market'] + bm[1] + dur('market', 1) * 0.5),
        ('whisky/swish', S['budget']), ('pop', S['budget'] + bb[0] + 0.2), ('whisky/swish', S['budget'] + bb[1] + 0.1), ('whisky/swish', S['budget'] + bb[1] + dur('budget', 1) * 0.45),
-       ('whisky/swish', S['end']), ('pop', S['end'] + be[0] + 0.1), ('whisky/tap', S['end'] + be[0] + 1.6)]
+       ('whisky/swish', S['end']), ('whisky/tap', S['end'] + be[0] + 0.2), ('whisky/tap', S['end'] + be[0] + 2.9), ('whisky/shine', S['end'] + be[0] + APP_FREEZE + 0.1)]
 PEAK = {'pop': 0.12, 'click-soft': 0.073, 'impact-bass-1': 0.073, 'whisky/swish': 0.27, 'whisky/pour': 0.05}
 LEN = {'pop': 0.72, 'click-soft': 0.36, 'impact-bass-1': 2.1, 'whisky/glass_set': 0.5, 'whisky/stamp': 0.45, 'whisky/heavy': 0.7,
        'whisky/pour': 1.5, 'whisky/shine': 0.98, 'whisky/tap': 0.12, 'whisky/swish': 0.55, 'whisky/coin': 0.6,
