@@ -135,6 +135,9 @@ def test_bg_with_layers(rep, tmp_path):                                 # AC3
     assert len(set(tw.values())) == 3 and all("scale:1.0" in v or "scale:1.1" in v for v in tw.values())
     assert "opacity:0}" in j.split(f"'#bg0'")[1]                      # 페이드는 래퍼에만
     assert "'#bg0p',{opacity" not in j
+    # 시범 D안 코드 효과(불빛·불씨·반짝임·색감·흐린 연기·흔들림)가 같이 나간다 — 빠지면 평면에 가깝게 보인다
+    for el in ("bg0g", "bg0e0", "bg0h0", "bg0r", "bg0t", "bg0oi"):
+        assert f'id="{el}"' in m and f"'#{el}'" in j
 
 
 def test_load_env_refreshes_gemini_auth(tmp_path, monkeypatch):         # config.SECRETS 는 import 때 굳는다 — .env 키가 헤더에 반영돼야 한다
