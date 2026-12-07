@@ -1,0 +1,69 @@
+{
+  "_note": "정답 샘플 R4(손작업 episodes/report_hana_vlcc.py, 운영자 확인 2026-12-07)를 대화형(haru) 지시서 모양으로 옮긴 것. 대사·배경 일정·층 분리 값이 손작업 편과 같다.",
+  "version_type": "haru",
+  "header": {
+    "title_lines": ["유조선 운임,", "4.5배 뛰었다"],
+    "tag": "증권사 리포트 · 유조선 운임",
+    "disclaimer": "※ 리포트를 쉽게 푼 것 · 투자 권유 아님",
+    "cover": {"tag": "증권사 리포트 해부", "lines": ["호르무즈 해협 공격으로", "유조선 운임", "3개월 만에 4.5배 상승"],
+              "highlight": "4.5배", "sticker": "누가 돈 벌고, 누가 위기인가?"},
+    "backgrounds": [
+      {"key": "hormuz", "prompt_en": "A very large crude oil tanker ship at sea in a narrow strait at dusk, black smoke rising from a fire on its deck after an attack, dramatic orange sky, rough dark water, news-photo realism.",
+       "layer": {"erase": "the burning oil tanker ship and its black smoke", "box": [0.25, 0.40, 0.75, 0.72], "smoke": true,
+                 "fx": "fire", "fx_at": [0.502, 0.506], "water_y": 0.485}},
+      {"key": "tankers", "prompt_en": "Aerial view of several very large crude oil tankers anchored and waiting in a sea lane, long red and black hulls, hazy sunlight."},
+      {"key": "refinery", "prompt_en": "An oil refinery and petrochemical plant by the coast at night with glowing towers, pipes and flare stacks, an oil tanker docked at the pier."},
+      {"key": "gas", "prompt_en": "A gas station price sign glowing at night with fuel pumps, slightly blurred cars, moody city lighting, no readable digits."},
+      {"key": "shipyard", "prompt_en": "A huge shipyard with giant gantry cranes building a new very large crude oil tanker hull in dry dock, sparks of welding, early morning light."}
+    ]
+  },
+  "cuts": [
+    {"bg": "hormuz", "lines": [
+      {"who": "guest", "text": "박사님, 유조선 운임이 석 달 만에 4.5배가 됐대요!"},
+      {"who": "host", "text": "초대형 유조선 하루 운임이 3분기 125,900달러에서 4분기 562,600달러. 석 달 만에 4.5배예요. 1년 전과 비교하면 7.6배고요."}],
+     "motion": {"template": "bar_compare", "cue_words": ["562,600달러", "4.5배"],
+                "slots": {"title": "초대형 유조선 하루 운임", "subtitle": "2026년", "items": [{"label": "3분기", "value": "12.6만 달러"}, {"label": "4분기", "value": "56.3만 달러"}], "highlight": 1, "badge": "×4.5"}}},
+    {"bg": "tankers", "lines": [
+      {"who": "guest", "text": "다른 배들도 다 올랐어요?"},
+      {"who": "host", "text": "올랐는데 초대형만큼은 아니에요."}],
+     "motion": {"template": "vs_split", "cue_words": ["올랐는데", "초대형만큼은"],
+                "slots": {"title": "운임 상승", "left": {"label": "초대형", "value": "×4.5", "sub": "석 달"}, "right": {"label": "다른 배", "value": "덜 올라", "sub": "중·소형"}}}},
+    {"bg": "hormuz", "lines": [
+      {"who": "guest", "text": "왜 초대형만 이렇게 뛰어요?"},
+      {"who": "host", "text": "호르무즈 해협에서 유조선이 계속 공격받고 있어서요. 10월에 28건, 11월에 20건. 전쟁 뒤 공격받은 초대형 유조선만 29척이에요."},
+      {"who": "guest", "text": "29척이 그렇게 큰가요?"}],
+     "motion": {"template": "bar_compare", "cue_words": ["28건", "29척"],
+                "slots": {"title": "호르무즈 해협 유조선 피격", "subtitle": "", "items": [{"label": "10월", "value": "28건"}, {"label": "11월", "value": "20건"}], "highlight": 0, "badge": "공격받은 VLCC 29척"}}},
+    {"bg": "tankers", "lines": [
+      {"who": "host", "text": "판이 작아서요. 전 세계 초대형 유조선이 1,000척인데, 제대로 쓸 수 있는 건 600척, 당장 빌릴 수 있는 배는 300척 안팎이에요. 거기서 29척이 빠지는 거예요."},
+      {"who": "host", "text": "게다가 해협 안에서만 오가는 셔틀 유조선이 50척에서 70척으로 늘었어요. 다른 바다에서 빌릴 배가 더 줄었죠."}],
+     "motion": {"template": "flow_chain", "cue_words": ["600척", "29척"],
+                "slots": {"title": "빌릴 수 있는 초대형 유조선", "steps": ["전 세계 1,000척", "제대로 쓸 배 600척", "당장 빌릴 배 300척"], "tag": "여기서 29척이 빠진다"}}},
+    {"bg": "tankers", "lines": [
+      {"who": "guest", "text": "그럼 누가 돈 벌어요?"},
+      {"who": "host", "text": "운영비는 거의 그대로라 오른 운임이 고스란히 이익이 돼요. 리포트는 세계 최대 초대형 유조선 스팟 선사 프론트라인, 배당을 많이 주는 DHT 홀딩스를 꼽았어요."},
+      {"who": "host", "text": "국내에선 HMM이 일부 수혜예요. 바로 빌려주는 초대형 유조선을 3척쯤 가진 것으로 추정돼요."}],
+     "motion": {"template": "card_stack", "cue_words": ["프론트라인", "DHT 홀딩스", "HMM이"],
+                "slots": {"title": "리포트가 꼽은 수혜", "items": ["프론트라인 · 최대 스팟 선사", "DHT 홀딩스 · 고배당", "HMM · 일부 수혜(추정)"], "note": "오른 운임 = 이익"}}},
+    {"bg": "refinery", "lines": [
+      {"who": "guest", "text": "우리나라엔 영향 없어요?"},
+      {"who": "host", "text": "있어요. 우리는 원유를 거의 다 배로 사 오잖아요. 실어 오는 값이 오르면 원유를 사다 쓰는 정유·화학 회사엔 비용 부담, 리스크예요."}],
+     "motion": {"template": "stamp_card", "cue_words": ["정유·화학", "리스크예요"],
+                "slots": {"headline": "운임 오르면", "stamp": "부담", "stamp_sub": "정유·화학", "card_title": "해설", "card_body": "원유를 배로 사 오는 비용이 오른다"}}},
+    {"bg": "gas", "lines": [
+      {"who": "guest", "text": "그럼 기름값도 올라요?"},
+      {"who": "host", "text": "오를 압력이 생겨요. 원유값이 그대로여도 실어 오는 값이 붙으니까요. 호르무즈가 불안하면 원유값 자체도 들썩이고요."}],
+     "motion": {"template": "text_card", "cue_words": ["오를 압력이"],
+                "slots": {"title": "기름값은?", "body": "오를 압력 — 실어 오는 값이 붙는다(해설)"}}},
+    {"bg": "shipyard", "lines": [
+      {"who": "host", "text": "반대로 조선엔 기회가 될 수 있어요. 전 세계 초대형 유조선 22%가 20년 넘은 배거나 제재받는 배예요. 쓸 배가 모자라면 새 배 주문이 늘 수 있죠."}],
+     "motion": {"template": "hook_number", "cue_words": ["22%가", "새 배 주문이"],
+                "slots": {"chip": "조선엔 기회", "number": "22", "unit": "%", "stamp_title": "노후·제재 선박", "stamp_sub": "새 배 주문↑ 가능"}}},
+    {"bg": "hormuz", "lines": [
+      {"who": "host", "text": "다만 전제가 있어요. 공격이 계속되는 동안이에요. 잠잠해지면 운임은 오를 때만큼 빨리 내려올 수 있어요."},
+      {"who": "guest", "text": "운임 석 달 만에 4.5배! 선사는 웃고, 조선은 기회, 정유·화학은 부담. 호르무즈 뉴스 볼 때 기억하세요!"},
+      {"who": "host", "text": "매일 리포트 하나씩 쉽게 풀어 드릴게요. 좋아요랑 팔로우 꼭 눌러 주세요!"}],
+     "motion": {"template": "card_stack", "cue_words": ["선사는 웃고", "조선은 기회", "정유·화학은 부담"],
+                "slots": {"title": "한 줄 정리", "items": ["선사는 웃고", "조선은 기회", "정유·화학은 부담"], "note": "공격이 계속되는 동안"}}}
+  ]
+}

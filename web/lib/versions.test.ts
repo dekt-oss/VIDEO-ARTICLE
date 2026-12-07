@@ -26,8 +26,9 @@ test("논문은 3D 그래픽만, 리포트는 모션그래픽만 발주한다(20
   assert.deepEqual(PAUSED_VERSIONS, ["comic"]);
   // 2026-11-24 모션그래픽(리포트 전용) 추가. 기본값 전환은 운영 렌더 확인 뒤 별도 커밋.
   // 2026-12-03 운영자: 리포트는 모션그래픽이 메인, 3D 는 화면에서 숨김(논문은 하루 엔진이 설 때까지 3D 유지).
-  assert.deepEqual(REPORT_VERSION_KEYS, ["motion"]);
-  assert.deepEqual(VERSION_KEYS, ["photo"]);
+  // 2026-12-07 대화형(haru) 추가 — 기본값은 그대로(운영 렌더 확인 뒤 전환).
+  assert.deepEqual(REPORT_VERSION_KEYS, ["motion", "haru"]);
+  assert.deepEqual(VERSION_KEYS, ["photo", "haru"]);
   assert.equal(REPORT_DEFAULT_VERSION_KEY, "motion");
   assert.equal(DEFAULT_VERSION_KEY, "photo");
 });

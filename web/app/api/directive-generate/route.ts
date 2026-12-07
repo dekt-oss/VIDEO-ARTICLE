@@ -11,10 +11,14 @@ import { createClient } from "@/lib/supabase/server";
 import { requireOperator } from "@/lib/apiGuard";
 
 import { queueWriter } from "@/lib/supabase/admin";
+import { triggerWorkflow } from "@/lib/trigger-render";
 // A타입(만화 comic) + 웹툰 장면파생(webtoon) 발주. image_sequence 는 엔진/DB 하위호환만.
 // editorial(B타입)은 2026-07-28 폐기 — docs/deviation-webtoon-b1-removal.md.
 // 실사형(photo)은 2026-08-20 추가 — 논문 라인도 3D 도해+실사 버전을 발주한다.
-const VERSIONS = new Set(["comic", "webtoon", "photo"]);
+const VERSIONS = new Set(["comic", "webtoon", "photo", "haru"]);
+// 대화형(haru, 2026-12-07)은 엣지 함수가 모른다 — 파이썬 워커(engine.directive poll_once, draft.yml)만 만든다.
+//   큐에만 넣고 워커를 깨운다(리포트 초안 버튼과 같은 모양).
+const PYTHON_ONLY = new Set(["haru"]);
 
 // 진행 중 요청을 "죽었다"고 보는 시간. 실측 생성 시간은 약 60초이고 UI 폴링 타임아웃이 6분이라
 // 그 위인 15분으로 둔다 — 정상 생성을 중간에 죽이지 않으면서, 굳은 행이 발주를 영구히 막지 않는다.
@@ -96,6 +100,14 @@ export async function POST(request: Request) {
       // ★ 한 버전이 실패해도 나머지는 계속 발주한다. 전부 되돌리면 운영자가 무엇을 다시
       //   눌러야 하는지 알 수 없다 — 버전별 결과를 그대로 돌려주는 편이 낫다.
       results.push({ version_type: versionType, status: "queued", warn: error.message });
+      continue;
+    }
+
+    if (PYTHON_ONLY.has(versionType)) {
+      const woke = await triggerWorkflow("draft.yml", null);
+      results.push(woke.triggered
+        ? { version_type: versionType, status: "processing" }
+        : { version_type: versionType, status: "queued", warn: `워커 대기(다음 실행 때 생성): ${woke.reason ?? ""}` });
       continue;
     }
 
