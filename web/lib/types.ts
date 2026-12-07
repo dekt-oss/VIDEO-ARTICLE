@@ -327,8 +327,8 @@ export type VersionType =
   // explainer(설명판형)·photo(실사형)는 금융 리포트 라인 전용.
   | "comic" | "webtoon" | "image_sequence" | "explainer" | "photo"
   | "editorial" | "animation" | "hybrid"
-  // motion(모션그래픽, HyperFrames)은 리포트 라인 전용(docs/plans/2026-11-24-motion-graphics-engine.md).
-  | "motion";
+  // motion(일반 설명형)·haru(하나 박사 대화형)는 HyperFrames 모션 — 리포트 라인 전용(docs/plans/2026-12-05-*.md).
+  | "motion" | "haru";
 export type DirectiveStatus =
   | "draft"
   | "approved"
@@ -501,6 +501,8 @@ export interface DirectiveHeader {
 
 export interface Cut {
   cut_no: number;
+  /** 대화형(haru) 대사. 있으면 narration_ko 는 이 줄들을 이어 붙인 파생값이다. */
+  lines?: { who: "host" | "guest"; text: string }[];
   scene_kind?: SceneKind; // ③ 다양성 래더(고효율=코드 클립, 그 외=스틸)
   narration_ko: string;
   narration_en: string;

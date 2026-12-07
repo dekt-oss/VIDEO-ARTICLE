@@ -129,6 +129,13 @@ def _process_motion_job(job_id: str, directive_id: str, directive: dict[str, Any
     qa["motion_warnings"] = res["warnings"]
     with sm.stage(metrics, "upload"):
         url = report_db.upload_render(res["mp4"], f"report/{directive_id}/{job_id}_{lang}.mp4")
+        if res.get("thumbnail"):
+            try:
+                qa["thumbnail_url"] = report_db.upload_render(
+                    res["thumbnail"], f"report/{directive_id}/{job_id}_{lang}.png", "image/png")
+            except Exception as exc:  # noqa: BLE001 — 섬네일 때문에 완성 영상 잡을 죽이지 않는다
+                log.warning("모션 섬네일 업로드 실패: %s", exc)
+                qa["motion_warnings"] = [*qa["motion_warnings"], "motion_thumbnail_upload_failed"]
     metrics["total_ms"] = sm.total_ms(metrics)
     qa["stage_ms"] = metrics
     verdict = "failed" if qa.get("hard_fail") else "done"   # (status 이름은 그림 경로 순서 검사가 찾는다)
@@ -149,7 +156,7 @@ def process_job(job_id: str, directive_id: str, lang: str = "ko") -> str:
 
     version_type = str((directive.get("header") or {}).get("version_type")
                        or directive.get("version_type") or "")
-    if version_type == config.MOTION_VERSION:
+    if version_type in config.MOTION_VERSIONS:
         return _process_motion_job(job_id, directive_id, directive, lang)
     # ★ §21 K5 — 설명판형은 편당 $0.25 다(코드 렌더가 주역이라 더 낮다). 그동안 이 상수를
     #   읽는 곳이 없어 실제 캡은 $1.2 하나였다. 캡은 잡을 죽이므로 닿기 전에 경고를 남긴다.

@@ -413,13 +413,16 @@ def _cover_chart(raw: Any, facts: list[Any], fact_sheet: dict | None,
                  warns: list[str]) -> tuple[dict | None, list[Any]]:
     """표지 차트. **근거는 그래프 사실(number_facts 의 `chart`=그래프 id)뿐** — 본문 숫자('개인 +100조')가
     막대가 되면 안 된다(독립 리뷰 F1). 한 차트 = 한 그래프 id, **전부 아니면 없음**.
-    그래프 표시 사실이 없는 Fact Sheet(아직 전부)는 경고 없이 chart=None. 반환: (차트, 쓴 그래프 사실)."""
+    그중에서도 **원문 대조를 통과한 값만** 쓴다(report_evidence.validate_fact) — 판정이 없으면(엣지 폴백 산출물) 못 쓴다.
+    그래프 표시 사실이 없는 Fact Sheet 는 경고 없이 chart=None. 반환: (차트, 쓴 그래프 사실)."""
     if not isinstance(raw, dict):
         return None, []
     nfs = (fact_sheet or {}).get("number_facts") or []
-    graph = [f for f in nfs if isinstance(f, dict) and str(f.get("chart") or "").strip()]
-    if not graph:
+    marked = [f for f in nfs if isinstance(f, dict) and str(f.get("chart") or "").strip()]
+    if not marked:
         return None, []
+    graph = [f for f in marked if (f.get("validation") or {}).get("number_match") is True
+             and f["validation"].get("quote_supports_claim") is True]
     items = raw.get("series") if isinstance(raw.get("series"), list) else []
     series, used = [], []
     for it in items:
@@ -498,6 +501,7 @@ def normalize_motion_directive(obj: dict, fact_sheet: dict | None, broker: str =
     if form not in (None, config.MOTION_FORM_HARU):
         raise ValueError(f"알 수 없는 모션 형태: {form!r}")
     haru = form == config.MOTION_FORM_HARU
+    version = config.HARU_VERSION if haru else config.MOTION_VERSION   # 상태 화면이 이 키로 지시서를 찾는다
     header_in = obj.get("header") if isinstance(obj.get("header"), dict) else {}
     warns: list[str] = []
     cuts: list[dict[str, Any]] = []
@@ -589,7 +593,7 @@ def normalize_motion_directive(obj: dict, fact_sheet: dict | None, broker: str =
         "title_lines": title or [hook or "오늘의 리포트"],
         "cta_ko": str(header_in.get("cta_ko") or ""), "cta_en": str(header_in.get("cta_en") or ""),
         "total_estimated_sec": int(sum(c["estimated_sec"] for c in cuts)),
-        "version_type": config.MOTION_VERSION, "broker": broker,
+        "version_type": version, "broker": broker,
         "engine_version": config.DIRECTIVE_ENGINE_VERSION,   # 없으면 작업 화면이 늘 "옛 엔진 ⛔"으로 본다
         "mode_warnings": sorted(set(warns)), "block_reasons": [], "approval_blocked": False,
         # 발주 확인 모달(web/lib/orderCost.ts)이 읽는 자리 — 그림·영상 생성이 없으니 0원.
@@ -601,7 +605,7 @@ def normalize_motion_directive(obj: dict, fact_sheet: dict | None, broker: str =
     if not cuts:
         header["block_reasons"] = ["motion_no_cuts"]
         header["approval_blocked"] = True
-    return {"version_type": config.MOTION_VERSION, "header": header, "cuts": cuts}
+    return {"version_type": version, "header": header, "cuts": cuts}
 
 
 def dumps(d: dict) -> str:

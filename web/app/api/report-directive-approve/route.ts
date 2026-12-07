@@ -7,6 +7,7 @@ import { requireOperator } from "@/lib/apiGuard";
 import { queueWriter } from "@/lib/supabase/admin";
 import { RENDER_STATUS_ACTIVE } from "@/lib/renderStatus";
 import { reportApprovalBlockReasons } from "@/lib/approvalGate";
+import { KOREAN_ONLY_VERSIONS } from "@/lib/versions";
 
 export async function POST(request: Request) {
   // 비용·발행 라우트 — 운영자 키 게이트(web/lib/apiGuard.ts).
@@ -49,8 +50,8 @@ export async function POST(request: Request) {
   const reqLangs: string[] = Array.isArray(body.langs) ? body.langs : ["ko"];
   const langs = [...new Set(reqLangs.filter((l) => ALLOWED.includes(l)))];
   if (langs.length === 0) langs.push("ko");
-  // 모션그래픽은 장면 글자가 한국어라 한국어만 렌더한다(engine config.MOTION_LANGS).
-  if (directive.version_type === "motion") langs.splice(0, langs.length, "ko");
+  // 모션 계열(대화형·일반)은 장면 글자가 한국어라 한국어만 렌더한다.
+  if (KOREAN_ONLY_VERSIONS.has(directive.version_type)) langs.splice(0, langs.length, "ko");
 
   const { error: upErr } = await supabase
     .from("report_directives")

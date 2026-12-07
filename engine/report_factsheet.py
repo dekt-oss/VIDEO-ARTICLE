@@ -42,6 +42,7 @@ JSON only. 설명 문장·마크다운·코드펜스 금지.
       "value": <숫자만 (단위 제외, 예: 48.6). 수치 아니면 null>,
       "unit": "<단위 (예: 'x','%','원','억','조'). 없으면 ''>",
       "period": "<시점 (예: '2026F','1Q26','TTM'). 없으면 ''>",
+      "chart": "<그래프·표 시계열 값일 때만 그 그래프의 snake_case id. 아니면 ''>",
       "metric": "<지표명 (예: 'PER','영업이익','목표주가'). 없으면 ''>",
       "scope": "<company|segment|market. 기본 company>",
       "basis": "<broker_estimate|actual|consensus|company_guidance. 없으면 ''>",
@@ -64,16 +65,21 @@ JSON only. 설명 문장·마크다운·코드펜스 금지.
 ※ ★ source_refs 의 quote 는 **원문에 있는 문장 그대로**여야 한다. 코드가 원문과 대조해서
   없는 인용은 버리고 경고를 남긴다(engine/report_evidence.py) — 지어내면 반드시 걸린다.
   원문 전문이 주어지지 않았으면 source_refs 를 빈 배열로 둬라. 요약을 인용문인 척 넣지 마라.
+※ [그래프 값 — 영상 첫 화면 차트용] 리포트의 **가장 핵심인 그래프·표 1개**의 시계열 값은 number_facts 에 시점마다
+  하나씩 넣는다(시점 최대 {MAX_CHART_POINTS}개, 위 개수 상한에 포함). 같은 그래프끼리 같은 chart id(예: 'kospi_op_3q')를 쓰고
+  각 값의 period(예: '3Q22')·unit·source_refs 를 적는다. **그래프·표에 실제로 찍힌 값만** — 눈대중·계산·보간 금지.
+  그 숫자를 원문 글자 그대로 인용할 수 없으면 넣지 마라.
 ※ risks 는 **리포트가 실제로 말한 것만** 적는다. 리포트에 리스크 언급이 없으면 빈 배열로 둬라.
   ★ 예전에는 여기서 일반적 리스크를 지어내 넣으라고 시켰다 — 그건 환각을 명령한 것이었다."""
 
 # ★ 개수 상한을 프롬프트 문자열에 박는다. f-string 을 쓰지 않는 이유는 위 프롬프트에 JSON
 #   중괄호가 가득해서다 — 전부 이스케이프해야 하고, 한 번 어긋나면 조용히 깨진다.
-FACTSHEET_SYSTEM = FACTSHEET_SYSTEM.replace("{MAX_FACTS}", str(config.FACTSHEET_MAX_NUMBER_FACTS))
+FACTSHEET_SYSTEM = (FACTSHEET_SYSTEM.replace("{MAX_FACTS}", str(config.FACTSHEET_MAX_NUMBER_FACTS))
+                    .replace("{MAX_CHART_POINTS}", str(config.FACTSHEET_MAX_CHART_POINTS)))
 
 _LIST_KEYS = ("what", "basis", "risks")
 # number_facts 항목의 정규화 대상 필드(스칼라).
-_NUMBER_FACT_SCALARS = ("unit", "period", "metric", "basis", "attribution", "interpretation")
+_NUMBER_FACT_SCALARS = ("unit", "period", "chart", "metric", "basis", "attribution", "interpretation")
 
 
 def factsheet_user_prompt(report: dict[str, Any],
@@ -348,9 +354,13 @@ def _dedupe_semantic(facts: list[dict[str, Any]],
         dropped += 1
         # ★ 먼저 온 것을 무조건 남기지 않는다. 앞엣것에 쓸 만한 인용이 없고 뒤엣것에 있으면,
         #   **유일하게 근거 있는 판본**을 버리는 셈이다. 더 잘 뒷받침된 쪽을 남긴다.
+        lose = f
         if _usable_refs(out[prev], source_text) == 0 and _usable_refs(f, source_text) > 0:
             f["fact_id"] = out[prev]["fact_id"]      # 참조 dangling 방지
-            out[prev] = f
+            lose, out[prev] = out[prev], f
+        # 본문 수치와 겹쳐 버려지는 쪽이 그래프 값이면 표시는 남긴다 — 아니면 차트에 이 시점이 빠진다.
+        if lose.get("chart") and not out[prev].get("chart"):
+            out[prev]["chart"], out[prev]["period"] = lose["chart"], lose["period"]
     if dropped:
         log.info("number_facts 의미 중복 %d건 제거", dropped)
     return out

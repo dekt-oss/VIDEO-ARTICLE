@@ -41,6 +41,8 @@ export const DEFAULT_VERSION_KEY: VersionType = VERSION_KEYS[0] ?? "photo";
 // 한쪽만 버전을 늘리는 일이 지금까지 반복됐고, 합쳐 두면 그때 다른 공장 화면에 새 버전이
 // 조용히 나타난다.
 const ALL_REPORT_VERSION_META: VersionMeta[] = [
+  // 2026-12-05 운영자 결정 — 형태를 안 고르면 대화형(맨 앞 = 기본). docs/plans/2026-12-05-template-engine-dialogue-default.md
+  { key: "haru", label: "하나 박사 대화형", hint: "하나 박사와 궁금이가 주고받는 설명. 그림 생성 없음, 음성만 제미나이(편당 몇 센트), 한국어만" },
   { key: "comic", label: "만화식", hint: "컷마다 장면을 그린다(기존 방식)" },
   {
     key: "photo",
@@ -50,7 +52,7 @@ const ALL_REPORT_VERSION_META: VersionMeta[] = [
   // 2026-11-24 운영자 지시 — HyperFrames 모션그래픽. 그림 생성 API 를 안 써서 렌더비 0원.
   //   리포트 라인 전용(논문 목록에는 없다). 한국어만 렌더한다.
   // ★ 2026-12-03 운영자 결정 "3D 는 안 쓰고 모션그래픽이 메인" — 운영 시범 1편(지시서 67dc5c40, 63.9초·QA 통과) 뒤 기본값으로.
-  { key: "motion", label: "모션그래픽", hint: "도형·숫자·자막 애니메이션. 그림 생성 없음, 음성만 제미나이(편당 몇 센트), 한국어만" },
+  { key: "motion", label: "일반 설명형", hint: "내레이터 1명 + 도형·숫자·자막 애니메이션. 그림 생성 없음, 음성만 제미나이(편당 몇 센트), 한국어만" },
 ];
 
 // 리포트 화면에서 쉬는 버전 — 공용 PAUSED_VERSIONS(만화식)에 더해 3D 그래픽(2026-12-03).
@@ -58,7 +60,12 @@ const ALL_REPORT_VERSION_META: VersionMeta[] = [
 const REPORT_PAUSED_VERSIONS: VersionType[] = [...PAUSED_VERSIONS, "photo"];
 export const REPORT_VERSION_META: VersionMeta[] = ALL_REPORT_VERSION_META.filter((m) => !REPORT_PAUSED_VERSIONS.includes(m.key));
 export const REPORT_VERSION_KEYS: VersionType[] = REPORT_VERSION_META.map((v) => v.key);
-export const REPORT_DEFAULT_VERSION_KEY: VersionType = REPORT_VERSION_KEYS[0] ?? "motion";
+export const REPORT_DEFAULT_VERSION_KEY: VersionType = REPORT_VERSION_KEYS[0] ?? "haru";
+
+/** 발주 API 가 받는 버전 — 화면에서 쉬는 버전도 명시해 보내면 받는다(엔진은 지우지 않았다). */
+export const REPORT_REQUESTABLE_VERSIONS: ReadonlySet<string> = new Set([...ALL_REPORT_VERSION_META.map((m) => m.key), "explainer"]);
+/** 장면 글자가 한국어라 한국어만 렌더하는 버전(engine config.MOTION_VERSIONS · MOTION_LANGS). */
+export const KOREAN_ONLY_VERSIONS: ReadonlySet<string> = new Set(["haru", "motion"]);
 
 /**
  * 초안 요청에 실어 보낼 "이어서 만들 지시서 버전"(0046). 미허용 값·중복을 걷어낸다.

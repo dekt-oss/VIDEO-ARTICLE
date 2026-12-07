@@ -327,6 +327,8 @@ LLM_FACTSHEET_MAX_TOKENS: int = _get_int("LLM_FACTSHEET_MAX_TOKENS", 16384)
 #   품질에도 맞다 — 25초 영상에 쓸 수 있는 수치는 어차피 몇 개뿐이고, 30개짜리 Fact Sheet 는
 #   고르는 일을 하류로 떠넘긴 것에 불과하다.
 FACTSHEET_MAX_NUMBER_FACTS: int = _get_int("FACTSHEET_MAX_NUMBER_FACTS", 20)
+# 표지 차트용 그래프 값(리포트, number_facts 의 chart) — 핵심 그래프 1개의 시점 상한. 위 개수 예산 안에 든다.
+FACTSHEET_MAX_CHART_POINTS: int = _get_int("FACTSHEET_MAX_CHART_POINTS", 6)
 # 논문 Fact Sheet 의 claim 상한. ★ 같은 사고가 논문 라인에서 재현됐다(2026-08-29):
 #   원문 전문(34,835자)을 추출 프롬프트에 넣자 **16384 토큰에서 잘렸다** — 리포트 라인이
 #   2026-08-03 에 겪은 것과 같은 자리다. claim 하나가 20개 필드(population·sample_size·
@@ -3967,7 +3969,7 @@ REPORT_SOURCE_LABEL_BY_LANG: dict[str, str] = {"ko": "출처", "en": "Source"}
 COMPLIANCE_DISCLAIMER_MARKERS: tuple[str, ...] = ("투자 권유가 아", "판단과 책임", "정보 제공 목적")
 
 # ─ PF2 영상화 (지시서→렌더) — 논문 VIDEO_* 대응. 렌더 엔진은 그대로 재사용 ─
-REPORT_DEFAULT_VERSION: str = os.getenv("REPORT_DEFAULT_VERSION", "motion")  # 화면 기본값(web/lib/versions.ts REPORT_DEFAULT_VERSION_KEY)과 같게 — 만화식은 쉬는 중
+REPORT_DEFAULT_VERSION: str = os.getenv("REPORT_DEFAULT_VERSION", "haru")  # 화면 기본값(web/lib/versions.ts REPORT_DEFAULT_VERSION_KEY)과 같게 — 만화식은 쉬는 중
 # 영상 상단 시리즈 제목(논문 SERIES_TITLE 대응). 언어별.
 # 운영자 결정(2026-07-30): "하루 한 리포트" → "오늘의 리포트".
 # 논문 시리즈("하루 한 편")를 그대로 변주한 이름이라 어색했다. 채널 통합 후 같은 채널에
@@ -5277,8 +5279,10 @@ DRINKS_CAPTION_CTA_DEFAULT: str = DRINKS_CARD_FOLLOW_LINE1
 #   넣으면 공용 정규화(directive.normalize_directive)·논문 발주 화면·엣지 미러가 이 버전을
 #   그림 버전으로 다루기 시작한다. motion 은 자기 정규화(engine/motion/schema.py)를 쓴다.
 # ─────────────────────────────────────────────────────────────
-REPORT_ONLY_VERSIONS: tuple[str, ...] = ("motion",)
-MOTION_VERSION: str = "motion"
+REPORT_ONLY_VERSIONS: tuple[str, ...] = ("motion", "haru")
+MOTION_VERSION: str = "motion"                       # 일반 설명형
+HARU_VERSION: str = "haru"                           # 하나 박사 대화형(리포트 기본) — 같은 모션 엔진
+MOTION_VERSIONS: tuple[str, ...] = (MOTION_VERSION, HARU_VERSION)
 MOTION_FORM_HARU: str = "haru"                       # 하나 박사 대화형(header.form). 없으면 일반 설명형(내레이터 1명)
 # 대화형 검문이 숫자 앞(공백 허용)에서 읽는 부호 표기 → 토큰 부호("" = 양, "-" = 음). △ 는 한국 재무 표기에서 감소(음)다.
 MOTION_SIGN_MARKS: dict[str, str] = {

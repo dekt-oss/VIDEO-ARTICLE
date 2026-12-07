@@ -18,17 +18,19 @@ import {
   DEFAULT_VERSION_KEY,
   PAUSED_VERSIONS,
   versionLabel,
+  REPORT_REQUESTABLE_VERSIONS,
+  KOREAN_ONLY_VERSIONS,
 } from "./versions.ts";
 
 // ★ 2026-09-30 운영자: "만화식으로 만드는 건 안 보이게. 엔진은 삭제하는 게 아닌데 당분간 렌더할 일은 없어."
 //   화면(발주·탭·기본값)에서만 뺀다. 이름표는 남아 옛 기록이 "만화식"으로 보인다.
-test("논문은 3D 그래픽만, 리포트는 모션그래픽만 발주한다(2026-12-03)", () => {
+test("논문은 3D 그래픽, 리포트는 대화형(기본)·일반 설명형을 발주한다(2026-12-05)", () => {
   assert.deepEqual(PAUSED_VERSIONS, ["comic"]);
   // 2026-11-24 모션그래픽(리포트 전용) 추가. 기본값 전환은 운영 렌더 확인 뒤 별도 커밋.
   // 2026-12-03 운영자: 리포트는 모션그래픽이 메인, 3D 는 화면에서 숨김(논문은 하루 엔진이 설 때까지 3D 유지).
-  assert.deepEqual(REPORT_VERSION_KEYS, ["motion"]);
+  assert.deepEqual(REPORT_VERSION_KEYS, ["haru", "motion"]);
   assert.deepEqual(VERSION_KEYS, ["photo"]);
-  assert.equal(REPORT_DEFAULT_VERSION_KEY, "motion");
+  assert.equal(REPORT_DEFAULT_VERSION_KEY, "haru");
   assert.equal(DEFAULT_VERSION_KEY, "photo");
 });
 
@@ -48,6 +50,7 @@ test("?v= 검증은 발주 가능한 버전만 통과시킨다", () => {
   assert.equal(isOfferedReportVersion("comic"), false, "쉬는 버전은 ?v= 로도 열지 않는다");
   assert.equal(isOfferedReportVersion("photo"), false, "리포트 3D 는 쉬는 중");
   assert.equal(isOfferedReportVersion("motion"), true);
+  assert.equal(isOfferedReportVersion("haru"), true);
   // 폐기된 버전을 ?v= 로 요청해도 통과시키지 않는다(기본값으로 떨어진다).
   assert.equal(isOfferedReportVersion("webtoon"), false);
   assert.equal(isOfferedReportVersion("explainer"), false);
@@ -80,4 +83,11 @@ test("표시 이름은 3D 그래픽이고 저장 키는 photo 그대로다", () 
   for (const meta of [VERSION_META, REPORT_VERSION_META]) {
     assert.equal(meta.some((v) => v.label.includes("실사")), false, "옛 이름이 남았다");
   }
+});
+
+test("발주 API 허용 목록·한국어 전용 목록에 대화형이 있다", () => {
+  assert.deepEqual([...REPORT_REQUESTABLE_VERSIONS].sort(), ["comic", "explainer", "haru", "motion", "photo"]);
+  assert.deepEqual([...KOREAN_ONLY_VERSIONS].sort(), ["haru", "motion"]);
+  assert.equal(reportVersionLabel("haru"), "하나 박사 대화형");
+  assert.equal(reportVersionLabel("motion"), "일반 설명형");
 });

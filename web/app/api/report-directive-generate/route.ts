@@ -4,15 +4,13 @@
 //   version_type(단수)은 기존 호출부 호환용 별칭이다.
 // report_directive_requests 큐에 적재 후 report-video.yml(mode=directive) 워커를 트리거한다.
 // (논문과 달리 엣지 함수를 두지 않고 Actions 러너에서 python -m engine.report_directive 로 생성.)
-import { REPORT_DEFAULT_VERSION_KEY } from "@/lib/versions";
+import { REPORT_DEFAULT_VERSION_KEY, REPORT_REQUESTABLE_VERSIONS } from "@/lib/versions";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { triggerReportRender } from "@/lib/trigger-render";
 import { requireOperator } from "@/lib/apiGuard";
 
 import { queueWriter } from "@/lib/supabase/admin";
-// 화이트리스트 — 리포트 라인이 발주할 수 있는 버전만(lib/versions.ts REPORT_VERSION_META 와 동기화).
-const REPORT_VERSIONS = new Set(["comic", "explainer", "photo", "motion"]);
 
 export async function POST(request: Request) {
   // 비용·발행 라우트 — 운영자 키 게이트(web/lib/apiGuard.ts).
@@ -29,7 +27,7 @@ export async function POST(request: Request) {
   const requested: unknown[] = Array.isArray(body.version_types)
     ? body.version_types
     : [body.version_type];
-  const versions = [...new Set(requested.map(String).filter((v) => REPORT_VERSIONS.has(v)))];
+  const versions = [...new Set(requested.map(String).filter((v) => REPORT_REQUESTABLE_VERSIONS.has(v)))];
   // ★ 기본값은 화면 기본값과 같게(2026-09-30: 만화식은 화면에서 쉬는 중 — lib/versions.ts PAUSED_VERSIONS).
   //   만화식을 명시해 보내면 그대로 받는다 — 엔진은 지우지 않았다.
   if (versions.length === 0) versions.push(REPORT_DEFAULT_VERSION_KEY);   // 리포트 기본값(예전엔 논문 기본값을 썼다)
