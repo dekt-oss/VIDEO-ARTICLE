@@ -16,6 +16,7 @@ SMOKE_TOP_FRAC = 0.35      # 마스크 y범위 위쪽 이 비율에서만 연기
 SMOKE_S_MAX, SMOKE_V_MAX = 90, 70   # OpenCV HSV(0~255): 어둡고 채도 낮은 픽셀 = 연기
 DIFF_MIN = 40              # 원본·배경판 차이(채널 최대)가 이보다 크면 '지워진 곳'
 EDGE_BLUR = 5              # 층 가장자리 가우시안(홀수 커널)
+SMOKE_FEATHER = 120        # 연기 층 밑동을 이 높이(px)에 걸쳐 투명하게 — 연기가 커질 때 잘린 밑선이 안 보이게
 
 
 def _largest_closed(m):
@@ -71,7 +72,10 @@ def cut_layers(orig_bgr, plate_bgr, mask, split_smoke=False):
     region = diff & ~mask
     region[mid:] = False    # 물체 y 중앙보다 위만 — 연기 밑동에 구멍이 안 난다
     region = _largest_closed(region)   # 연기 기둥 한 덩어리만 — 배경판이 다시 그린 해·구름 띠가 같이 움직이지 않게
-    return obj, _soft_rgba(orig_bgr, region), plate
+    smoke = _soft_rgba(orig_bgr, region)
+    ramp = np.clip((mid - np.arange(h, dtype=np.float32)) / SMOKE_FEATHER, 0, 1)[:, None]
+    smoke[..., 3] = (smoke[..., 3] * ramp).astype(np.uint8)
+    return obj, smoke, plate
 
 
 def main(argv):

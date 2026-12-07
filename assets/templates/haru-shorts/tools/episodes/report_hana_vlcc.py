@@ -102,7 +102,7 @@ def bg_markup(layers_dir=None):
 
 
 # 층별 움직임(전부 scale>=1.06 이라 이동해도 가장자리가 안 비친다): 배경판 느리게, 물체 패럴랙스, 연기 크게·위로
-LAYER_MOVES = {"p": ((1.06, 1.12), (0, 0), (0, 0)), "o": ((1.08, 1.18), (0, -14), (0, -10)), "s": ((1.10, 1.28), (0, -8), (0, -60))}
+LAYER_MOVES = {"p": ((1.06, 1.12), (0, 0), (0, 0)), "o": ((1.08, 1.18), (0, -14), (0, -10)), "s": ((1.10, 1.28), (0, -8), (0, -15))}   # 연기는 밑동에서 커지기만 — 통째로 올리면 배에서 떨어져 보인다
 
 
 def scene_fx_js(i, t0, t1, has_smoke):
@@ -112,7 +112,7 @@ def scene_fx_js(i, t0, t1, has_smoke):
     js = "".join(f"tl.to('#bg{i}oi',{{y:{-5 if j % 2 else 5},rotation:{-0.4 if j % 2 else 0.4},duration:1,ease:'sine.inOut'}},{t0 + j:.3f});"
                  for j in range(int(dur)))
     if has_smoke:
-        js += f"tl.fromTo('#bg{i}t',{{scale:1.05,y:0,x:0}},{{scale:1.3,y:-90,x:40,duration:{dur:.3f},ease:'none'}},{t0:.3f});"
+        js += f"tl.fromTo('#bg{i}t',{{scale:1.05,y:0,x:0}},{{scale:1.3,y:-30,x:40,duration:{dur:.3f},ease:'none'}},{t0:.3f});"
     t = 0.0
     while t < dur - 0.1:
         g = round(rnd.uniform(0.08, 0.22), 2)
