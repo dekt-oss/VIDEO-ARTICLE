@@ -21,8 +21,10 @@
    화면 칸·제목·표지 문구는 모션과 같은 검문. 면책 문구는 코드 고정(`HARU_DISCLAIMER`, 라인별).
 
 ## 기본값
-- 화면 기본값은 **바꾸지 않았다**(리포트 `motion`, 논문 `photo`). 운영 렌더 1편을 운영자가 본 뒤 `web/lib/versions.ts`
-  배열 순서와 `config.REPORT_DEFAULT_VERSION` 을 바꾼다 — 모션을 기본으로 올릴 때와 같은 순서.
+- **2026-12-07 운영자 결정 "둘 다 기본값으로"** — 유료 시험 렌더 없이 바로 전환했다(손작업 R4·0원 엔진 렌더 확인으로 갈음).
+  리포트·논문 발주 목록 맨 앞이 `haru` 다(`web/lib/versions.ts`), 엔진 `config.REPORT_DEFAULT_VERSION="haru"`.
+  모션(리포트)·3D 그래픽(논문)은 체크하면 그대로 발주된다. 논문 엔진의 `config.DEFAULT_VERSION` 은 그림 버전 안내문 폴백 키라 그대로 둔다.
+- 되돌리기: 두 배열에서 `haru` 줄을 원래 자리(뒤)로 옮기고 `REPORT_DEFAULT_VERSION` 을 `motion` 으로.
 
 ## 알려진 한계
 - 승인 화면에서 대사를 고치는 편집기가 없다 — `narration_ko` 는 대사를 합친 보기용이고, 렌더는 `lines` 를 쓴다.
