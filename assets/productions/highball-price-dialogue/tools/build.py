@@ -23,14 +23,14 @@ FONTS = """@font-face { font-family: 'Wanted Sans'; src: url('assets/fonts/Wante
 # ---------- 시간표: 음성이 시계 ----------
 VO = json.loads((root / 'assets' / 'vo' / 'vo.json').read_text(encoding='utf-8'))
 assert len(VO) == len(BEATS), (len(VO), len(BEATS))
-GAP = 0.24
+GAP = 0.12   # 운영자 2026-12-08: 대사 사이를 더 붙여 템포를 올린다
 LEAD = {'hook': 0.25, 'thumb': 0.0}
 TAIL = {'thumb': 0.5, 'end': 0.3}   # 빈 시간 없이 타이트하게(직전 편 운영자 지시)
 ORDER = ['thumb', 'hook', 'test', 'why', 'famous', 'market', 'budget', 'end']
 DY = 110
 # 앱 검색 녹화(운영자 촬영 2026-12-08)가 다 돌 때까지 CTA 대사 칸을 늘린다
 APP_VID, APP_VID_SEC, APP_FREEZE = 'assets/video/app_search.mp4', 5.77, 4.16
-HOLD = {15: APP_VID_SEC + 0.3}
+HOLD = {14: APP_VID_SEC + 0.3}
 BT, CAP, SCN = {}, {}, {}
 for w in ORDER:
     t = LEAD.get(w, 0.15); BT[w] = []; CAP[w] = []
@@ -257,7 +257,7 @@ html = (photo('hk-p', 'gen/b_pour.png', 540, 375, 520, 440, 'AI 생성 이미지
 js = [BLUR_IN.format('hk'), card_in('#hk-p', 0.05), kenburns('#hk-p', 0.05, SCN['hook']), pop('#hk-q', b[0] + 1.0, -4)]
 out['hook'] = scene('hook', f'<style>{ADD_CSS}</style><div id="hk-world-wrap" class="wwrap">{hook_world}{html}</div>', '\n    '.join(js))
 
-# ===================== 2: test — 8잔 블라인드 → 묻힘/또렷 → 1위 토키 → 탄산 궁합 → 1:4 (대사 1~5) =====================
+# ===================== 2: test — 8잔 블라인드 → 묻힘/또렷 → 또렷한 잔이 1등 → 탄산을 이겨야 → 1:4 (대사 1~4) =====================
 b = BT['test']; p = 'te'
 GX = [110 + k * 112 for k in range(8)]
 LOST = [1, 4, 6, 7]   # 탄산에 묻힌 잔(그림 표현용 — 순위와 1:1 대응 아님)
@@ -271,14 +271,13 @@ test_world = f'''<svg class="world" viewBox="0 0 1080 1920" xmlns="http://www.w3
   <g id="te-crown" opacity="0"><g transform="translate({GX[WIN]} 640)">{CROWN}</g></g>
   {ratio}
 </svg>'''
-html = (chip_at('te-c0', '45달러 이하 위스키 8종 · 블라인드', 540, 400, 'font-size:36px;')
+html = (chip_at('te-c0', '상표 가리고 시음', 540, 400, 'font-size:36px;')
         + src('te-s', '출처: Uproxx (2022.4.25)', 540, 890)
         + chip_at('te-lost', '탄산에 묻힘', 300, 470, f'font-size:34px; border-color:{GREY}; color:#475569;')
         + chip_at('te-live', '끝까지 또렷', 780, 470, 'font-size:34px; border-color:#B45309; color:#B45309;')
-        + card('te-win', 540, 380, 560, '1위 산토리 토키', '36달러 · 하이볼용으로 개발', f'border-color:{GOLD};')
-        + boom('te-wow', '가격 < 탄산 궁합', 540, 470, 84, YEL)
+        + boom('te-wow', '탄산을 이겨야 1등', 540, 470, 84, YEL)
         + boom('te-14', '1 : 4', 540, 440, 110, YEL))
-d1, d2, d4 = dur('test', 1), dur('test', 2), dur('test', 4)
+d2, d4 = dur('test', 1), dur('test', 3)
 js = [BLUR_IN.format('te'),
       *[f'tl.fromTo("#te-g{k}", {{ opacity: 0, y: 60 }}, {{ opacity: 1, y: 0, duration: 0.3, ease: "back.out(1.6)" }}, {round(0.1 + k * 0.09, 2)});' for k in range(8)],
       *[j for k in range(8) for j in bubbles_js(f'te-g{k}', 0.5 + k * 0.05, 3)],
@@ -290,19 +289,17 @@ js = [BLUR_IN.format('te'),
       pop('#te-lost', b[1] + d2 * 0.15),
       *[f'tl.to("#te-g{k}-liq", {{ fill: "#C77A12", duration: 0.4 }}, {round(b[1] + d2 * 0.6, 2)});' for k in range(8) if k not in LOST],
       pop('#te-live', b[1] + d2 * 0.6),
+      # "마지막 모금까지 또렷한 게 1등을 했대" — 또렷한 잔 하나에 왕관
+      f'tl.fromTo("#te-crown", {{ opacity: 0, y: -80 }}, {{ opacity: 1, y: 0, duration: 0.45, ease: "bounce.out" }}, {round(b[1] + d2 * 0.78, 2)});',
+      f'tl.to("#te-g{WIN}", {{ scale: 1.12, duration: 0.3, ease: "back.out(2)", svgOrigin: "{GX[WIN]} 850" }}, {round(b[1] + d2 * 0.78, 2)});',
       out_(['#te-lost', '#te-live'], b[2] - 0.1, 0.12),
-      # 3: 1위 왕관
-      f'tl.fromTo("#te-crown", {{ opacity: 0, y: -80 }}, {{ opacity: 1, y: 0, duration: 0.45, ease: "bounce.out" }}, {round(b[2] + 0.2, 2)});',
-      f'tl.to("#te-g{WIN}", {{ scale: 1.12, duration: 0.3, ease: "back.out(2)", svgOrigin: "{GX[WIN]} 850" }}, {round(b[2] + 0.2, 2)});',
-      pop('#te-win', b[2] + 0.5),
-      out_(['#te-win'], b[3] - 0.1, 0.12),
-      # 4: 주린이 — 가격보다 탄산 궁합
-      pop('#te-wow', b[3] + 0.3, -3),
-      out_(['#te-wow', '#te-gl', '#te-crown', '#te-s'], b[4] - 0.12, 0.15),
-      # 5: 1:4
-      f'tl.fromTo("#te-r0", {{ opacity: 0, y: -80 }}, {{ opacity: 1, y: 0, duration: 0.3, ease: "back.out(1.6)" }}, {round(b[4] + 0.6, 2)});',
-      *[f'tl.fromTo("#te-r{k}", {{ opacity: 0, y: -80 }}, {{ opacity: 1, y: 0, duration: 0.3, ease: "back.out(1.6)" }}, {round(b[4] + d4 * 0.3 + k * 0.14, 2)});' for k in range(1, 5)],
-      pop('#te-14', b[4] + d4 * 0.55)]
+      # 3: 주린이 — 탄산을 이겨야 1등
+      pop('#te-wow', b[2] + 0.3, -3),
+      out_(['#te-wow', '#te-gl', '#te-crown', '#te-s'], b[3] - 0.12, 0.15),
+      # 4: 1:4
+      f'tl.fromTo("#te-r0", {{ opacity: 0, y: -80 }}, {{ opacity: 1, y: 0, duration: 0.3, ease: "back.out(1.6)" }}, {round(b[3] + 0.6, 2)});',
+      *[f'tl.fromTo("#te-r{k}", {{ opacity: 0, y: -80 }}, {{ opacity: 1, y: 0, duration: 0.3, ease: "back.out(1.6)" }}, {round(b[3] + d4 * 0.3 + k * 0.14, 2)});' for k in range(1, 5)],
+      pop('#te-14', b[3] + d4 * 0.55)]
 out['test'] = scene('test', f'<style>{ADD_CSS}</style><div id="te-world-wrap" class="wwrap">{test_world}{html}</div>', '\n    '.join(js))
 
 # ===================== 3: why — 상위권 vs 꼴찌 → 너무 달거나 스파이시하면 감점 (대사 6~8) =====================
@@ -310,7 +307,7 @@ b = BT['why']; p = 'wy'
 why_world = f'<svg class="world" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg">{defs(p)}{bar_bg(p, 7)}</svg>'
 html = (boom('wy-q', '뭐가 다를까?', 540, 600, 96, '#E5E7EB')
         + card('wy-top', 300, 380, 440, '1·2위', '산토리 토키<br>컴퍼스박스<br>아티스트 블렌드<br><b style="color:#B45309">맛 풍성 · 균형</b>', f'border-color:{GOLD};')
-        + card('wy-low', 780, 380, 300, '꼴찌', '밋밋한 맛<br><b style="color:#64748B">탄산에 묻힘</b>', f'border-color:{GREY}; background:#E2E8F0;')
+        + card('wy-low', 780, 380, 300, '꼴찌', '<b style="color:#64748B">밋밋한 맛</b>', f'border-color:{GREY}; background:#E2E8F0;')
         + src('wy-s', '출처: Uproxx (2022.4.25)', 540, 890)
         + card('wy-sweet', 300, 420, 400, '너무 달다', '<b style="color:#DC2626">감점</b>', 'border-color:#DC2626;')
         + card('wy-spicy', 780, 420, 380, '너무<br>스파이시', '<b style="color:#DC2626">감점</b>', 'border-color:#DC2626;'))
@@ -447,7 +444,7 @@ for t, d, who in LINES:
         spk_js.append(f'tl.to("#jr-m", {{ scaleY: 1, duration: 0.12, yoyo: true, repeat: {n * 2 - 1}, ease: "sine.inOut" }}, {t});')
 # 주린이 반응: 첫 질문에 갸웃, "탄산이랑 잘 맞느냐구나!"에 왕관
 T_Q = STARTS['hook'] + BT['hook'][0]
-T_GO = STARTS['test'] + BT['test'][3]
+T_GO = STARTS['test'] + BT['test'][2]
 spk_js += [f'tl.to("#jr", {{ rotation: -10, duration: 0.2, yoyo: true, repeat: 1, transformOrigin: "50% 100%" }}, {T_Q + 0.3:.2f});',
            f'tl.fromTo("#jr-crown", {{ opacity: 0, y: -60 }}, {{ opacity: 1, y: 0, duration: 0.45, ease: "bounce.out" }}, {T_GO + 0.3:.2f});',
            f'tl.to("#jr-crown", {{ opacity: 0, duration: 0.2 }}, {STARTS["why"]:.2f});']
@@ -538,9 +535,9 @@ SFX = [('whisky/stamp', S['thumb'] + 0.02),
        ('whisky/swish', S['hook']), ('whisky/pour', S['hook'] + 0.2), ('pop', S['hook'] + bh[0] + 1.0),
        ('whisky/swish', S['test']), ('whisky/glass_set', S['test'] + 0.15), ('sake/fizz', S['test'] + 0.5), ('click-soft', S['test'] + bt[0] + 0.4),
        ('click-soft', S['test'] + bt[1] + dur('test', 1) * 0.15), ('whisky/shine', S['test'] + bt[1] + dur('test', 1) * 0.6),
-       ('sake/ding', S['test'] + bt[2] + 0.2), ('pop', S['test'] + bt[2] + 0.5), ('pop', S['test'] + bt[3] + 0.3),
-       ('whisky/tap', S['test'] + bt[4] + 0.6), ('whisky/tap', S['test'] + bt[4] + dur('test', 4) * 0.3 + 0.14), ('whisky/tap', S['test'] + bt[4] + dur('test', 4) * 0.3 + 0.42),
-       ('pop', S['test'] + bt[4] + dur('test', 4) * 0.55),
+       ('sake/ding', S['test'] + bt[1] + dur('test', 1) * 0.78), ('pop', S['test'] + bt[2] + 0.3),
+       ('whisky/tap', S['test'] + bt[3] + 0.6), ('whisky/tap', S['test'] + bt[3] + dur('test', 3) * 0.3 + 0.14), ('whisky/tap', S['test'] + bt[3] + dur('test', 3) * 0.3 + 0.42),
+       ('pop', S['test'] + bt[3] + dur('test', 3) * 0.55),
        ('whisky/swish', S['why']), ('pop', S['why'] + bw[0] + 0.3), ('whisky/swish', S['why'] + bw[1] + 0.2), ('whisky/swish', S['why'] + bw[1] + dur('why', 1) * 0.6),
        ('sake/buzzer', S['why'] + bw[2] + 0.2), ('sake/buzzer', S['why'] + bw[2] + dur('why', 2) * 0.35),
        ('whisky/swish', S['famous']), ('pop', S['famous'] + bf[0] + 0.2),
