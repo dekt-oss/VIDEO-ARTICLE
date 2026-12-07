@@ -29,3 +29,4 @@ numpy>=1.26              # engine/voice_qc.py — 제미나이 TTS 피치 튐 �
 pytest>=8.0.0
 pyyaml>=6.0              # tests/test_workflow_wiring.py 가 워크플로 YAML 을 읽는다.
                          #   ★ 로컬에만 깔려 있어 CI 첫 실행에서 수집 단계가 죽었다(2026-09-23).
+opencv-python-headless>=4.8  # 하루 쇼츠 손작업 도구(assets/templates/haru-shorts/tools/layers.py)·tests/test_haru_layers.py 전용.

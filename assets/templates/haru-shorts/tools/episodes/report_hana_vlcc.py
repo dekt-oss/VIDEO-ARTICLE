@@ -55,6 +55,7 @@ R4 = dict(
 # 배경 '예상 이미지' — (그림, 시작 줄, 끝 줄). 끝 줄 None = 영상 끝까지.
 BGS = [("hormuz", 0, 2), ("tankers", 2, 4), ("hormuz", 4, 7), ("tankers", 7, 12), ("refinery", 12, 14), ("gas", 14, 16),
        ("shipyard", 16, 17), ("hormuz", 17, None)]
+LAYERS_DIR = HERE / "shorts" / "bg" / "r4" / "layers"   # <name>/{plate,object,smoke}.png — layers.py 가 만든다(없으면 평면 그림)
 FX_BAR = 400 / 562600   # 막대 높이 = 하루 운임 × 이 값(최대 400px)
 
 
@@ -67,7 +68,49 @@ def _pair(x, name, q3, q4, mult, hot):
             f'<div class="abs" style="left:{x - 20}px;width:270px;text-align:center;top:1015px;font-size:40px;font-weight:800">{name}</div>')
 
 
-def r4(L, E, total):
+def _layered(layers_dir, name):
+    return layers_dir is not None and (Path(layers_dir) / name / "plate.png").exists()
+
+
+def bg_markup(layers_dir=None):
+    """배경 마크업. 층 폴더가 없으면 평면 그림 img(기존과 동일), 있으면 래퍼 div + plate/object(/smoke) img."""
+    out = ""
+    for i, (n, a, b) in enumerate(BGS):
+        if not _layered(layers_dir, n):
+            out += f'<img id="bg{i}" class="bgl" src="assets/bg/{n}.png" data-layout-allow-overlap>'
+            continue
+        imgs = "".join(f'<img id="bg{i}{k}" src="assets/bg/layers/{n}/{f}.png" data-layout-allow-overlap>'
+                       for k, f in (("p", "plate"), ("o", "object"), ("s", "smoke"))
+                       if f != "smoke" or (Path(layers_dir) / n / "smoke.png").exists())
+        out += f'<div id="bg{i}" class="bgl" style="overflow:hidden">{imgs}</div>'
+    return out
+
+
+# 층별 움직임(전부 scale>=1.06 이라 이동해도 가장자리가 안 비친다): 배경판 느리게, 물체 패럴랙스, 연기 크게·위로
+LAYER_MOVES = {"p": ((1.06, 1.12), (0, 0), (0, 0)), "o": ((1.08, 1.18), (0, -14), (0, -10)), "s": ((1.10, 1.28), (0, -8), (0, -60))}
+
+
+def bg_js(L, total, layers_dir=None):
+    js = ""
+    for i, (n, a, b) in enumerate(BGS):
+        t0 = 0.0 if a == 0 else L[a]
+        t1 = total if b is None else L[b]
+        d = f"{t1 - t0:.3f}"
+        js += f"tl.fromTo('#bg{i}',{{opacity:0}},{{opacity:1,duration:0.4}},{t0:.3f});"
+        if _layered(layers_dir, n):
+            for k, ((s0, s1), (x0, x1), (y0, y1)) in LAYER_MOVES.items():
+                if k == "s" and not (Path(layers_dir) / n / "smoke.png").exists():
+                    continue
+                js += (f"tl.fromTo('#bg{i}{k}',{{scale:{s0},x:{x0},y:{y0}}},"
+                       f"{{scale:{s1},x:{x1},y:{y1},duration:{d},ease:'none'}},{t0:.3f});")
+        else:
+            js += f"tl.fromTo('#bg{i}',{{scale:1.04}},{{scale:1.12,duration:{d},ease:'none'}},{t0:.3f});"
+        if b is not None:
+            js += f"tl.to('#bg{i}',{{opacity:0,duration:0.3}},{t1 - 0.3:.3f});"
+    return js
+
+
+def r4(L, E, total, layers_dir=LAYERS_DIR):
     css = f"""
   #head {{ z-index:5; }} .g {{ z-index:3; }} .src {{ z-index:3; }}
   .bgl {{ position:absolute; left:0; top:0; width:1080px; height:1920px; object-fit:cover; opacity:0; z-index:1; }}
@@ -82,7 +125,9 @@ def r4(L, E, total):
   .co b {{ position:absolute; left:40px; top:22px; font-size:56px; font-weight:900; }}
   .co i {{ position:absolute; left:40px; top:94px; font-style:normal; font-size:34px; font-weight:700; color:{C['dim']}; }}
 """
-    bgl = "".join(f'<img id="bg{i}" class="bgl" src="assets/bg/{n}.png" data-layout-allow-overlap>' for i, (n, a, b) in enumerate(BGS))
+    bgl = bg_markup(layers_dir)
+    if any(_layered(layers_dir, n) for n, _, _ in BGS):
+        css += "  .bgl img { position:absolute; left:0; top:0; width:1080px; height:1920px; object-fit:cover; }\n"
     h3, h4 = round(125900 * FX_BAR), round(562600 * FX_BAR)
     body = TAG + f"""<div id="shade"></div>{bgl}
     <div id="g0" class="g"><div class="lbl" style="top:450px">초대형 유조선(VLCC) 하루 운임</div>
@@ -160,14 +205,7 @@ def r4(L, E, total):
     spans = [("g0", L[0], L[2]), ("g1", L[2], L[4]), ("g2", L[4], L[7]), ("g3", L[7], L[8]), ("g4", L[8], L[9]),
              ("g5", L[9], L[12]), ("g6", L[12], L[14]), ("g7", L[14], L[16]), ("g8", L[16], L[17]), ("g9", L[17], L[18]),
              ("g10", L[18], L[19]), ("g11", L[19], total)]
-    bjs = ""
-    for i, (n, a, b) in enumerate(BGS):
-        t0 = 0.0 if a == 0 else L[a]
-        t1 = total if b is None else L[b]
-        bjs += (f"tl.fromTo('#bg{i}',{{opacity:0}},{{opacity:1,duration:0.4}},{t0:.3f});"
-                f"tl.fromTo('#bg{i}',{{scale:1.04}},{{scale:1.12,duration:{t1 - t0:.3f},ease:'none'}},{t0:.3f});")
-        if b is not None:
-            bjs += f"tl.to('#bg{i}',{{opacity:0,duration:0.3}},{t1 - 0.3:.3f});"
+    bjs = bg_js(L, total, layers_dir)
     grow = lambda sel, t, d=0.6: f"tl.fromTo('{sel}',{{scaleY:0}},{{scaleY:1,duration:{d},ease:'power2.out'}},{t:.3f});"  # noqa: E731
     t01 = mid(L, E, 1, 0.3)
     js = (bjs + groups_js(spans, total)
@@ -239,7 +277,12 @@ if __name__ == "__main__":
         bg_src = HERE / "shorts" / "bg" / "r4"
         missing = [n for n, _, _ in BGS if not (bg_src / f"{n}.png").exists()]
         assert not missing, f"배경 그림 없음: {missing} — gen_bg.py r4 먼저"
-        shutil.copytree(bg_src, root / "assets" / "bg", dirs_exist_ok=True)
+        shutil.copytree(bg_src, root / "assets" / "bg", dirs_exist_ok=True, ignore=shutil.ignore_patterns("*_plate.png", "layers"))
+        for n in {n for n, _, _ in BGS if _layered(LAYERS_DIR, n)}:   # 층 폴더는 plate/object/smoke 만(mask_check 등은 안 섞는다)
+            (root / "assets" / "bg" / "layers" / n).mkdir(parents=True, exist_ok=True)
+            for f in ("plate", "object", "smoke"):
+                if (LAYERS_DIR / n / f"{f}.png").exists():
+                    shutil.copy(LAYERS_DIR / n / f"{f}.png", root / "assets" / "bg" / "layers" / n / f"{f}.png")
         shutil.copy(S.REPO / "docs" / "scripts" / "r4_thumb.png", root / "assets" / "cover.png")
         R3E.speed_up(root, 1.1, {1: 1.2})   # 10% 빠르게, 운임 금액 줄(1번)은 20%
         S.build("r4")
