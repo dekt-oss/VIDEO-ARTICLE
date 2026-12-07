@@ -1791,6 +1791,12 @@ def process_job(job_id: str, directive_id: str, lang: str = "ko") -> str:
     # M-E4: 코드 차트 수치는 원장에서 해소한다. directives 행에는 fact_sheet 가 없으므로 여기서 붙인다.
     attach_fact_sheet(directive)
     db.update_directive_status(directive_id, "rendering")
+    if str((directive.get("header") or {}).get("version_type") or directive.get("version_type") or "") == config.HARU_VERSION:
+        # 대화형은 그림 버전 렌더 경로(컷 그림·Veo·assemble)를 쓰지 않는다 — 리포트와 같은 공용 잡 실행기.
+        from .motion import haru
+        return haru.run_job("paper", job_id, directive_id, directive, lang, {},
+                            update=db.update_render_job, set_status=db.update_directive_status,
+                            upload=db.upload_render, dest=f"{directive_id}/{job_id}_{lang}.mp4")
 
     spent = {"cost": 0.0}
     # ★ 버전별 캡을 쓴다(2026-08-28 수정). 여기가 전역 $1.2 를 직접 읽고 있어서,

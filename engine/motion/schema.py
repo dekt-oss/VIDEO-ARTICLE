@@ -145,7 +145,8 @@ def resolve_facts(keys: list[str], fact_sheet: dict | None) -> tuple[list[Any], 
         m = re.fullmatch(r"([a-z_]+)\[(\d+)\]", key)
         if m:
             name, idx = m.group(1), int(m.group(2))
-            arr = nfs if name in ("numbers", "number_facts") else fs.get(name)
+            # 논문 Fact Sheet 의 numbers 는 문장 목록이다(리포트는 number_facts 객체).
+            arr = nfs if name == "number_facts" or (name == "numbers" and nfs) else fs.get(name)
             if isinstance(arr, list) and 0 <= idx < len(arr):
                 found.append(arr[idx]); continue
         elif key in fs and key != "number_facts":
@@ -210,11 +211,11 @@ def scrub_narration(narr: str, facts: list[Any]) -> tuple[str, list[str]]:
     return " ".join(keep), sorted(set(bad))
 
 
-def _fallback_slots(narr: str) -> dict:
+def _fallback_slots(narr: str, title: str = "리포트 요약") -> dict:
     first = _sentences(narr)[0] if narr else ""
     # 폴백 카드에도 숫자를 싣지 않는다 — 검문을 통과 못 한 숫자가 문장째 되살아나면 안 된다.
     body = re.sub(r"\d", "", first)
-    return {"title": "리포트 요약", "body": body[:60]}
+    return {"title": title, "body": body[:60]}
 
 
 def _icon_counts(slots: dict, max_icons: int) -> bool:
@@ -357,3 +358,172 @@ def normalize_motion_directive(obj: dict, fact_sheet: dict | None, broker: str =
 
 def dumps(d: dict) -> str:
     return json.dumps(d, ensure_ascii=False, indent=1)
+
+
+# ── 대화형(haru): 하나 박사(host)·궁금이(guest) 대사 + 장면 배경 그림 ──────────────────────────────
+_BG_KEY_RE = re.compile(r"[^a-z0-9_]")
+
+
+def _frac(v: Any, lo: float = 0.0, hi: float = 1.0) -> float | None:
+    try:
+        f = float(v)
+    except (TypeError, ValueError):
+        return None
+    return f if lo <= f <= hi else None
+
+
+def _clean_layer(lay: Any) -> dict | None:
+    """층 분리 지시를 검사한다. 상자가 틀리면 층 없이 평면 그림으로(돈도 덜 든다)."""
+    if not isinstance(lay, dict):
+        return None
+    box = [_frac(x) for x in (lay.get("box") or [])]
+    if len(box) != 4 or None in box or box[0] >= box[2] or box[1] >= box[3]:
+        return None
+    out: dict[str, Any] = {"erase": str(lay.get("erase") or "")[:160], "box": box, "smoke": bool(lay.get("smoke"))}
+    if not out["erase"]:
+        return None
+    fx = str(lay.get("fx") or "none")
+    out["fx"] = fx if fx in ("fire", "glow", "none") else "none"
+    at = [_frac(x) for x in (lay.get("fx_at") or [])]
+    if out["fx"] != "none" and len(at) == 2 and None not in at:
+        out["fx_at"] = at
+    else:
+        out["fx"] = "none"
+    wy = _frac(lay.get("water_y"))
+    if wy is not None:
+        out["water_y"] = wy
+    return out
+
+
+def _haru_backgrounds(raw: Any, warns: list[str]) -> list[dict]:
+    bgs: list[dict] = []
+    for b in raw if isinstance(raw, list) else []:
+        if not isinstance(b, dict):
+            continue
+        key = _BG_KEY_RE.sub("", str(b.get("key") or "").lower())[:24]
+        prompt = str(b.get("prompt_en") or "").strip()
+        if not key or not prompt or any(x["key"] == key for x in bgs):
+            continue
+        item: dict[str, Any] = {"key": key, "prompt_en": prompt[:600]}
+        lay = _clean_layer(b.get("layer"))
+        if b.get("layer") is not None and lay is None:
+            warns.append(f"haru_layer_invalid:{key}")
+        if lay:
+            item["layer"] = lay
+        bgs.append(item)
+    if len(bgs) > config.HARU_MAX_BACKGROUNDS:
+        warns.append(f"haru_backgrounds_trimmed:{len(bgs)}")
+        bgs = bgs[:config.HARU_MAX_BACKGROUNDS]
+    layered = 0
+    for b in bgs:
+        if "layer" in b:
+            layered += 1
+            if layered > config.HARU_MAX_LAYERED:
+                b.pop("layer")
+                warns.append(f"haru_layer_over_cap:{b['key']}")
+    return bgs
+
+
+def _int_sec(v: Any) -> int:
+    """LLM 이 "7초"처럼 줘도 지시서 생성이 죽지 않게(돈은 이미 나갔다)."""
+    m = re.search(r"\d+", str(v or ""))
+    return int(m.group()) if m else int(config.CUT_MIN_SEC)
+
+
+def haru_cost_usd(backgrounds: list[dict]) -> float:
+    """그림 값만(장면 그림 1장 + 층이면 배경판 1장). 음성은 렌더 원장이 따로 잡는다."""
+    per = config.PRICING.get(config.SCENE_BG_IMAGE_MODEL, {}).get("image_standard", 0.0)
+    return round(per * sum(2 if "layer" in b else 1 for b in backgrounds), 4)
+
+
+def normalize_haru_directive(obj: dict, fact_sheet: dict | None, broker: str = "", line: str = "report") -> dict[str, Any]:
+    """대화형 LLM 출력 → 저장 모양. 줄마다 근거 없는 숫자가 든 **문장을 뺀다**(scrub_narration 그대로),
+    칸 숫자는 모션과 같은 검문. 경고는 header.mode_warnings."""
+    header_in = obj.get("header") if isinstance(obj.get("header"), dict) else {}
+    warns: list[str] = []
+    fb_title = "논문 요약" if line == "paper" else "리포트 요약"
+    bgs = _haru_backgrounds(header_in.get("backgrounds"), warns)
+    bg_keys = {b["key"] for b in bgs}
+    raw = [c for c in (obj.get("cuts") or []) if isinstance(c, dict)]
+    if len(raw) > config.HARU_MAX_CUTS:
+        warns.append(f"haru_cuts_trimmed:{len(raw)}")
+        raw = raw[:config.HARU_MAX_CUTS]
+    if len(raw) < config.HARU_MIN_CUTS:
+        warns.append(f"haru_too_few_cuts:{len(raw)}")
+    cuts: list[dict[str, Any]] = []
+    all_facts: list[Any] = []
+    for i, c in enumerate(raw, 1):
+        keys = [str(k) for k in (c.get("source_facts") or []) if str(k).strip()]
+        facts, missing = resolve_facts(keys, fact_sheet)
+        all_facts += facts
+        if missing:
+            warns.append(f"haru_fact_key_unresolved:{i}:{','.join(missing)[:60]}")
+        lines: list[dict[str, str]] = []
+        for ln in (c.get("lines") or [])[:config.HARU_MAX_LINES_PER_CUT]:
+            if not isinstance(ln, dict):
+                continue
+            text, bad = scrub_narration(str(ln.get("text") or "").strip(), facts)
+            if bad:
+                warns.append(f"haru_line_number_dropped:{i}:{','.join(bad)[:60]}")
+            if text:
+                lines.append({"who": "guest" if ln.get("who") == "guest" else "host", "text": text})
+        if not lines:
+            warns.append(f"haru_cut_dropped_no_grounded_line:{i}")
+            continue
+        said = " ".join(x["text"] for x in lines)
+        m = c.get("motion") if isinstance(c.get("motion"), dict) else {}
+        tpl = str(m.get("template") or "")
+        slots = m.get("slots") if isinstance(m.get("slots"), dict) else {}
+        if tpl not in templates.TEMPLATES:
+            warns.append(f"haru_unknown_template:{i}:{tpl[:20]}")
+            tpl, slots = "text_card", _fallback_slots(said, fb_title)
+        bad = number_gate(slots, facts)
+        if bad:
+            warns.append(f"haru_number_ungrounded:{i}:{','.join(bad)[:60]}")
+            tpl, slots = "text_card", _fallback_slots(said, fb_title)
+        if tpl == "icon_ratio" and not _icon_counts(slots, config.MOTION_MAX_ICONS):
+            tpl, slots = "text_card", _fallback_slots(said, fb_title)
+        if tpl == "bar_compare" and not _bar_units_match(slots):
+            warns.append(f"haru_bar_needs_same_unit_values:{i}")
+            tpl, slots = "text_card", _fallback_slots(said, fb_title)
+        cue_words = [w for w in (str(x) for x in (m.get("cue_words") or [])) if w.strip() and w in said]
+        bg = str(c.get("bg") or "")
+        if bg and bg not in bg_keys:
+            warns.append(f"haru_bg_unknown:{i}:{bg[:20]}")
+            bg = ""
+        cuts.append({
+            "cut_no": len(cuts) + 1, "scene_kind": "motion_graphic", "bg": bg, "lines": lines,
+            # 승인 화면·작업 콘솔이 읽는 자리(모션과 같은 이름) — 대사를 한 덩어리로.
+            "narration_ko": "\n".join(f"{'궁금이' if x['who'] == 'guest' else '하나 박사'}: {x['text']}" for x in lines),
+            "narration_en": "", "estimated_sec": _int_sec(c.get("estimated_sec")),
+            "staging_ko": f"[대화형] {tpl}" + (f" · 배경 {bg}" if bg else ""),
+            "visual_prompt": "", "visual_prompt_ko": screen_summary(tpl, slots),
+            "source_facts": keys, "effects": [], "transition": "cut", "motion_source": "still",
+            "motion": {"template": tpl, "slots": slots, "cue_words": cue_words[:TEMPLATE_CUES.get(tpl, 2)],
+                       "source": source_line(facts, broker)},
+        })
+    title = [t for t in (_scrub_title(str(x), all_facts, warns) for x in (header_in.get("title_lines") or [])
+                         if str(x).strip()) if t][:2]
+    cv = header_in.get("cover") if isinstance(header_in.get("cover"), dict) else {}
+    cover_lines = [t for t in (_scrub_title(str(x), all_facts, warns) for x in (cv.get("lines") or [])) if t][:3]
+    hl = _scrub_title(str(cv.get("highlight") or ""), all_facts, warns)
+    cover = {"tag": _scrub_title(str(cv.get("tag") or ""), all_facts, warns)[:20], "lines": cover_lines or title,
+             "highlight": hl if hl and any(hl in x for x in cover_lines) else "",
+             "sticker": _scrub_title(str(cv.get("sticker") or ""), all_facts, warns)[:24]}
+    cost = haru_cost_usd(bgs)
+    header = {
+        "aspect_ratio": "9:16", "title_lines": title or ["오늘의 리포트"],
+        "hook_ko": title[0] if title else "", "tag": _scrub_title(str(header_in.get("tag") or ""), all_facts, warns)[:30],
+        "disclaimer": config.HARU_DISCLAIMER.get(line, config.HARU_DISCLAIMER["report"]),
+        "cover": cover, "backgrounds": bgs,
+        "total_estimated_sec": int(sum(c["estimated_sec"] for c in cuts)),
+        "version_type": config.HARU_VERSION, "broker": broker, "line": line,
+        "engine_version": config.DIRECTIVE_ENGINE_VERSION,
+        "mode_warnings": sorted(set(warns)), "block_reasons": [], "approval_blocked": False,
+        "cost_plan": {"estimated_total_generation_cost_usd": cost, "unique_asset_count": len(bgs),
+                      "video_clip_count": 0, "video_generated_sec": 0},
+    }
+    if not cuts:
+        header["block_reasons"] = ["haru_no_cuts"]
+        header["approval_blocked"] = True
+    return {"version_type": config.HARU_VERSION, "header": header, "cuts": cuts}

@@ -6,6 +6,7 @@
 python report_hana_vlcc.py tts   # 제미나이 TTS(하나 박사 Laomedeia · 궁금이 Puck)
 python report_hana_vlcc.py       # 하이퍼프레임 프로젝트 → shorts/r4/
 """
+import random
 import shutil
 import sys
 from pathlib import Path
@@ -55,6 +56,9 @@ R4 = dict(
 # 배경 '예상 이미지' — (그림, 시작 줄, 끝 줄). 끝 줄 None = 영상 끝까지.
 BGS = [("hormuz", 0, 2), ("tankers", 2, 4), ("hormuz", 4, 7), ("tankers", 7, 12), ("refinery", 12, 14), ("gas", 14, 16),
        ("shipyard", 16, 17), ("hormuz", 17, None)]
+LAYERS_DIR = HERE / "shorts" / "bg" / "r4" / "layers"   # <name>/{plate,object,smoke}.png — layers.py 가 만든다(없으면 평면 그림)
+# 층 장면의 코드 효과 자리(1080x1920 화면 좌표) — 시범 D안(scratchpad layer_trial/gen.py page_d)에서 옮김
+SCENE_FX = {"hormuz": {"fire": (542, 971), "horizon": 931}}
 FX_BAR = 400 / 562600   # 막대 높이 = 하루 운임 × 이 값(최대 400px)
 
 
@@ -67,7 +71,88 @@ def _pair(x, name, q3, q4, mult, hot):
             f'<div class="abs" style="left:{x - 20}px;width:270px;text-align:center;top:1015px;font-size:40px;font-weight:800">{name}</div>')
 
 
-def r4(L, E, total):
+def _layered(layers_dir, name):
+    return layers_dir is not None and (Path(layers_dir) / name / "plate.png").exists()
+
+
+def bg_markup(layers_dir=None):
+    """배경 마크업. 층 폴더가 없으면 평면 그림 img(기존과 동일), 있으면 래퍼 div + plate/object(/smoke) img."""
+    out = ""
+    for i, (n, a, b) in enumerate(BGS):
+        if not _layered(layers_dir, n):
+            out += f'<img id="bg{i}" class="bgl" src="assets/bg/{n}.png" data-layout-allow-overlap>'
+            continue
+        has_smoke = (Path(layers_dir) / n / "smoke.png").exists()
+        src = f"assets/bg/layers/{n}"
+        fx = SCENE_FX.get(n)
+        imgs = f'<img id="bg{i}p" src="{src}/plate.png" data-layout-allow-overlap>'
+        if fx:
+            imgs += "".join(f'<div class="lshine" id="bg{i}h{j}" style="top:{fx["horizon"] + 300 + j * 170}px;opacity:0"></div>' for j in range(3))
+        if has_smoke:
+            if fx:
+                imgs += f'<img id="bg{i}t" class="lsmoke2" src="{src}/smoke.png" data-layout-allow-overlap>'
+            imgs += f'<img id="bg{i}s" src="{src}/smoke.png" data-layout-allow-overlap>'
+        glow = (f'<div id="bg{i}g" class="lglow" style="left:{fx["fire"][0] - 220}px;top:{fx["fire"][1] - 220}px"></div>' if fx else "")
+        imgs += (f'<div id="bg{i}o" class="lbox"><img id="bg{i}oi" src="{src}/object.png" data-layout-allow-overlap>{glow}</div>')
+        if fx:
+            imgs += "".join(f'<div class="lem" id="bg{i}e{j}" style="left:{fx["fire"][0]}px;top:{fx["fire"][1]}px;opacity:0"></div>' for j in range(24))
+            imgs += f'<div id="bg{i}r" class="lgrade"></div>'
+        out += f'<div id="bg{i}" class="bgl" style="overflow:hidden">{imgs}</div>'
+    return out
+
+
+# 층별 움직임(전부 scale>=1.06 이라 이동해도 가장자리가 안 비친다): 배경판 느리게, 물체 패럴랙스, 연기 크게·위로
+LAYER_MOVES = {"p": ((1.06, 1.12), (0, 0), (0, 0)), "o": ((1.08, 1.18), (0, -14), (0, -10)), "s": ((1.10, 1.28), (0, -8), (0, -15))}   # 연기는 밑동에서 커지기만 — 통째로 올리면 배에서 떨어져 보인다
+
+
+def scene_fx_js(i, t0, t1, has_smoke):
+    """시범 D안의 코드 효과: 배 흔들림·불빛 깜빡임·불씨·바다 반짝임·붉은 색감·흐린 두 번째 연기. 장면 구간 [t0,t1) 안에서만."""
+    rnd = random.Random(7 + i)
+    dur = t1 - t0
+    js = "".join(f"tl.to('#bg{i}oi',{{y:{-5 if j % 2 else 5},rotation:{-0.4 if j % 2 else 0.4},duration:1,ease:'sine.inOut'}},{t0 + j:.3f});"
+                 for j in range(int(dur)))
+    if has_smoke:
+        js += f"tl.fromTo('#bg{i}t',{{scale:1.05,y:0,x:0}},{{scale:1.3,y:-30,x:40,duration:{dur:.3f},ease:'none'}},{t0:.3f});"
+    t = 0.0
+    while t < dur - 0.1:
+        g = round(rnd.uniform(0.08, 0.22), 2)
+        js += f"tl.to('#bg{i}g',{{opacity:{rnd.uniform(0.3, 0.6):.2f},scale:{rnd.uniform(0.9, 1.12):.2f},duration:{g},ease:'none'}},{t0 + t:.2f});"
+        t += g
+    for j in range(24):
+        st, life = t0 + rnd.uniform(0, max(0.1, dur - 1.5)), rnd.uniform(1.4, 2.6)
+        js += (f"tl.fromTo('#bg{i}e{j}',{{opacity:0,y:0,x:0}},{{opacity:.9,y:-{rnd.randint(40, 90)},duration:0.25}},{st:.2f});"
+               f"tl.to('#bg{i}e{j}',{{opacity:0,y:-{rnd.randint(220, 420)},x:{rnd.randint(-60, 120)},duration:{life:.2f},ease:'power1.out'}},{st + 0.25:.2f});")
+    k = 0
+    while k * 3.2 < dur:
+        js += f"tl.fromTo('#bg{i}h{k % 3}',{{x:-1080,opacity:0}},{{x:1080,opacity:1,duration:4,ease:'none'}},{t0 + k * 3.2:.2f});"
+        k += 1
+    js += f"tl.fromTo('#bg{i}r',{{opacity:.7}},{{opacity:1,duration:2.5,yoyo:true,repeat:{max(1, int(dur / 2.5))},ease:'sine.inOut'}},{t0:.3f});"
+    return js
+
+
+def bg_js(L, total, layers_dir=None):
+    js = ""
+    for i, (n, a, b) in enumerate(BGS):
+        t0 = 0.0 if a == 0 else L[a]
+        t1 = total if b is None else L[b]
+        d = f"{t1 - t0:.3f}"
+        js += f"tl.fromTo('#bg{i}',{{opacity:0}},{{opacity:1,duration:0.4}},{t0:.3f});"
+        if _layered(layers_dir, n):
+            for k, ((s0, s1), (x0, x1), (y0, y1)) in LAYER_MOVES.items():
+                if k == "s" and not (Path(layers_dir) / n / "smoke.png").exists():
+                    continue
+                js += (f"tl.fromTo('#bg{i}{k}',{{scale:{s0},x:{x0},y:{y0}}},"
+                       f"{{scale:{s1},x:{x1},y:{y1},duration:{d},ease:'none'}},{t0:.3f});")
+            if n in SCENE_FX:
+                js += scene_fx_js(i, t0, t1, (Path(layers_dir) / n / "smoke.png").exists())
+        else:
+            js += f"tl.fromTo('#bg{i}',{{scale:1.04}},{{scale:1.12,duration:{d},ease:'none'}},{t0:.3f});"
+        if b is not None:
+            js += f"tl.to('#bg{i}',{{opacity:0,duration:0.3}},{t1 - 0.3:.3f});"
+    return js
+
+
+def r4(L, E, total, layers_dir=LAYERS_DIR):
     css = f"""
   #head {{ z-index:5; }} .g {{ z-index:3; }} .src {{ z-index:3; }}
   .bgl {{ position:absolute; left:0; top:0; width:1080px; height:1920px; object-fit:cover; opacity:0; z-index:1; }}
@@ -82,7 +167,19 @@ def r4(L, E, total):
   .co b {{ position:absolute; left:40px; top:22px; font-size:56px; font-weight:900; }}
   .co i {{ position:absolute; left:40px; top:94px; font-style:normal; font-size:34px; font-weight:700; color:{C['dim']}; }}
 """
-    bgl = "".join(f'<img id="bg{i}" class="bgl" src="assets/bg/{n}.png" data-layout-allow-overlap>' for i, (n, a, b) in enumerate(BGS))
+    bgl = bg_markup(layers_dir)
+    if any(_layered(layers_dir, n) for n, _, _ in BGS):
+        css += ("  .bgl img, .lbox { position:absolute; left:0; top:0; width:1080px; height:1920px; object-fit:cover; }\n"
+                "  .lsmoke2 { opacity:.35; filter:blur(10px); }\n"
+                "  .lglow { position:absolute; width:440px; height:440px; border-radius:50%; opacity:.5; mix-blend-mode:screen;"
+                " background:radial-gradient(circle,rgba(255,170,60,.85) 0%,rgba(255,90,20,.35) 40%,transparent 70%); }\n"
+                "  .lgrade { position:absolute; inset:0; background:radial-gradient(ellipse at 50% 50%,transparent 45%,rgba(60,10,0,.45) 100%); }\n"
+                "  .lem { position:absolute; width:7px; height:7px; border-radius:50%; background:#FFB347;"
+                " box-shadow:0 0 10px 3px rgba(255,140,40,.7); mix-blend-mode:screen; }\n"
+                "  .lshine { position:absolute; left:0; width:1080px; height:6px; background:rgba(255,190,120,.3); filter:blur(3px); mix-blend-mode:screen; }\n")
+        for n, fx in SCENE_FX.items():   # 확대·흔들림 축 = 불 자리(시범과 같게)
+            css += "".join(f"  #bg{i}o {{ transform-origin:{fx['fire'][0]}px {fx['fire'][1] + 200}px; }} #bg{i}s, #bg{i}t {{ transform-origin:{fx['fire'][0]}px {fx['fire'][1] - 40}px; }}\n"
+                           for i, (m, _, _) in enumerate(BGS) if m == n)
     h3, h4 = round(125900 * FX_BAR), round(562600 * FX_BAR)
     body = TAG + f"""<div id="shade"></div>{bgl}
     <div id="g0" class="g"><div class="lbl" style="top:450px">초대형 유조선(VLCC) 하루 운임</div>
@@ -160,14 +257,7 @@ def r4(L, E, total):
     spans = [("g0", L[0], L[2]), ("g1", L[2], L[4]), ("g2", L[4], L[7]), ("g3", L[7], L[8]), ("g4", L[8], L[9]),
              ("g5", L[9], L[12]), ("g6", L[12], L[14]), ("g7", L[14], L[16]), ("g8", L[16], L[17]), ("g9", L[17], L[18]),
              ("g10", L[18], L[19]), ("g11", L[19], total)]
-    bjs = ""
-    for i, (n, a, b) in enumerate(BGS):
-        t0 = 0.0 if a == 0 else L[a]
-        t1 = total if b is None else L[b]
-        bjs += (f"tl.fromTo('#bg{i}',{{opacity:0}},{{opacity:1,duration:0.4}},{t0:.3f});"
-                f"tl.fromTo('#bg{i}',{{scale:1.04}},{{scale:1.12,duration:{t1 - t0:.3f},ease:'none'}},{t0:.3f});")
-        if b is not None:
-            bjs += f"tl.to('#bg{i}',{{opacity:0,duration:0.3}},{t1 - 0.3:.3f});"
+    bjs = bg_js(L, total, layers_dir)
     grow = lambda sel, t, d=0.6: f"tl.fromTo('{sel}',{{scaleY:0}},{{scaleY:1,duration:{d},ease:'power2.out'}},{t:.3f});"  # noqa: E731
     t01 = mid(L, E, 1, 0.3)
     js = (bjs + groups_js(spans, total)
@@ -239,7 +329,12 @@ if __name__ == "__main__":
         bg_src = HERE / "shorts" / "bg" / "r4"
         missing = [n for n, _, _ in BGS if not (bg_src / f"{n}.png").exists()]
         assert not missing, f"배경 그림 없음: {missing} — gen_bg.py r4 먼저"
-        shutil.copytree(bg_src, root / "assets" / "bg", dirs_exist_ok=True)
+        shutil.copytree(bg_src, root / "assets" / "bg", dirs_exist_ok=True, ignore=shutil.ignore_patterns("*_plate.png", "layers"))
+        for n in {n for n, _, _ in BGS if _layered(LAYERS_DIR, n)}:   # 층 폴더는 plate/object/smoke 만(mask_check 등은 안 섞는다)
+            (root / "assets" / "bg" / "layers" / n).mkdir(parents=True, exist_ok=True)
+            for f in ("plate", "object", "smoke"):
+                if (LAYERS_DIR / n / f"{f}.png").exists():
+                    shutil.copy(LAYERS_DIR / n / f"{f}.png", root / "assets" / "bg" / "layers" / n / f"{f}.png")
         shutil.copy(S.REPO / "docs" / "scripts" / "r4_thumb.png", root / "assets" / "cover.png")
         R3E.speed_up(root, 1.1, {1: 1.2})   # 10% 빠르게, 운임 금액 줄(1번)은 20%
         S.build("r4")

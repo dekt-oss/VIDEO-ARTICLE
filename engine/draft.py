@@ -133,7 +133,8 @@ def requested_versions(req: dict[str, Any]) -> list[str]:
     out: list[str] = []
     for v in raw:
         s = str(v or "").strip()
-        if s in config.VIDEO_VERSIONS and s not in out:
+        # 대화형(haru)은 VIDEO_VERSIONS(엣지 미러)에 넣지 않고 따로 허용한다(파이썬 전용).
+        if s in (*config.VIDEO_VERSIONS, config.HARU_VERSION) and s not in out:
             out.append(s)
     return out
 
