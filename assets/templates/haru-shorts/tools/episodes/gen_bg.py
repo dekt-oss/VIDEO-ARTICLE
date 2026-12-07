@@ -45,13 +45,14 @@ LAYERS = {
 }
 
 
-def load_env():
-    f = WT.parents[2] / ".env"
+def load_env(f=None):
+    f = f or WT.parents[2] / ".env"
     if not f.exists():
         return
     for line in f.read_text(encoding="utf-8").splitlines():
         if line.startswith("GEMINI_API_KEY="):
             os.environ.setdefault("GEMINI_API_KEY", line.split("=", 1)[1].split("#")[0].strip().strip('"'))
+    config.SECRETS = config.Secrets()   # config 는 import 때 환경을 굳힌다 — 키를 넣은 뒤 다시 만들어야 gemini_auth 가 본다
 
 
 def make_plate(name, src, out, erase, post=httpx.post):

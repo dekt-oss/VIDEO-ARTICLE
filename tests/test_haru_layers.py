@@ -135,3 +135,17 @@ def test_bg_with_layers(rep, tmp_path):                                 # AC3
     assert len(set(tw.values())) == 3 and all("scale:1.0" in v or "scale:1.1" in v for v in tw.values())
     assert "opacity:0}" in j.split(f"'#bg0'")[1]                      # 페이드는 래퍼에만
     assert "'#bg0p',{opacity" not in j
+
+
+def test_load_env_refreshes_gemini_auth(tmp_path, monkeypatch):         # config.SECRETS 는 import 때 굳는다 — .env 키가 헤더에 반영돼야 한다
+    from engine import config
+    gen_bg = _imp("gen_bg", "episodes")
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)
+    monkeypatch.setattr(config, "SECRETS", config.Secrets())
+    env = tmp_path / ".env"
+    env.write_text('GEMINI_API_KEY="k-test-123"  # c\n', encoding="utf-8")
+    gen_bg.load_env(tmp_path / "없음.env")                                # 파일 없으면 조용히 통과
+    assert gen_bg.gemini_auth()["x-goog-api-key"] == ""
+    gen_bg.load_env(env)
+    assert gen_bg.gemini_auth()["x-goog-api-key"] == "k-test-123"
+    monkeypatch.delenv("GEMINI_API_KEY", raising=False)                 # setdefault 로 넣은 환경 정리
