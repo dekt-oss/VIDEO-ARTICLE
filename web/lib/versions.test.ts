@@ -22,14 +22,15 @@ import {
 
 // ★ 2026-09-30 운영자: "만화식으로 만드는 건 안 보이게. 엔진은 삭제하는 게 아닌데 당분간 렌더할 일은 없어."
 //   화면(발주·탭·기본값)에서만 뺀다. 이름표는 남아 옛 기록이 "만화식"으로 보인다.
-test("논문은 3D 그래픽만, 리포트는 모션그래픽만 발주한다(2026-12-03)", () => {
+test("두 공장 기본값은 하나 박사 대화형(2026-12-07)", () => {
   assert.deepEqual(PAUSED_VERSIONS, ["comic"]);
   // 2026-11-24 모션그래픽(리포트 전용) 추가. 기본값 전환은 운영 렌더 확인 뒤 별도 커밋.
   // 2026-12-03 운영자: 리포트는 모션그래픽이 메인, 3D 는 화면에서 숨김(논문은 하루 엔진이 설 때까지 3D 유지).
-  assert.deepEqual(REPORT_VERSION_KEYS, ["motion"]);
-  assert.deepEqual(VERSION_KEYS, ["photo"]);
-  assert.equal(REPORT_DEFAULT_VERSION_KEY, "motion");
-  assert.equal(DEFAULT_VERSION_KEY, "photo");
+  // 2026-12-07 대화형(haru) 추가, 같은 날 운영자 결정으로 두 공장 모두 기본값.
+  assert.deepEqual(REPORT_VERSION_KEYS, ["haru", "motion"]);
+  assert.deepEqual(VERSION_KEYS, ["haru", "photo"]);
+  assert.equal(REPORT_DEFAULT_VERSION_KEY, "haru");
+  assert.equal(DEFAULT_VERSION_KEY, "haru");
 });
 
 test("쉬는 버전도 이름표는 남는다 — 옛 지시서·렌더가 키로 보이지 않게", () => {

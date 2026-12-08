@@ -3967,7 +3967,7 @@ REPORT_SOURCE_LABEL_BY_LANG: dict[str, str] = {"ko": "출처", "en": "Source"}
 COMPLIANCE_DISCLAIMER_MARKERS: tuple[str, ...] = ("투자 권유가 아", "판단과 책임", "정보 제공 목적")
 
 # ─ PF2 영상화 (지시서→렌더) — 논문 VIDEO_* 대응. 렌더 엔진은 그대로 재사용 ─
-REPORT_DEFAULT_VERSION: str = os.getenv("REPORT_DEFAULT_VERSION", "motion")  # 화면 기본값(web/lib/versions.ts REPORT_DEFAULT_VERSION_KEY)과 같게 — 만화식은 쉬는 중
+REPORT_DEFAULT_VERSION: str = os.getenv("REPORT_DEFAULT_VERSION", "haru")  # 화면 기본값(web/lib/versions.ts REPORT_DEFAULT_VERSION_KEY)과 같게 — 만화식은 쉬는 중
 # 영상 상단 시리즈 제목(논문 SERIES_TITLE 대응). 언어별.
 # 운영자 결정(2026-07-30): "하루 한 리포트" → "오늘의 리포트".
 # 논문 시리즈("하루 한 편")를 그대로 변주한 이름이라 어색했다. 채널 통합 후 같은 채널에
@@ -5295,6 +5295,52 @@ MOTION_MAX_ICONS: int = 10                             # icon_ratio 한쪽 아�
 MOTION_SILENCE_DB: str = "-35dB"                       # 자막 시각 추정용 무음 기준(silencedetect)
 MOTION_SILENCE_MIN_SEC: float = 0.15
 MOTION_END_CARD_TITLE_MAX: int = 70                    # 끝 출처 카드 리포트 제목 최대 글자
+
+# ── 하나 박사 대화형(haru) — 리포트·논문 공용. 정본 스타일: docs/plans/2026-12-06-핸드오프-하루대화형-스타일-엔진반영.md
+#   손작업 정답 샘플 assets/templates/haru-shorts/tools/episodes/report_hana_vlcc.py(R4). 운영자 확정 값 — 임의로 바꾸지 말 것.
+HARU_VERSION: str = "haru"
+HARU_LANGS: tuple[str, ...] = ("ko",)
+HARU_TTS_HOST_PRESET: str = "haru_host"               # 하나 박사(Laomedeia)
+HARU_TTS_GUEST_PRESET: str = "haru_guest"             # 궁금이(Puck)
+HARU_SPEED: float = 1.1                               # 기본 템포(프리셋 1.25)에 더 — 운영자 2026-12-05
+HARU_SPEED_NUMBERS: float = 1.2                       # 금액·숫자가 몰린 줄
+HARU_LINE_GAP_SEC: float = 0.12                       # 줄 사이
+HARU_TAIL_SEC: float = 0.6                            # 마지막 줄 뒤 여유
+HARU_COVER_UNTIL: float = 0.3                         # 표지(=섬네일) 보이는 시간
+HARU_LEAD_SEC: float = 0.35                           # 첫 대사 시작
+HARU_MIN_CUTS: int = 4
+# 면책 문구는 코드가 고정한다(LLM 이 바꾸지 못하게) — 라인별.
+HARU_DISCLAIMER: dict = {"report": "※ 리포트를 쉽게 푼 것 · 투자 권유 아님", "paper": "※ 논문을 쉽게 푼 것 · 전문 조언 아님"}
+HARU_MAX_CUTS: int = 10
+HARU_MAX_LINES_PER_CUT: int = 4
+HARU_MAX_BACKGROUNDS: int = 5                         # 한 편 배경 그림 상한(돈) — 넘치면 잘라 쓴다
+HARU_MAX_LAYERED: int = 3                             # 그중 층 분리(배경판 추가 구매) 상한
+HARU_CAPTION_FONT_PX: int = 54
+HARU_CAPTION_MAX_CHARS: int = 15                      # 자막 한 덩어리 최대 글자(공백 제외)
+HARU_TITLE_PANEL: dict = {"left": 40, "top": 92, "w": 1000, "h": 322}
+# 템플릿 무대(1080x1920 을 0.76 로 줄인 모션 무대)를 대화형에선 제목 패널 아래·자막 위로 더 줄여 올린다.
+HARU_STAGE_TRANSFORM: str = "translate(0px, 330px) scale(0.66)"
+
+# ── 장면 배경 예상 이미지 + 2.5D 층 분리(engine/scene_layers.py) ──
+SCENE_BG_IMAGE_MODEL: str = os.getenv("SCENE_BG_IMAGE_MODEL", "gemini-2.5-flash-image")   # 장당 가격은 PRICING
+SCENE_BG_TIMEOUT_SEC: float = 180.0
+SCENE_BG_STYLE: str = (" Photorealistic cinematic concept render, vertical 9:16 composition, dark moody lighting, lots of empty dark space "
+                       "in the upper third for text overlay. Absolutely no text, no letters, no numbers, no logos, no brand marks, no watermarks.")
+LAYER_GRABCUT_ITERS: int = 5
+LAYER_CLOSE_KERNEL: int = 15          # 마스크 구멍 메우기(px)
+LAYER_SMOKE_TOP_FRAC: float = 0.35    # 마스크 y범위 위쪽 이 비율에서만 연기를 찾는다
+LAYER_SMOKE_S_MAX: int = 90           # OpenCV HSV(0~255): 어둡고 채도 낮은 픽셀 = 연기
+LAYER_SMOKE_V_MAX: int = 70
+LAYER_DIFF_MIN: int = 40              # 원본·배경판 차이(채널 최대)가 이보다 크면 '지워진 곳'
+LAYER_EDGE_BLUR: int = 5              # 층 가장자리 가우시안(홀수)
+LAYER_SMOKE_FEATHER: int = 120        # 연기 층 밑동을 이 높이(px)에 걸쳐 투명하게(2026-12-07 잘린 밑선 사고)
+LAYER_MIN_MASK_FRAC: float = 0.01     # 자동 윤곽이 이보다 작거나
+LAYER_MAX_MASK_FRAC: float = 0.6      #   크면 층을 버리고 평면 그림으로(잘못 잡은 윤곽이 화면을 망치지 않게)
+# 층별 움직임 (scale 시작·끝), (x), (y) — 배경판 느리게, 물체 패럴랙스, 연기는 밑동에서 커지기만(통째로 올리면 배에서 떨어져 보인다)
+LAYER_MOVES: dict = {"p": ((1.06, 1.12), (0, 0), (0, 0)), "o": ((1.08, 1.18), (0, -14), (0, -10)),
+                     "s": ((1.10, 1.28), (0, -8), (0, -15))}
+LAYER_BOB: tuple = (5, 0.4)           # 물체 흔들림 (y px, 회전 도) — 1초 주기
+LAYER_EMBERS: int = 24                # 불 효과 불씨 수
 
 # 째리의 술 수업 — voice-driven timeline (separate from report motion).
 JJERI_FIRST_LEAD = 0.2

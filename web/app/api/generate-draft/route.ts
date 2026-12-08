@@ -142,9 +142,13 @@ export async function POST(request: Request) {
   const workerNote = versionTypes.length
     ? "워커 자동 시작 실패 — 초안은 엣지가 만들고, 지시서는 큐에 넣었습니다. 로컬 워커(python -m engine.directive)가 처리합니다."
     : undefined;
+  // 엣지는 대화형(haru)을 이어 만들지 못한다(엣지 CHAINABLE_VERSIONS 미포함) — 조용히 빠지지 않게 알린다.
+  const haruNote = versionTypes.includes("haru")
+    ? " 대화형(하나 박사)은 이어 만들지 못했습니다 — 초안이 생기면 ⑤에서 대화형을 다시 발주하세요."
+    : "";
 
   return NextResponse.json(
-    { ok: true, status: "processing", version_types: versionTypes, note: workerNote },
+    { ok: true, status: "processing", version_types: versionTypes, note: workerNote && workerNote + haruNote },
     { status: 202 },
   );
 }
