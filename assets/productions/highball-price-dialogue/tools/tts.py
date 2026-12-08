@@ -1,7 +1,6 @@
-"""Edge TTS(무료)로 문장별 내레이션을 만들고 길이를 vo.json 에 적는다. 다시: SSL_CERT_FILE=<프록시 CA> python tools/tts.py (클라우드 세션은 /root/.ccr/ca-bundle.crt)"""
+"""무음 재기(speech_span)만 남은 모듈 — 음성 합성은 tools/tts_gemini.py(제미나이 전용, 2026-12-05 운영자 결정으로 옛 무료 TTS 경로 삭제)."""
 import asyncio, json, os, subprocess, sys
 from pathlib import Path
-import edge_tts
 sys.path.insert(0, str(Path(__file__).parent))
 from script import BEATS, VOICE, RATE, SPEED, spoken
 
@@ -24,18 +23,8 @@ def speech_span(f, dur):
 
 
 async def main():
-    out = []
-    for k, (sid, text) in enumerate(BEATS):
-        f = vo / f'b{k:02d}.mp3'
-        raw = vo / f'_raw{k:02d}.mp3'
-        await edge_tts.Communicate(spoken(text), VOICE, rate=RATE, proxy=os.environ.get("HTTPS_PROXY")).save(str(raw))
-        assert raw.stat().st_size > 1000, f'TTS 빈 파일: {k}'
-        subprocess.run(['ffmpeg', '-y', '-v', 'error', '-i', str(raw), '-filter:a', f'atempo={SPEED}', '-b:a', '96k', str(f)], check=True)
-        raw.unlink()
-        d = float(subprocess.check_output(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', str(f)]).decode().strip())
-        head, end = speech_span(f, d)
-        out.append({'k': k, 'sid': sid, 'file': f'assets/vo/b{k:02d}.mp3', 'sec': round(d, 3), 'head': head, 'end': end})
-        print(k, sid, round(d, 2), spoken(text))
-    (vo / 'vo.json').write_text(json.dumps(out, ensure_ascii=False, indent=1), encoding='utf-8')
+    raise SystemExit('이 파일은 더 이상 음성을 만들지 않는다 — python tools/tts_gemini.py 를 쓴다')
 
-asyncio.run(main())
+
+if __name__ == '__main__':
+    asyncio.run(main())
