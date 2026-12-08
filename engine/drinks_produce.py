@@ -6,10 +6,10 @@
   · 작업은 DB 가 준다(drinks_start_render). 시작할 때 제작안·근거가 지금도 유효한지 DB 가 다시 잰다(무효면 취소).
   · 파일은 새 저장 위치에만 올린다(같은 위치 덮어쓰기 금지 — 재렌더는 새 묶음). 등록 때 sha256 을 남긴다.
   · 끝내기(drinks_finish_render)는 임대 토큰이 있어야 한다. 늦게 끝난 옛 워커의 결과는 저장되지 않는다.
-  · 로컬 작업(renderer=local)은 유료 호출 0: 무료 TTS(edge)·로컬 장면 카드·ffmpeg 만. 비용 원장에는 0 원 기록을 남긴다.
+  · 로컬 작업(renderer=local)의 유료 호출은 제미나이 음성뿐(편당 1~2센트, 비용 원장에 실측). 그림은 로컬 장면 카드, 조립은 ffmpeg.
   · 유료 작업(renderer=paid, 0054)은 장면 그림만 결재 안에서 산다(engine/drinks_paid.py — 그림마다 DB 가 상한을 잰다).
     사진형 카드뉴스(plan.layout=photo)는 같은 통로로 쪽마다 4:5 배경 사진을 산다(buy_card_images).
-    음성·조립은 그대로 무료. 장면에 영어 그림 지시문이 없으면 아무것도 사기 전에 실패한다.
+    음성은 제미나이, 조립은 그대로 무료. 장면에 영어 그림 지시문이 없으면 아무것도 사기 전에 실패한다.
     ★ GitHub Actions 의 drinks-produce.yml 에는 그림 생성 키가 없다 — 거기서 집은 유료 작업은 가잡기 전에 api_key_missing 으로 멈춘다.
   · 설명형(renderer=explainer_*, 0067)은 engine/drinks_explainer_queue.py 로 간다. 공급자 실호출은 스위치 + 결재가 둘 다 있어야 하고,
     GitHub Actions 에는 스위치도 키도 없어 구매 작업은 아무것도 사지 않고 실패로 닫힌다.
@@ -220,7 +220,7 @@ def free_script_check(job: dict[str, Any]) -> Optional[script_check.Report]:
         return None
 
 
-def process_job(job: dict[str, Any], rpc: Rpc, storage: Storage, *, tts: str = "edge", explainer_deps: Any = None) -> dict[str, Any]:
+def process_job(job: dict[str, Any], rpc: Rpc, storage: Storage, *, tts: str = "gemini", explainer_deps: Any = None) -> dict[str, Any]:
     # 설명형은 전용 경로로만 간다(explainer_*). 옛 그림 나열식 렌더(render_video)에는 닿지 않는다. 0067 이 옛 작업을 DB 에서 막는다.
     if str(job.get("renderer") or "").startswith("explainer_"):
         from .drinks_explainer_queue import process_explainer_job
@@ -356,7 +356,7 @@ def attach_script_check(qa: dict[str, Any], rep: Optional[script_check.Report]) 
         warnings.append("script_check_warned")
 
 
-def run_queue(rpc: Rpc, storage: Storage, *, worker_id: str, tts: str = "edge", max_jobs: int = 5, explainer_deps: Any = None) -> list[dict[str, Any]]:
+def run_queue(rpc: Rpc, storage: Storage, *, worker_id: str, tts: str = "gemini", max_jobs: int = 5, explainer_deps: Any = None) -> list[dict[str, Any]]:
     out = []
     for _ in range(max_jobs):
         got = rpc("drinks_start_render", {"worker_id": worker_id, "allow_jjeri_class": True, "allow_jjeri_anatomy": True}) or {}
@@ -372,7 +372,7 @@ def run_queue(rpc: Rpc, storage: Storage, *, worker_id: str, tts: str = "edge", 
 
 def main(argv: Optional[list[str]] = None) -> int:
     ap = argparse.ArgumentParser(description="주류 공장 제작 워커")
-    ap.add_argument("--tts", default=config.DRINKS_TTS_PROVIDER, choices=["edge", "gemini", "placeholder"])
+    ap.add_argument("--tts", default=config.DRINKS_TTS_PROVIDER, choices=["gemini", "placeholder"])
     args = ap.parse_args(argv)
     config.DRINKS_TTS_PROVIDER = args.tts   # 사진클레이 경로가 이 값을 본다 — CLI 선택을 한 곳에서 따르게
     res = run_queue(supabase_rpc(), Storage(), worker_id=config.WORKER_ID, tts=args.tts)

@@ -1,6 +1,6 @@
 """주간 리서치 컨센서스(2026-11 4주차) → 세로 쇼츠 2편. build_shorts 의 틀(음성·자막·캐릭터·렌더 묶음)을 그대로 쓴다.
 
-python build_shorts_weekly.py tts   # 음성(edge-tts, 0원)
+python build_shorts_weekly.py tts   # 음성(제미나이 TTS, 편당 몇 센트)
 python build_shorts_weekly.py       # 하이퍼프레임 프로젝트 → shorts/w1, shorts/w2
 숫자는 ARIA 원문 리포트에서 확인한 것만 쓴다(출처는 화면 하단). 요약본에만 있고 원문 미확인인 수치는 쓰지 않는다.
 """

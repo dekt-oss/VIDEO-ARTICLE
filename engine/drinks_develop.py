@@ -657,9 +657,6 @@ def find_web(topic: dict[str, Any], deps: Deps, ledger: Optional[Ledger] = None,
     """질문으로 웹을 검색해 공개 문서를 읽는다(2026-11-18). 쇼핑·커뮤니티·SNS·동영상은 읽지 않는다. 본문은 직접 받아 온다."""
     from urllib.parse import urlsplit
 
-    from .drinks_fetch import FetchError, HTML_TYPES, Robots
-    from .drinks_parse import decode, parse_page
-
     if not config.DRINKS_DEVELOP_WEB_SEARCH_ENABLED or deps.web_search is None:
         return [], []
     question = str(topic.get("question") or topic.get("title") or "")
@@ -690,29 +687,45 @@ def find_web(topic: dict[str, Any], deps: Deps, ledger: Optional[Ledger] = None,
         if not host or any(host == b or host.endswith("." + b) for b in config.DRINKS_DEVELOP_WEB_BLOCKED_HOSTS):
             notes.append(f"web: {host or url} 건너뜀(쇼핑·커뮤니티·SNS·동영상)")
             continue
-        fetcher = deps.fetcher([host])
-        try:
-            if not Robots(fetcher).allowed(url):
-                notes.append(f"web: {host} robots 금지")
-                continue
-            res = fetcher.get(url, accept=HTML_TYPES)
-            page = parse_page(decode(res.body, res.charset), res.url)
-        except FetchError as exc:
-            notes.append(f"web: {host} 실패({exc.code})")
+        src, note = fetch_page_source(url, deps, str(hit.get("title") or host), "자동 개발: 웹 검색으로 찾은 문서")
+        if src is None:
+            notes.append(note)
             continue
-        text = clean_source_text(page.text)
-        if len(text) < config.DRINKS_MIN_BODY_CHARS:
-            notes.append(f"web: {host} 본문이 짧음")
-            continue
-        kind = web_source_kind(host)
-        title = page.title or str(hit.get("title") or host)
-        out.append(Source("web", title, text, url=url, publisher=host, source_kind=kind, rights_status="summary_only",
-                          usage_terms=config.DRINKS_DEVELOP_WEB_USAGE_TERMS, new_source={
-                              "canonical_url": url, "title": title, "publisher": host, "source_kind": kind, "depth": "full_text",
-                              "body_text": text[: config.DRINKS_MAX_BODY_CHARS], "rights_status": "summary_only",
-                              "usage_terms": config.DRINKS_DEVELOP_WEB_USAGE_TERMS, "origin_group": origin_group_of(host, url),
-                              "relation_note": "자동 개발: 웹 검색으로 찾은 문서"}))
+        out.append(src)
     return out, notes
+
+
+def fetch_page_source(url: str, deps: Deps, fallback_title: str, relation_note: str) -> tuple[Optional[Source], str]:
+    """공개 문서 한 개를 내려받아 근거 출처로(robots 존중). 웹 검색 결과와 사장님이 붙인 링크가 같이 쓴다. 실패면 (None, 사유)."""
+    from urllib.parse import urlsplit
+
+    from .drinks_fetch import FetchError, HTML_TYPES, Robots
+    from .drinks_parse import decode, parse_page
+
+    host = (urlsplit(url).hostname or "").lower()
+    if not host:
+        return None, f"web: {url} 주소가 잘못됨"
+    fetcher = deps.fetcher([host])
+    if fetcher is None:
+        return None, f"web: {host} 내려받기 도구 없음"
+    try:
+        if not Robots(fetcher).allowed(url):
+            return None, f"web: {host} robots 금지"
+        res = fetcher.get(url, accept=HTML_TYPES)
+        page = parse_page(decode(res.body, res.charset), res.url)
+    except FetchError as exc:
+        return None, f"web: {host} 실패({exc.code})"
+    text = clean_source_text(page.text)
+    if len(text) < config.DRINKS_MIN_BODY_CHARS:
+        return None, f"web: {host} 본문이 짧음"
+    kind = web_source_kind(host)
+    title = page.title or fallback_title or host
+    return Source("web", title, text, url=url, publisher=host, source_kind=kind, rights_status="summary_only",
+                  usage_terms=config.DRINKS_DEVELOP_WEB_USAGE_TERMS, new_source={
+                      "canonical_url": url, "title": title, "publisher": host, "source_kind": kind, "depth": "full_text",
+                      "body_text": text[: config.DRINKS_MAX_BODY_CHARS], "rights_status": "summary_only",
+                      "usage_terms": config.DRINKS_DEVELOP_WEB_USAGE_TERMS, "origin_group": origin_group_of(host, url),
+                      "relation_note": relation_note}), ""
 
 
 def gather_sources(job: dict[str, Any], rpc: Rpc, lease: dict[str, Any], deps: Deps,
@@ -749,6 +762,17 @@ def gather_sources(job: dict[str, Any], rpc: Rpc, lease: dict[str, Any], deps: D
             skipped.append({"title": label, "why": f"출처 종류가 {kind} 라 자동으로 쓰지 않음(공식·전문·제조사만)"})
             continue
         if not r.get("body_text"):
+            # 2026-12-03 스튜디오 개편: 사장님이 붙인 링크(주소만)는 직접 내려받아 근거로 쓴다(독립 검사 ❌3).
+            # 종류로 가르지 않는다 — 같은 주소가 예전에 'official' 등으로 등록돼 있으면 DB 가 그 스냅숏을 재사용한다(코덱스 ❌).
+            # 공식 목록에 있는 문서만 예외: 그 본문은 find_official 이 채운다.
+            if (r.get("linked") and r.get("canonical_url") and r.get("role") != "discovery"
+                    and same_doc_key(r["canonical_url"]) not in auto_official_keys()):
+                src, note = fetch_page_source(str(r["canonical_url"]), deps, str(label or ""), "사장님이 붙인 참고 링크(내려받음)")
+                if src is not None:
+                    usable.append(src)
+                    continue
+                skipped.append({"title": label, "why": f"본문이 없고 주소를 내려받지 못함(사장님 링크) — {note}"})
+                continue
             skipped.append({"title": label, "why": "본문이 없고 주소만 등록돼 있음 — 원문을 붙여넣어야 읽을 수 있음"})
             continue
         usable.append(Source("linked" if r.get("linked") else "collected", str(label or ""), r["body_text"], snapshot_id=r["snapshot_id"],

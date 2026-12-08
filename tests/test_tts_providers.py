@@ -1,23 +1,23 @@
-"""TTS 제공자 3종 — edge / google / elevenlabs (운영자 지시 2026-09-05).
+"""TTS 제공자 — gemini / google / elevenlabs. Edge 는 2026-12-05 운영자 결정으로 제거.
 
-지시: "TTS도 바꾸든가해봐. 속도 보통보다 20% 가속된걸로 해야하고 …
-요즘 유행하는 tts 무료로 사용하는방법도 연구해봐" → "구글이랑 일래븐랩스 둘다 써보자"
-
-세 제공자의 성질이 다르다(config 주석의 표와 같은 내용):
-    edge        무료·무제한 · **단어 타임스탬프 있음** → 자막 싱크 정밀
-    google      무료 100만자/월 · 타임스탬프 없음 → 어절 청킹
-    elevenlabs  무료 1만자/월 · 타임스탬프 없음 · 톤이 가장 자연스럽다
+실패는 무음으로 바꾸지 않고 예외(잡 실패)다. google·elevenlabs 는 비교용으로 남은 선택지(운영자 지시 2026-09-05).
 
 ★ 이 파일은 **네트워크를 타지 않는다.** 합성 함수는 전부 가짜로 바꾸고,
-  분기·폴백·속도 정합만 본다. 실제 음질은 사람이 듣고 판단할 일이다.
+  분기·실패·속도 정합만 본다. 실제 음질은 사람이 듣고 판단할 일이다.
 """
 
 from __future__ import annotations
 
+import os
+import subprocess
+import sys
+from pathlib import Path
 from unittest import mock
 
+import pytest
+
 from engine import config
-from engine.providers import tts
+from engine.providers import gemini_tts, tts
 
 CUT = {"cut_no": 1, "narration_ko": "노화를 늦추는 약이 나왔습니다.",
        "narration_en": "A drug that slows ageing.", "estimated_sec": 5}
@@ -25,8 +25,7 @@ CUT = {"cut_no": 1, "narration_ko": "노화를 늦추는 약이 나왔습니다.
 
 def test_every_provider_reaches_its_own_backend():
     """★ 분기가 틀리면 다른 엔진이 조용히 돌아간다 — 셋을 각각 확인한다."""
-    for provider, fn in (("edge", "_edge_synthesize"),
-                         ("google", "_google_synthesize"),
+    for provider, fn in (("google", "_google_synthesize"),
                          ("elevenlabs", "_elevenlabs_synthesize")):
         with mock.patch.object(config, "TTS_PROVIDER", provider), \
              mock.patch.object(tts, fn, return_value=(4.2, [])) as spy:
@@ -35,16 +34,58 @@ def test_every_provider_reaches_its_own_backend():
         assert out["sec"] == 4.2 and out["cost"] == 0.0
 
 
-def test_a_backend_failure_falls_back_to_silence_not_a_crash():
-    """★ TTS 하나가 죽어서 렌더 전체가 멈추면 안 된다 — 그 컷만 무음으로 간다."""
-    for provider, fn in (("google", "_google_synthesize"),
-                         ("elevenlabs", "_elevenlabs_synthesize")):
+def test_a_backend_failure_fails_the_job_without_a_silent_file(tmp_path):
+    """★ 2026-12-05 운영자: 실패하면 무음으로 넘기지 않는다 — 소리 없는 영상이 나가면 안 된다."""
+    out = tmp_path / "o.m4a"
+    for provider, target, name in (("google", tts, "_google_synthesize"),
+                                   ("elevenlabs", tts, "_elevenlabs_synthesize"),
+                                   ("gemini", gemini_tts, "synthesize")):
         with mock.patch.object(config, "TTS_PROVIDER", provider), \
-             mock.patch.object(tts, fn, side_effect=RuntimeError("한도 소진")), \
+             mock.patch.object(target, name, side_effect=RuntimeError("한도 소진")), \
              mock.patch.object(tts, "_silent_audio") as silent:
-            out = tts.synthesize(CUT, "o.m4a", "ko")
-        assert silent.called, provider
-        assert out["sec"] == 5 and out["words"] == []
+            with pytest.raises(RuntimeError, match="한도 소진"):
+                tts.synthesize(CUT, str(out), "ko")
+        assert not silent.called and not out.exists(), provider
+
+
+def test_gemini_uses_the_line_preset_without_double_speed_and_reports_spend():
+    """라인 묶음을 넘기고, 조립 끝 배속과 겹치지 않게 나눠 두며, 비용은 실제 지출(SPENT 증가분)이다."""
+    seen = {}
+
+    def fake(text, out, voice=None, speed=None, preset="drinks"):
+        seen.update(preset=preset, speed=speed)
+        gemini_tts.SPENT["usd"] += 0.002
+        return 3.0
+
+    with mock.patch.object(config, "TTS_PROVIDER", "gemini"), mock.patch.object(gemini_tts, "synthesize", fake), \
+         mock.patch.dict(gemini_tts.SPENT, {"usd": 1.0, "calls": 0}):
+        out = tts.synthesize(dict(CUT, tts_preset="report_solo"), "o.m4a", "ko")
+    assert seen["preset"] == "report_solo"
+    assert seen["speed"] * config.RENDER_PLAYBACK_SPEED == pytest.approx(config.GEMINI_TTS_PRESETS["report_solo"]["speed"])
+    assert out["cost"] == pytest.approx(0.002)
+
+
+def test_render_tags_each_line_with_its_preset():
+    from engine import render
+    assert render._tts_cut(CUT, {}, "paper")["tts_preset"] == "paper_solo"
+    assert render._tts_cut(CUT, {}, "report")["tts_preset"] == "report_solo"
+    assert render._tts_cut(CUT, {"tts_preset": "drinks"}, "paper")["tts_preset"] == "drinks"
+    assert "tts_preset" not in CUT
+
+
+@pytest.mark.parametrize("provider", ["edge", "typo", ""])
+def test_unknown_provider_is_an_error_not_a_placeholder(provider):
+    with mock.patch.object(config, "TTS_PROVIDER", provider), mock.patch.object(tts, "_silent_audio") as silent:
+        with pytest.raises(ValueError, match="TTS_PROVIDER"):
+            tts.synthesize(CUT, "o.m4a", "ko")
+    assert not silent.called
+
+
+@pytest.mark.parametrize("env", ["TTS_PROVIDER", "MOTION_TTS_PROVIDER", "PAPER_MOTION_TTS_PROVIDER", "DRINKS_TTS"])
+def test_edge_in_the_environment_fails_at_startup(env):
+    proc = subprocess.run([sys.executable, "-c", "import engine.config"], cwd=Path(__file__).resolve().parents[1],
+                          env={**os.environ, env: "edge", "PYTHONUTF8": "1"}, capture_output=True, text=True, encoding="utf-8")
+    assert proc.returncode != 0 and f"{env}='edge'" in proc.stderr, proc.stderr[-500:]
 
 
 def test_empty_narration_never_calls_a_paid_backend():
@@ -57,7 +98,7 @@ def test_empty_narration_never_calls_a_paid_backend():
 
 
 def test_pronunciation_fixes_apply_to_every_provider():
-    """arXiv→아카이브 같은 교정이 edge 에만 걸리면 제공자를 바꿀 때 발음이 달라진다."""
+    """arXiv→아카이브 같은 교정이 한 제공자에만 걸리면 제공자를 바꿀 때 발음이 달라진다."""
     cut = dict(CUT, narration_ko=f"{next(iter(config.TTS_PRONUNCIATION))} 연구입니다.")
     src, dst = next(iter(config.TTS_PRONUNCIATION.items()))
     with mock.patch.object(config, "TTS_PROVIDER", "google"), \
@@ -67,11 +108,12 @@ def test_pronunciation_fixes_apply_to_every_provider():
 
 
 def test_all_three_target_the_same_speed():
-    """★★ 제공자를 바꿨다고 말 속도가 달라지면 안 된다. 셋이 같은 1.2배를 겨눈다.
+    """★★ 제공자를 바꿨다고 말 속도가 달라지면 안 된다.
 
-    edge 는 rate 문자열, google 은 speakingRate, elevenlabs 는 atempo 로 각각 맞춘다.
+    google 은 speakingRate, elevenlabs 는 atempo 로 각각 맞춘다.
     """
-    assert config.EDGE_TTS_RATE == "+10%"
+    with pytest.raises(ValueError):
+        config.validate_tts_provider("edge", allow_placeholder=True)
     assert abs(config.GOOGLE_TTS_SPEAKING_RATE - 1.1) < 0.01
     assert abs(config.ELEVENLABS_SPEED - 1.1) < 0.01
 

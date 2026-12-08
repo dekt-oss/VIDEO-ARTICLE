@@ -108,7 +108,7 @@ def motion_meta(directive: dict[str, Any]) -> dict[str, str]:
 
 def _process_motion_job(job_id: str, directive_id: str, directive: dict[str, Any], lang: str) -> str:
     """모션그래픽: HyperFrames 렌더 → QA(기록) → 업로드. 그림·영상 API 호출 0회.
-    비용은 음성뿐이다 — Edge 면 0, 제미나이(MOTION_TTS_PROVIDER=gemini)면 응답 토큰 × 단가(gemini_tts.SPENT)."""
+    비용은 음성(제미나이)뿐이다 — 응답 토큰 × 단가(gemini_tts.SPENT)."""
     from .motion import build as motion_build
     from .providers import gemini_tts
     gemini_tts.reset()
@@ -140,6 +140,14 @@ def _process_motion_job(job_id: str, directive_id: str, directive: dict[str, Any
     return url
 
 
+def _process_haru_job(job_id: str, directive_id: str, directive: dict[str, Any], lang: str) -> str:
+    """대화형(하나 박사·궁금이) — 공용 잡 실행기(engine/motion/haru.run_job). 비용 = 배경 그림 + 음성."""
+    from .motion import haru
+    return haru.run_job("report", job_id, directive_id, directive, lang, motion_meta(directive),
+                        update=report_db.update_report_render_job, set_status=report_db.update_report_directive_status,
+                        upload=report_db.upload_render, dest=f"report/{directive_id}/{job_id}_{lang}.mp4")
+
+
 def process_job(job_id: str, directive_id: str, lang: str = "ko") -> str:
     """report_render_jobs 1건 처리: 에셋→조립(면책 footer)→Storage 업로드→done. 반환: output_url."""
     directive = report_db.get_report_directive(directive_id)
@@ -151,6 +159,8 @@ def process_job(job_id: str, directive_id: str, lang: str = "ko") -> str:
                        or directive.get("version_type") or "")
     if version_type == config.MOTION_VERSION:
         return _process_motion_job(job_id, directive_id, directive, lang)
+    if version_type == config.HARU_VERSION:
+        return _process_haru_job(job_id, directive_id, directive, lang)
     # ★ §21 K5 — 설명판형은 편당 $0.25 다(코드 렌더가 주역이라 더 낮다). 그동안 이 상수를
     #   읽는 곳이 없어 실제 캡은 $1.2 하나였다. 캡은 잡을 죽이므로 닿기 전에 경고를 남긴다.
     cap = config.render_budget_cap(version_type)
@@ -291,7 +301,8 @@ if __name__ == "__main__":
             footer = _disclaimer_footer(str(hdr.get("broker") or ""), config.DEFAULT_LANG)
             out = f"report_render_{sys.argv[1][:8]}.mp4"
             tmp = tempfile.mkdtemp(prefix="report_render_dbg_")
-            cut_files, cues, total, duck = render._render_cut_clips(d, tmp, lang=config.DEFAULT_LANG)
+            cut_files, cues, total, duck = render._render_cut_clips(d, tmp, lang=config.DEFAULT_LANG,
+                                                                    render_job_kind="report")
             ass = subtitles.build_ass(
                 cues, header_title=config.REPORT_SERIES_TITLE,
                 header_hook=str(hdr.get("hook_ko") or ""), total_sec=total,

@@ -38,6 +38,10 @@ export async function POST(request: Request) {
   if ((action === "request_jjeri_render" || action === "request_jjeri_anatomy_render") && process.env.DRINKS_JJERI_ENABLED === "0") {
     return NextResponse.json({ error: "째리의 술 수업 렌더가 꺼져 있습니다.", code: "jjeri_disabled" }, { status: 503 });
   }
+  if (action === "wake_develop") {
+    // 이미 큐에 있는 근거·대본 요청을 다시 깨우기만 한다(새 요청·돈 없음). 워커는 결재 안의 요청만 처리한다.
+    return NextResponse.json({ result: { woke: true }, dispatch: await triggerWorkflow("drinks-develop.yml", null) });
+  }
   const res = await runDrinksAction((fn, p) => admin.rpc(fn, { p }), body);
   if (res.status === 200 && (body as { action?: unknown } | null)?.action === "request_run") {
     // 실행은 큐에 들어갔다. 토큰이 없으면 다음 일일 실행(KST 06:30)이 가져간다 — 화면이 그 사실을 보여준다.
@@ -75,7 +79,7 @@ export async function POST(request: Request) {
   }
   // 콘텐츠 스튜디오(0076): 초안 준비·수정 지시는 개발 워커를, 생성(새 제작 작업)은 위의 제작 워커를 깨운다.
   const studio = res.body.result as { queued?: boolean; existing?: boolean } | undefined;
-  const queued = action === "studio_prepare" || action === "studio_rewrite"
+  const queued = action === "studio_prepare" || action === "studio_rewrite" || action === "studio_start"
     ? { queued: action === "studio_rewrite" || studio?.queued === true, existing: studio?.existing }
     : action === "pick_topic"
     // [이걸로]: 이어 만들기 요청이 새로 들어갔을 때만 깨운다(밈·이미 있는 초안은 큐에 안 들어간다).

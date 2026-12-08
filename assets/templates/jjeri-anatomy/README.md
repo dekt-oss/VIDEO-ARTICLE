@@ -13,7 +13,7 @@
 | `golden/t*.jpg` | **화면 정답** 14장(렌더본 프레임, 폭 540) |
 | `tools/art25.py` | **2.5D 그림 규칙과 부품** — 이걸 엔진 그림 라이브러리의 출발점으로 쓴다 |
 | `tools/build.py` | 세계 4개 장면·고정 틀·소리 배치·timeline.json 생성 |
-| `tools/script.py` · `tools/tts.py` | 대본(문장 = 자막 = 내레이션) · Edge TTS → atempo → 무음 측정 |
+| `tools/script.py` · `tools/tts.py` | 대본(문장 = 자막 = 내레이션) · 제미나이 TTS → 무음 측정 |
 | `tools/export_episode.py` | 샘플 → episode.example.json |
 
 ## 다시 만들기 (0원)

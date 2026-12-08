@@ -53,7 +53,8 @@ def test_drinks_code_never_reaches_render_or_publish_paths():
     #   승인·예약까지 끝낸 요청만 바로 올리게 깨운다. 워커는 계정 연결·발행 스위치·승인·시각을 DB(drinks_pub_block)로 다시 잰다.
     # 2026-11-18: 예약 깨우기(drinks-publish-at.yml) — 크론이 하루 서너 번만 돌아 예약이 빠질 수 있었다. 예약 시각까지 기다렸다가
     #   발행 워커를 부를 뿐 아무것도 올리지 않는다(게시 여부는 DB). 비밀을 쓰지 않는다.
-    assert calls == ['"drinks-collect.yml", null', '"drinks-produce.yml", null', '"drinks-explainer-buy.yml", null', '"drinks-publish.yml", null',
+    # 2026-12-04: [작업기 다시 깨우기](wake_develop) — 이미 큐에 있는 근거·대본 요청을 다시 깨우기만 한다(새 요청·돈 없음, 코덱스 ❌).
+    assert calls == ['"drinks-develop.yml", null', '"drinks-collect.yml", null', '"drinks-produce.yml", null', '"drinks-explainer-buy.yml", null', '"drinks-publish.yml", null',
                      '"drinks-publish-at.yml", null, { at: new Date(go.publish_at',
                      '"drinks-meme.yml", null',
                      '"drinks-apify.yml", null', '"drinks-develop.yml", null'], \
@@ -130,7 +131,15 @@ def test_production_migration_and_worker_stay_free_and_apart_from_paper_storage(
     assert "'paid_disabled'" in sql, "유료 생성 요청은 예산 미설정으로 거부"
     wf = (ROOT / ".github" / "workflows" / "drinks-produce.yml").read_text(encoding="utf-8")
     # GEMINI: TTS 전용 이름(GEMINI_TTS_API_KEY)만 허용(2026-11-28 제미나이 TTS) — 구매 경로용 GEMINI_API_KEY 는 금지 유지
-    for key in ["ANTHROPIC", "GEMINI_API_KEY:", "DEEPSEEK", "ELEVENLABS", "HIGGSFIELD", "schedule:"]:
+    # 2026-12-04: 글쓰기 키(ANTHROPIC)만 예외 — 모션 장면 연출안 편당 1회, 출력 상한 고정(DRINKS_STORY_STAGE_MAX_TOKENS).
+    #   그림·영상을 사는 길이 아니다. 주류 엔진에서 글쓰기 모델을 직접 부르는 곳은 개발 워커(drinks_develop)와 모션 연출안
+    #   (drinks_explainer_queue) 두 파일뿐이어야 한다 — call_json 을 쓰는 카드·밈 기획도 제작 워커 경로에서 부르지 않는다(아래).
+    assert wf.count("ANTHROPIC_API_KEY:") == 1
+    users = [f.name for f in (ROOT / "engine").glob("drinks_*.py") if "_anthropic_submit" in f.read_text(encoding="utf-8")]
+    assert sorted(users) == ["drinks_develop.py", "drinks_explainer_queue.py"], users
+    produce = (ROOT / "engine" / "drinks_produce.py").read_text(encoding="utf-8")
+    assert "drinks_card_plan" not in produce and "drinks_meme" not in produce, "제작 워커가 글쓰기 모델을 부르는 기획 모듈을 부르지 않는다"
+    for key in ["GEMINI_API_KEY:", "DEEPSEEK", "ELEVENLABS", "HIGGSFIELD", "schedule:"]:
         assert key not in wf, key
     worker = (ROOT / "engine" / "drinks_produce.py").read_text(encoding="utf-8")
     assert '"upsert": "false"' in worker and 'key.startswith("drinks/")' in worker

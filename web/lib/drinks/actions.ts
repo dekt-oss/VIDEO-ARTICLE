@@ -105,6 +105,8 @@ export const DRINKS_ACTIONS = {
   work_items: "drinks_work_items",
   // 콘텐츠 스튜디오(0076, docs/deviation-drinks-studio.md): 소재 고르기 → 초안 다듬기 → 버전·생성. 규칙은 전부 DB 함수다.
   studio_prepare: "drinks_studio_prepare",
+  set_publish_targets: "drinks_set_publish_targets",   // 0098 표현방법·올릴 곳(소재마다)
+  studio_start: "drinks_studio_start",   // 0097 첫 화면 [대본 만들기] — 등록·분류·링크·초안 한 번에
   studio_status: "drinks_studio_status",
   studio_save_draft: "drinks_studio_save_draft",
   studio_rewrite: "drinks_studio_rewrite",
@@ -151,6 +153,10 @@ function isPrivateHost(host: string): boolean {
   return a === 10 || a === 127 || a === 0 || (a === 169 && b === 254) || (a === 172 && b >= 16 && b <= 31)
     || (a === 192 && b === 168) || (a === 100 && b >= 64 && b <= 127);
 }
+
+/** 첫 화면 참고 링크 상한. 근거로 실제 읽는 것은 엔진 상한(config.DRINKS_DEVELOP_MAX_SOURCES - WEB_MIN_SLOTS = 2)까지. */
+export const STUDIO_START_MAX_LINKS = 5;
+export const STUDIO_START_READ_LINKS = 2;
 
 export type UrlResult = { ok: true; url: string } | { ok: false; error: string };
 
@@ -380,7 +386,29 @@ export async function runDrinksAction(exec: RpcExec, body: unknown): Promise<Act
     return { status: 400, body: { error: "원문과 지시서를 직접 대조해 주세요", code: "jjeri_human_review_required" } };
   }
 
-  if (action === "create_topic" || action === "add_source") {
+  if (action === "studio_start") {   // 0097: 사장님 참고 링크들 — 첫 화면 입력창. 조용히 버리지 않고 거절한다(코덱스 ⚠️).
+    if (p.sources !== undefined && p.sources !== null && !Array.isArray(p.sources)) {
+      return { status: 400, body: { error: "참고 링크 목록 형식이 잘못됐습니다", code: "invalid_input" } };
+    }
+    const list = (p.sources as unknown[] | undefined) ?? [];
+    if (list.length > STUDIO_START_MAX_LINKS - 1) {
+      return { status: 400, body: { error: `참고 링크는 ${STUDIO_START_MAX_LINKS}개까지 넣을 수 있어요`, code: "invalid_input" } };
+    }
+    const out: Record<string, unknown>[] = [];
+    for (const raw of [p.source, ...list]) {
+      if (raw === undefined || raw === null) continue;
+      const url = String((raw as { url?: unknown }).url ?? "");
+      // 근거 내려받기는 https 만 한다(engine/drinks_fetch) — http 링크는 저장돼도 읽히지 않으니 처음에 막는다.
+      if (!/^https:\/\//i.test(url.trim())) return { status: 400, body: { error: `https:// 로 시작하는 링크만 근거로 읽을 수 있어요: ${url.slice(0, 80)}`, code: "invalid_input" } };
+    }
+    for (const raw of list) {
+      const s = prepareSource(raw);
+      if (!s.ok) return { status: 400, body: { error: s.error, code: "invalid_input" } };
+      out.push(s.source);
+    }
+    p.sources = out;
+  }
+  if (action === "create_topic" || action === "studio_start" || action === "add_source") {
     if (p.source !== undefined && p.source !== null) {
       const s = prepareSource(p.source);
       if (!s.ok) return { status: 400, body: { error: s.error, code: "invalid_input" } };

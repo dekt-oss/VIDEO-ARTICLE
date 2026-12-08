@@ -4,7 +4,9 @@
 import json, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
-from script import BEATS, VOICE, RATE, SPEED
+from script import BEATS
+sys.path.insert(0, str(Path(__file__).resolve().parents[4]))   # 저장소 루트
+from engine.motion.jjeri_class.schema import voice_spec
 
 root = Path(__file__).resolve().parent.parent
 WA, BOTH, US = 'Whisky Advocate', 'Whisky Advocate · Frontiers in Chemistry(2018)', 'Whisky Advocate · 미국 버번 규정'
@@ -57,7 +59,7 @@ CHAPTERS = [('s1', '버번 vs 셰리 캐스크'), ('s2', '통이 뭐길래?'), (
 ep = {
     'format': 'jjeri_class', 'version': 1,
     'series': '째리의 술 수업', 'episode': '1교시', 'topic': '버번 vs 셰리 캐스크',
-    'voice': {'provider': 'edge', 'voice': VOICE, 'rate': RATE, 'atempo': SPEED},
+    'voice': voice_spec(),
     'keywords': [{'word': '술째리고', 'color': '#C2410C'}, {'word': '버번', 'color': '#B45309'}, {'word': '셰리', 'color': '#A61B1B'}],
     'title_accents': {'버번': '#F0A93B', '셰리': '#F2836B'},
     'chapters': [{'from_scene': s, 'title': t} for s, t in CHAPTERS],

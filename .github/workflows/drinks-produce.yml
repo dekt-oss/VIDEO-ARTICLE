@@ -24,7 +24,7 @@ jobs:
       TIMEZONE: "Asia/Seoul"
       WORKER_ID: ${{ github.run_id }}
       DRINKS_STORAGE: supabase
-      DRINKS_TTS: gemini   # 소유자 지시 2026-11-28(제미나이 TTS Alnilam). 되돌리려면 edge
+      DRINKS_TTS: gemini   # 소유자 지시 2026-11-28(제미나이 TTS Alnilam). Edge 는 2026-12-05 제거
       IMAGE_PROVIDER: reuse
       VIDEO_PROVIDER: placeholder
       TTS_PROVIDER: gemini
@@ -52,4 +52,5 @@ jobs:
           SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
           SUPABASE_SERVICE_KEY: ${{ secrets.SUPABASE_SERVICE_KEY }}
           GEMINI_TTS_API_KEY: ${{ secrets.GEMINI_API_KEY }}   # TTS 전용 이름(그림·영상 경로는 이 이름을 안 읽는다)
+          ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}  # 2026-12-04 모션 장면 연출안(편당 1회, Haiku) — 없으면 규칙 연출
         run: python -m engine.drinks_produce

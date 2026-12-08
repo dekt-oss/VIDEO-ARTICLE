@@ -54,7 +54,7 @@ export function legacyDiscoverRedirect(pathname: string, search: string): string
   if (pathname !== "/drinks/discover" && pathname !== "/drinks/discover/") return null;
   const params = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
   if (params.get(LEGACY_BYPASS_PARAM)) return null;
-  return "/drinks/studio";
+  return "/drinks/studio?show=candidates";   // 발견함 = 수집 후보(2026-12-03 첫 화면은 입력창이 됐다)
 }
 
 /** `/drinks/topics` → 콘텐츠 스튜디오(2026-11-08 통합). 내 소재·밈 카드·보류 탭은 스튜디오 같은 탭으로. */
@@ -62,7 +62,8 @@ export function legacyTopicsRedirect(pathname: string, search: string): string |
   if (pathname !== "/drinks/topics" && pathname !== "/drinks/topics/") return null;
   const params = new URLSearchParams(search.startsWith("?") ? search.slice(1) : search);
   const tab = params.get("tab");
-  if (tab !== "mine" && tab !== "memes" && tab !== "held") return "/drinks/studio";
+  if (tab === "candidates") return "/drinks/studio?show=candidates";
+  if (tab !== "mine" && tab !== "held") return "/drinks/studio";   // 밈 카드 탭은 2026-12-03 내림
   const page = params.get("page");
   return `/drinks/studio?tab=${tab}${page ? `&page=${encodeURIComponent(page)}` : ""}`;
 }

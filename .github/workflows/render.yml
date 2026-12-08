@@ -88,12 +88,13 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           # 렌더에 필요한 의존성만(무거운 langdetect/feedparser 는 렌더에 불필요).
-          pip install python-dotenv tenacity anthropic httpx supabase Pillow edge-tts manim
+          pip install python-dotenv tenacity anthropic httpx supabase Pillow numpy manim
 
       - name: Demo pass-through (버전2 이미지나열식 mp4)
         if: ${{ env.MODE == 'demo' }}
         env:
-          TTS_PROVIDER: edge   # 실제 나레이션(무료 Edge TTS) — 자막 싱크·더킹 확인용
+          TTS_PROVIDER: gemini   # 실제 나레이션(유료 몇 센트) — 길이·더킹 확인용
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
           python -m engine.render --demo demo.mp4
           ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 demo.mp4
@@ -101,7 +102,8 @@ jobs:
       - name: Demo pass-through (버전3 애니 Manim mp4)
         if: ${{ env.MODE == 'demo-anim' }}
         env:
-          TTS_PROVIDER: edge
+          TTS_PROVIDER: gemini
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
           python -m engine.render --demo-anim demo.mp4
           ffprobe -v error -select_streams v:0 -show_entries stream=width,height -of csv=p=0 demo.mp4
@@ -109,7 +111,8 @@ jobs:
       - name: Demo pass-through (한/영 이중언어 2본 — 규격 v2 ⑤)
         if: ${{ env.MODE == 'demo-both' }}
         env:
-          TTS_PROVIDER: edge   # ko-KR-Hyunsu / en-US-Aria 실제 보이스
+          TTS_PROVIDER: gemini   # 실제 나레이션(유료 몇 센트)
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
         run: |
           python -m engine.render --demo-both demo
           for f in demo_ko.mp4 demo_en.mp4; do
@@ -149,10 +152,10 @@ jobs:
         env:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
-          # 이미지=Gemini(nano banana, 기존 GEMINI_API_KEY 재사용), TTS=무료 Edge TTS(러너는 프록시 없음).
+          # 이미지=Gemini(nano banana, 기존 GEMINI_API_KEY 재사용), TTS=제미나이(같은 키).
           # 버전3 지시서는 ANIMATION_ENGINE=manim(기본)으로 자동 Manim 도해 렌더.
           # hybrid 영상 컷(I2V)=Veo(GEMINI_API_KEY 재사용). Veo 접근/키 미비 시 컷별로 안전하게 스틸 폴백.
           IMAGE_PROVIDER: ${{ vars.IMAGE_PROVIDER || 'gemini' }}
-          TTS_PROVIDER: ${{ vars.TTS_PROVIDER || 'edge' }}
+          TTS_PROVIDER: ${{ vars.TTS_PROVIDER || 'gemini' }}
           VIDEO_PROVIDER: ${{ vars.VIDEO_PROVIDER || 'veo' }}
         run: python -m engine.render

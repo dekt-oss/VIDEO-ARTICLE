@@ -16,8 +16,10 @@ def job():
 def test_renderer_does_not_bypass_evidence_gate(tmp_path, monkeypatch):
     raw = {"format": "jjeri_class", "version": 1}
     monkeypatch.setattr("engine.motion.jjeri_class.build._synthesize",
-                        lambda *_: pytest.fail("blocked episode reached Edge"))
+                        lambda *_: pytest.fail("blocked episode reached TTS"))
     with pytest.raises(RenderError, match="voice_invalid"):
+        queue.render_job({**job(), "plan": {"jjeri_class": raw}}, tmp_path, tts="gemini")
+    with pytest.raises(RenderError, match="edge"):
         queue.render_job({**job(), "plan": {"jjeri_class": raw}}, tmp_path, tts="edge")
 
 
@@ -72,25 +74,25 @@ def test_jjeri_worker_storage_and_failure_boundaries(tmp_path, monkeypatch, mode
 
 
 
-def test_edge_empty_output_retries_twice_without_silent_fallback(tmp_path, monkeypatch):
-    import edge_tts
+def test_tts_failure_retries_twice_without_silent_fallback(tmp_path, monkeypatch):
     from engine.motion.jjeri_class.build import _synthesize
+    from engine.providers import gemini_tts
 
     calls = []
 
-    class Silence:
-        def __init__(self, text, voice, rate):
-            calls.append((text, voice, rate))
+    def fail(text, out, voice=None, speed=None, preset="drinks"):
+        calls.append((text, preset))
+        raise RuntimeError("빈 응답")
 
-        async def save(self, path):
-            Path(path).write_bytes(b"")
-
-    monkeypatch.setattr(edge_tts, "Communicate", Silence)
-    monkeypatch.setattr("engine.config.DRINKS_TTS_PROVIDER", "edge")   # 옛 Edge 경로(DRINKS_TTS=edge 로 되돌렸을 때)
+    monkeypatch.setattr(gemini_tts, "synthesize", fail)
     with pytest.raises(RuntimeError, match="TTS failed after retries"):
         _synthesize("같은 자막", tmp_path / "b00.mp3")
-    assert calls == [("같은 자막", "ko-KR-HyunsuMultilingualNeural", "+10%")] * 3
+    assert calls == [("같은 자막", "drinks")] * 3
     assert not list(tmp_path.iterdir())
+    monkeypatch.setattr("engine.config.DRINKS_TTS_PROVIDER", "edge")   # edge 설정 → 부르기 전에 오류
+    with pytest.raises(ValueError, match="DRINKS_TTS"):
+        _synthesize("같은 자막", tmp_path / "b00.mp3")
+    assert len(calls) == 3
 
 
 def test_gemini_voice_uses_drinks_preset_and_does_not_retry_auth(tmp_path, monkeypatch):
@@ -124,13 +126,10 @@ def test_gemini_voice_uses_drinks_preset_and_does_not_retry_auth(tmp_path, monke
 def test_voice_spec_accepts_current_and_legacy_edge(monkeypatch):
     from engine.motion.jjeri_class import schema
 
-    monkeypatch.setattr("engine.config.DRINKS_TTS_PROVIDER", "gemini")
     cur = schema.voice_spec()
     assert cur["provider"] == "gemini" and cur["voice"] == "Alnilam"
-    for switch in ("gemini", "edge"):   # 스위치를 Edge 로 되돌려도 제미나이로 만든 승인 지시서가 막히지 않는다(Codex P1)
-        monkeypatch.setattr("engine.config.DRINKS_TTS_PROVIDER", switch)
-        for v in (cur, schema.EDGE_VOICE):
-            assert "voice_invalid" not in schema.validate_episode({"format": "jjeri_class", "version": 1, "voice": v}), (switch, v)
+    for v in (cur, schema.EDGE_VOICE):   # 옛 Edge 칸으로 승인된 지시서도 다시 돌 수 있다(합성은 제미나이)
+        assert "voice_invalid" not in schema.validate_episode({"format": "jjeri_class", "version": 1, "voice": v}), v
     assert "voice_invalid" in schema.validate_episode({"format": "jjeri_class", "version": 1, "voice": {"provider": "x"}})
 
 

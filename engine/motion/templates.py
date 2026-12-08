@@ -16,6 +16,8 @@ import html
 import re
 from typing import Any, Callable
 
+from .. import config
+
 Cue = Callable[[int], float]
 
 INK, AMBER, YELLOW, RED, BLUE, GREEN = "#141a2a", "#c98a00", "#ffe000", "#e5303d", "#4da3ff", "#1f8a4c"
@@ -50,7 +52,23 @@ def _num(s: Any) -> float | None:
         return None
 
 
-def page(sid: str, css: str, body: str, js: str, src: str) -> str:
+# 어두운 배경(대화형 haru — 장면 사진 위)용 색 바꾸기. 템플릿 함수는 밝은 무대 기준으로 그대로 두고
+#   완성된 문자열의 색만 갈아 끼운다(템플릿을 두 벌로 만들면 한쪽만 고쳐진다).
+DARK_SWAP: tuple[tuple[str, str], ...] = (
+    ("background: #141a2a; color: #fff", "background: #FFD23F; color: #0E1A2B"),   # 어두운 알약 → 노랑 알약(먼저 바꾼다)
+    ("#141a2a", "#F4F1EA"), ("#5b6475", "#B8C4D6"), ("#4a5263", "#B8C4D6"), ("#6b7385", "#B8C4D6"),
+    ("#9aa0ad", "#8EA0B8"), ("#c5ccd8", "#3A4A66"), ("#ffffff", "rgba(15,26,46,0.88)"), ("#e6f0ff", "#1D3350"),
+    ("rgba(255,255,255,0.94)", "rgba(15,26,46,0.92)"), ("rgba(20,26,42,0.12)", "rgba(0,0,0,0.45)"),
+    ("#1d5fd1", "#4EA8FF"), ("#a87300", "#FFD23F"), ("#1f8a4c", "#3DDC97"),
+)
+
+
+def page(sid: str, css: str, body: str, js: str, src: str, theme: str = "") -> str:
+    if theme == "dark":
+        for a, b in DARK_SWAP:
+            css, body = css.replace(a, b), body.replace(a, b)
+        css += f"\n    .stage {{ transform: {config.HARU_STAGE_TRANSFORM}; }}"
+        src = ""   # 대화형은 화면 아래 출처 줄을 내지 않는다(운영자 2026-12-05 — 설명란으로)
     src_html = f'\n    <div class="src" id="{sid}-src">{esc(src)}</div>' if src else ""
     src_js = (f'\n    tl.fromTo("#{sid}-src", {{ opacity: 0 }}, {{ opacity: 1, duration: 0.3 }}, 0.6);'
               if src else "")
@@ -389,10 +407,13 @@ TEMPLATES: dict[str, Callable[..., tuple[str, str, str]]] = {
 }
 
 
-def render_scene(sid: str, template: str, slots: dict, cue: Cue, dur: float, src: str) -> str:
+def render_scene(sid: str, template: str, slots: dict, cue: Cue, dur: float, src: str, theme: str = "") -> str:
     fn = TEMPLATES.get(template, text_card)
     css, body, js = fn(sid, slots or {}, cue, dur)
-    return page(sid, css, body, js, src)
+    if theme == "dark":   # HEAD 의 공용 클래스 색도 바꾼다(.card 흰 배경·.h small 회색)
+        css += ("\n    .card { background: rgba(15,26,46,0.88); box-shadow: 0 8px 28px rgba(0,0,0,0.45); }"
+                "\n    #root { color: #F4F1EA; } .h small { color: #B8C4D6; }")
+    return page(sid, css, body, js, src, theme)
 
 
 def end_card(sid: str, meta: dict) -> str:
