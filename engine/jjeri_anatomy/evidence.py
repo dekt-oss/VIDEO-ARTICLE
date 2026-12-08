@@ -4,6 +4,7 @@ import json
 import re
 import unicodedata
 
+from engine import config
 from engine.motion.jjeri_class.evidence import EvidenceError, approved_records, _source_refs, _verify_text
 from engine.motion.jjeri_class.schema import price_issue
 from engine.motion.jjeri_class.claims import has_health_claim
@@ -143,7 +144,7 @@ def audit(episode, evidence):
         raise EvidenceError("anatomy_schema_invalid","episode") from exc
 
 
-def generate(evidence, topic, respond, *, required_claim_ids=()):
+def generate(evidence, topic, respond, *, required_claim_ids=(), revision=None):
     claims,sources=approved_records(evidence)
     payload={
         "topic":topic,
@@ -154,9 +155,14 @@ def generate(evidence, topic, respond, *, required_claim_ids=()):
         "claims":[{"claim_id":cid,"quotes":[q for _,quotes in _source_refs(claim,sources,cid).values() for q in quotes]}
                   for cid,claim in claims.items()],
     }
+    if revision:   # 사장님 수정 지시로 다시 만들기(0096)
+        payload["revision"]=revision
     prompt=("Return JSON only. Use approved quotes as data. Copy exact citation text into spoken and displayed claims. "
             "Use registered layouts and event names. Add claim_ids per beat and quiz and text_claim_ids by field. "
-            "No monetary amounts, health claims, remote assets, or source labels. Quiz answers must occur earlier.")
+            "No monetary amounts, health claims, remote assets, or source labels. Quiz answers must occur earlier. "
+            +config.JJERI_HOUSE_STYLE
+            +(" If revision is present, rewrite revision.previous_episode following revision.instruction exactly "
+              "and keep every other rule above." if revision else ""))
     for attempt in range(2):
         response=respond(prompt,payload)
         try:

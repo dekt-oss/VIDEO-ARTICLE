@@ -4,7 +4,7 @@
     python -m scripts.explainer_s3 --s2-spent 2.21 --selected 1,2    # S2 에서 산 슬롯은 다시 사지 않는다(§3-10 "S2 자산은 다시 쓴다")
     python -m scripts.explainer_s3 buy      --plan-id <uuid> --yes --approve "…"   # 운영(돈): 결재(상한 = 8.90 − 원장의 S2 사용액) → 구매 요청(전체) → 워커 1회
     python -m scripts.explainer_s3 buy      --plan-id <uuid> --yes --approve "…"   # 사람 선택 뒤 다시 실행하면 [이어서 구매]다(열린 결재를 다시 쓴다)
-    python -m scripts.explainer_s3 assemble --plan-id <uuid> --yes                  # 운영 0원: 조립 요청 → 워커 1회 → 자동 검사
+    python -m scripts.explainer_s3 assemble --plan-id <uuid> --yes                  # 운영(음성 몇 센트): 조립 요청 → 워커 1회 → 자동 검사
     python -m scripts.explainer_s3 caption  --plan-id <uuid>                        # 0원: 캡션 초안("AI 생성 영상" 줄 포함) 출력
 
 S4(사케 편)는 같은 스크립트를 다른 --plan-id 로 돈다 — 합격 구성을 바꾸지 않는다. 품질 판정 6항목은 대시보드 제작 화면에서 운영자가 체크한다(코드가 대신하지 않는다).
@@ -109,7 +109,7 @@ def buy(args: argparse.Namespace) -> int:
         approval_id = a["approval_id"]
         print(f"결재 등록: {approval_id} 상한 ${scope['cap_usd']:.2f} (= ${st.cap_for('s3'):.2f} − S2 ${spent:.2f})")
     rpc("drinks_explainer_request_buy", {"plan_revision_id": args.plan_id, "spend_approval_id": approval_id})
-    res = dp.run_queue(rpc, dp.Storage(), worker_id="s3-buy", tts="edge", max_jobs=1)
+    res = dp.run_queue(rpc, dp.Storage(), worker_id="s3-buy", tts="gemini", max_jobs=1)
     st.dump(st.preview_dir("explainer-s3") / "live-buy.json", {"approval_id": approval_id, "scope": {k: v for k, v in scope.items() if k != "rows"}, "worker": res})
     print(json.dumps(res, ensure_ascii=False, default=str)[:2000])
     print("워커는 사람 선택이 필요한 자리(match 경계)에서 멈춘다 — 대시보드에서 고른 뒤 같은 명령을 다시 실행하면 이어서 산다.")
@@ -117,12 +117,12 @@ def buy(args: argparse.Namespace) -> int:
 
 
 def assemble(args: argparse.Namespace) -> int:
-    print(st.approval_sentence(STAGE, purpose="선택된 클립 조립 + 자동 검사(0원, 렌더 중 구매 없음)", cap_usd=0.0, estimate_usd=0.0, scope="explainer_render 작업 1건 + 워커 1회"))
+    print(st.approval_sentence(STAGE, purpose="선택된 클립 조립 + 자동 검사(렌더 중 영상·그림 구매 없음)", cap_usd=0.0, estimate_usd=0.0, scope="explainer_render 작업 1건 + 워커 1회"))
     if not args.yes:
         raise st.StageStop("운영 DB 쓰기는 `--yes` 가 있어야 합니다")
     rpc, dp = s2._rpc_and_storage()
     rpc("drinks_explainer_request_assemble", {"plan_revision_id": args.plan_id})
-    res = dp.run_queue(rpc, dp.Storage(), worker_id="s3-assemble", tts="edge", max_jobs=1)
+    res = dp.run_queue(rpc, dp.Storage(), worker_id="s3-assemble", tts="gemini", max_jobs=1)
     st.dump(st.preview_dir("explainer-s3") / "live-assemble.json", res)
     print(json.dumps(res, ensure_ascii=False, default=str)[:2000])
     print("다음(사람): 대시보드에서 과정 검수 3항목 → 품질 검수 6항목(" + ", ".join(config.DRINKS_EXPLAINER_QUALITY_ITEMS) + ") → 파일 승인. 하나라도 아니면 게시하지 않는다.")

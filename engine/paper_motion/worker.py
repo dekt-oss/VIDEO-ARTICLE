@@ -1,4 +1,4 @@
-"""논문 2.5D 모션 전용 큐 폴러 — 잡 1건: 핀 재검증 → 승인 대사로 무료 Edge TTS 새로 생성 → HyperFrames 렌더 → 검사 → 비공개 저장.
+"""논문 2.5D 모션 전용 큐 폴러 — 잡 1건: 핀 재검증 → 승인 대사로 제미나이 TTS 새로 생성 → HyperFrames 렌더 → 검사 → 비공개 저장.
 
 돈·발행 경로와 분리돼 있다: LLM·그림·영상 생성 API·YouTube 를 부르지 않는다.
 거짓 성공 금지: TTS 가 실패하면 잡이 실패한다(실험 WAV·무음으로 대신하지 않는다). 렌더 뒤 길이·프레임·소리를 다시 잰다.
@@ -109,11 +109,9 @@ def hf_command(project: Path, out: Path) -> list[str]:
 def make_voices(plan: dict[str, Any], voice_dir: Path, tts: Callable[[str, str], float]) -> list[dict[str, Any]]:
     """승인 대사(plan scene.voice)를 새로 합성한다. 한 장면이라도 실패·무음이면 잡 실패.
 
-    목소리: config.PAPER_MOTION_TTS_PROVIDER — "gemini" 면 논문 단독 묶음(paper_solo: 남자 Puck·1.25, 2026-12-02 운영자),
-    아니면 무료 Edge 현수. 인증·결제 오류(401·402·403)는 다시 해도 소용없어 재시도 불가로 닫는다.
+    목소리: 논문 단독 제미나이 묶음(paper_solo: 남자 Puck·1.25, 2026-12-02 운영자). 인증·결제 오류(401·402·403)는 다시 해도 소용없어 재시도 불가로 닫는다.
     """
     from ..providers import gemini_tts
-    gemini = config.PAPER_MOTION_TTS_PROVIDER == "gemini"
     preset = config.GEMINI_TTS_PRESETS["paper_solo"]
     voice_dir.mkdir(parents=True, exist_ok=True)
     record = []
@@ -136,8 +134,7 @@ def make_voices(plan: dict[str, Any], voice_dir: Path, tts: Callable[[str, str],
             raise JobFailure(f"TTS 무음({scene['id']}): 평균 {db} dB", retryable=True)
         mp3.unlink()
         record.append({"scene": scene["id"],
-                       **({"engine": "gemini-tts", "model": preset["model"], "voice": preset["voice"], "speed": preset["speed"]}
-                          if gemini else {"engine": "edge-tts", "voice": config.EDGE_TTS_VOICE, "speed": config.MOTION_TTS_SPEED}),
+                       "engine": "gemini-tts", "model": preset["model"], "voice": preset["voice"], "speed": preset["speed"],
                        "text_sha256": hashlib.sha256(text.encode()).hexdigest(),
                        "audio_sha256": sha256_file(wav), "mean_db": db})
     return record

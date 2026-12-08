@@ -11,13 +11,14 @@ import { decide, rankForHome } from "@/lib/drinks/work/decision";
 import { loadWorkItems } from "@/lib/drinks/work/queries";
 import type { Decision, WorkItem } from "@/lib/drinks/work/types";
 
-export const STUDIO_TABS = { mine: "내 소재", memes: "밈 카드", held: "보류·제외" } as const;
+// 2026-12-03: 밈은 내렸다(밈 카드 탭 없음) — 옛 주소 ?tab=memes 는 첫 화면으로 떨어진다.
+export const STUDIO_TABS = { mine: "내 소재", held: "보류·제외" } as const;
 export type StudioTab = keyof typeof STUDIO_TABS;
 
 export function StudioTabNav({ tab }: { tab: StudioTab | null }) {
   return (
     <nav className="dk-tabs" aria-label="소재 탭">
-      <Link href="/drinks/studio" data-active={tab === null}>추천 소재</Link>
+      <Link href="/drinks/studio" data-active={tab === null}>만들기</Link>
       {(Object.keys(STUDIO_TABS) as StudioTab[]).map((k) => <Link key={k} href={`/drinks/studio?tab=${k}`} data-active={k === tab}>{STUDIO_TABS[k]}</Link>)}
     </nav>
   );

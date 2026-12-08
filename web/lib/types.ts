@@ -328,7 +328,9 @@ export type VersionType =
   | "comic" | "webtoon" | "image_sequence" | "explainer" | "photo"
   | "editorial" | "animation" | "hybrid"
   // motion(모션그래픽, HyperFrames)은 리포트 라인 전용(docs/plans/2026-11-24-motion-graphics-engine.md).
-  | "motion";
+  | "motion"
+  // haru(하나 박사·궁금이 대화형, 장면 배경 그림 + 2.5D 층) — 두 공장 공용(2026-12-07).
+  | "haru";
 export type DirectiveStatus =
   | "draft"
   | "approved"

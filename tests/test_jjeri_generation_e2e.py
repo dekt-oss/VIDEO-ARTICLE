@@ -276,7 +276,7 @@ def test_jjeri_provider_transport_is_submitted_at_most_once(monkeypatch):
         calls.append(kwargs)
         raise httpx.ReadTimeout("mock timeout")
 
-    monkeypatch.setattr(llm, "_deepseek_submit", timeout)
+    monkeypatch.setattr(llm, "_anthropic_submit", timeout)
     with pytest.raises(httpx.ReadTimeout):
         develop.llm_write_jjeri("mock system", "mock user")
     assert len(calls) == 1
@@ -300,7 +300,7 @@ def test_jjeri_provider_status_does_not_overlap_calls_or_holds(factory, monkeypa
     def configure_transport(**kwargs):
         return client(transport=httpx.MockTransport(respond), **kwargs)
 
-    monkeypatch.setattr(llm.config, "SECRETS", replace(llm.config.SECRETS, deepseek_api_key="mock"))
+    monkeypatch.setattr(llm.config, "SECRETS", replace(llm.config.SECRETS, anthropic_api_key="mock"))
     monkeypatch.setattr(llm.httpx, "Client", configure_transport)
     result = worker(b, develop.llm_write_jjeri)
     assert result["error_code"] == "jjeri_provider_unavailable"
@@ -311,3 +311,111 @@ def test_jjeri_provider_status_does_not_overlap_calls_or_holds(factory, monkeypa
         assert holds[0]["actual_usd"] == holds[0]["est_usd"]
     else:
         assert holds[0]["actual_usd"] is None
+
+
+def test_anthropic_success_path_fence_and_usage(monkeypatch):
+    # 2026-12-03 독립 검사: Anthropic 은 JSON 을 강제하지 않는다 — 울타리를 벗겨 소비자(json.loads)가 그대로 읽게, 사용량은 원장에.
+    import json
+    from dataclasses import replace
+    from engine import llm
+
+    seen = []
+
+    def respond(request):
+        seen.append(json.loads(request.content))
+        return httpx.Response(200, json={"content": [{"type": "text", "text": '```json\n{"format": "jjeri_class"}\n```'}],
+                                         "stop_reason": "end_turn", "usage": {"input_tokens": 10, "output_tokens": 5}})
+    client = httpx.Client
+    monkeypatch.setattr(llm.httpx, "Client", lambda **kw: client(transport=httpx.MockTransport(respond), **kw))
+    monkeypatch.setattr(llm.config, "SECRETS", replace(llm.config.SECRETS, anthropic_api_key="mock"))
+    usage = []
+    monkeypatch.setattr(llm, "_record_text_usage", lambda m, u: usage.append((m, u)))
+    out = develop.llm_write_jjeri("sys", "user")
+    assert json.loads(out) == {"format": "jjeri_class"}
+    assert len(seen) == 1 and seen[0]["model"] == develop.config.DRINKS_JJERI_MODEL
+    assert usage == [(develop.config.DRINKS_JJERI_MODEL, {"input_tokens": 10, "output_tokens": 5})]
+
+
+def test_owner_instruction_regenerates_from_previous_episode(factory):
+    # 0096: 대본을 먼저 보고 "이렇게 고쳐" — 같은 승인 근거로 이전 판 + 지시를 모델에 준다. 지시만 따로는 못 보낸다.
+    b = factory
+    form, episode, _, _ = prepared_topic(b)
+    with pytest.raises(DbError) as err:
+        b.rpc("drinks_request_jjeri_episode", {**form, "instruction": "더 짧게"})
+    assert err.value.code == "invalid_input"
+    q = b.rpc("drinks_request_jjeri_episode", form)["request_id"]
+    prompts = []
+
+    def first(prompt, body):
+        prompts.append(prompt)
+        return json.dumps(episode)
+    assert worker(b, first)["status"] == "succeeded"
+    assert "해요체" in prompts[0]                       # 사장님 대본 규칙이 프롬프트에 붙는다
+    with pytest.raises(DbError):
+        b.rpc("drinks_request_jjeri_episode", {**form, "regenerate_of": q, "instruction": "가" * 501})
+    again = {**form, "regenerate_of": q, "instruction": "3번 장면은 빼고 끝을 편 가르기 질문으로"}
+    r2 = b.rpc("drinks_request_jjeri_episode", again)["request_id"]
+    seen = []
+
+    def second(prompt, body):
+        seen.append((prompt, json.loads(body)))
+        return json.dumps(episode)
+    assert worker(b, second)["status"] == "succeeded"
+    prompt, data = seen[0]
+    assert data["revision"] == {"instruction": again["instruction"], "previous_episode": episode}
+    assert "revision.instruction" in prompt
+    assert b.sql("select jjeri_input ->> 'instruction' as i from drink_develop_requests where id=$1", [r2])[0]["i"] == again["instruction"]
+
+
+def test_retry_of_failed_instruction_request_keeps_instruction(factory):
+    # 독립 검사 ❌: 수정 지시 생성이 실패한 뒤 [재시도]가 지시·이전 판을 버리고 처음부터 만들면 안 된다.
+    b = factory
+    form, episode, _, _ = prepared_topic(b)
+    q = b.rpc("drinks_request_jjeri_episode", form)["request_id"]
+    assert worker(b, lambda p, body: json.dumps(episode))["status"] == "succeeded"
+    again = {**form, "regenerate_of": q, "instruction": "끝을 퀴즈로"}
+    r2 = b.rpc("drinks_request_jjeri_episode", again)["request_id"]
+    assert worker(b, lambda p, body: "bad json")["status"] in ("failed", "blocked")
+    r3 = b.rpc("drinks_request_jjeri_episode", {**form, "retry_of": r2})["request_id"]
+    inp = b.sql("select jjeri_input from drink_develop_requests where id=$1", [r3])[0]["jjeri_input"]
+    assert inp["instruction"] == "끝을 퀴즈로" and inp["regenerate_of"] == q and inp["retry_of"] == r2
+    seen = []
+    assert worker(b, lambda p, body: (seen.append(json.loads(body)), json.dumps(episode))[1])["status"] == "succeeded"
+    assert seen[0]["revision"]["instruction"] == "끝을 퀴즈로"
+
+
+def test_owner_topic_carries_series_and_presentation(factory):
+    # 0097 스튜디오 개편: 사장님이 첫 화면에서 넣는 주제에 분류·형태가 붙는다. 옛 호출(두 칸 없음)도 그대로 된다.
+    b = factory
+    base = {"title": "시바스 18 미즈나라는 왜 일본이 쌀까", "question": "시바스 18 미즈나라는 왜 일본이 쌀까",
+            "categories": ["whisky"], "lane": "evergreen", "question_kind": "general"}
+    t = b.rpc("drinks_create_topic", {**base, "series": "price_lab", "presentation": "dialogue"})["topic_id"]
+    row = b.sql("select series, presentation from drink_topics where id=$1", [t])[0]
+    assert row == {"series": "price_lab", "presentation": "dialogue"}
+    old = b.rpc("drinks_create_topic", {**base, "title": "옛 호출", "question": "옛 호출 질문"})["topic_id"]
+    assert b.sql("select series from drink_topics where id=$1", [old])[0]["series"] is None
+    for bad in ({"series": "meme"}, {"presentation": "song"}):
+        with pytest.raises(DbError) as err:
+            b.rpc("drinks_create_topic", {**base, "title": f"x{bad}", "question": f"q{bad}", **bad})
+        assert err.value.code == "invalid_input"
+
+
+def test_studio_start_registers_triages_links_and_prepares_in_one_go(factory):
+    # 독립 검사 ❌1: 새 소재(inbox)를 studio_prepare 가 늘 거부했다 — 이제 한 트랜잭션으로 등록·분류·링크·초안 시작.
+    b = factory
+    p = {"title": "주욘다이는 어떻게 명가가 됐나", "question": "주욘다이는 어떻게 명가가 됐나", "categories": ["sake"],
+         "lane": "evergreen", "question_kind": "general", "series": "story", "presentation": "explain",
+         "source": {"canonical_url": "https://example.org/juyondai", "url_raw": "https://example.org/juyondai", "source_kind": "other"},
+         "sources": [{"canonical_url": "https://example.org/takagi", "url_raw": "https://example.org/takagi", "source_kind": "other"}]}
+    r = b.rpc("drinks_studio_start", p)
+    t = r["topic_id"]
+    row = b.sql("select status, series, presentation from drink_topics where id=$1", [t])[0]
+    assert row["status"] != "inbox" and row["series"] == "story"
+    n = b.sql("select count(*) as n from drink_topic_sources where topic_id=$1", [t])[0]["n"]
+    assert n == 2
+    assert r["prepare"]["action"] == "picked" and r["queued"] is True   # 근거 요청이 이번 주 한도로 큐에 들어갔다
+    # 잘못된 값이면 아무것도 남지 않는다(한 트랜잭션)
+    before = b.sql("select count(*) as n from drink_topics")[0]["n"]
+    with pytest.raises(DbError):
+        b.rpc("drinks_studio_start", {**p, "title": "다른 주제", "question": "다른 질문", "series": "meme"})
+    assert b.sql("select count(*) as n from drink_topics")[0]["n"] == before

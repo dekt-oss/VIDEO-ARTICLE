@@ -76,8 +76,9 @@ def test_gives_up_after_max_tries_with_the_best_take():
 def test_drinks_render_allows_gemini_but_still_blocks_other_paid_tts():
     from engine import drinks_render
     drinks_render._guard_free("gemini")
-    with pytest.raises(drinks_render.RenderError):
-        drinks_render._guard_free("elevenlabs")
+    for other in ("elevenlabs", "edge"):
+        with pytest.raises(drinks_render.RenderError):
+            drinks_render._guard_free(other)
 
 
 def test_drinks_default_is_gemini_and_clay_uses_it():
@@ -88,15 +89,18 @@ def test_drinks_default_is_gemini_and_clay_uses_it():
     assert spy.called
 
 
-def test_edge_choice_never_calls_gemini_in_clay():
-    """★ Codex P1: --tts edge 로 돌리면 사진클레이도 Edge — 제미나이(유료)를 부르면 안 된다."""
-    from engine import drinks_clay
+def test_edge_setting_is_an_error_in_clay_and_the_drinks_worker():
+    """★ edge 설정·인자는 조용히 다른 목소리로 바뀌지 않고 오류다(2026-12-05)."""
+    from engine import drinks_clay, drinks_explainer_queue as q, drinks_produce
     with mock.patch.object(config, "DRINKS_TTS_PROVIDER", "edge"), \
-         mock.patch.object(gemini_tts, "synthesize") as spy, \
-         mock.patch("edge_tts.Communicate", side_effect=RuntimeError("네트워크 없음")):
-        with pytest.raises(RuntimeError):
+         mock.patch.object(gemini_tts, "synthesize") as spy:
+        with pytest.raises(ValueError, match="DRINKS_TTS"):
             drinks_clay.speak("효모", "x.mp3")
     assert not spy.called
+    with pytest.raises(ValueError, match="edge"):
+        q.process_explainer_job({"job_id": "j" * 8, "renderer": "explainer_plan"}, lambda *a: {}, None, tts="edge")
+    with pytest.raises(SystemExit):
+        drinks_produce.main(["--tts", "edge"])
 
 
 def test_cli_and_job_tts_choice_reach_the_clay_switch():

@@ -38,9 +38,11 @@ def test_paid_providers_are_refused(monkeypatch):
     with pytest.raises(dr.RenderError) as e:
         dr._guard_free("elevenlabs")
     assert e.value.code == "paid_disabled"
+    with pytest.raises(dr.RenderError, match="edge"):
+        dr._guard_free("edge")
     monkeypatch.setattr(config, "image_is_paid", lambda: True)
     with pytest.raises(dr.RenderError):
-        dr._guard_free("edge")
+        dr._guard_free("gemini")
 
 
 def test_local_storage_never_overwrites_different_content(tmp_path):
@@ -318,7 +320,7 @@ def test_render_video_qa_visual_source_card_pages_missing_page_speech_rate_and_p
     assert cap["platform"] == config.DRINKS_CAPTION_PLATFORM == "reels", "릴스 자막 앵커가 엔진까지 전달된다"
     assert cap["speed"] == config.DRINKS_PLAYBACK_SPEED, "속도는 TTS 한 곳 — 조립 끝 배속은 주류 설정을 따른다"
     sr = qa["speech_rate"]
-    assert sr["syllables"] == 28 + 4 + 3 + 2 and sr["final_sec"] == 20.0 and sr["tts_rate"] == config.EDGE_TTS_RATE
+    assert sr["syllables"] == 28 + 4 + 3 + 2 and sr["final_sec"] == 20.0 and sr["tts_rate"] == f"x{config.GEMINI_TTS_SPEED}"
     assert sr["syl_per_sec"] == round(37 / 20.0, 2) and sr["playback_speed"] == config.DRINKS_PLAYBACK_SPEED
     assert "speech_rate_fast" not in qa["warnings"]
     # 산 그림이 있는 장면은 카드 페이지보다 우선
@@ -343,5 +345,5 @@ def test_guard_free_applies_drinks_playback_speed(monkeypatch):
         monkeypatch.setattr(config, k, getattr(config, k))
     assert config.DRINKS_PLAYBACK_SPEED == 1.2, "운영자 판정(2026-10-28) — 주류도 1.2×"
     monkeypatch.setattr(config, "DRINKS_PLAYBACK_SPEED", 1.05)
-    dr._guard_free("edge")
+    dr._guard_free("gemini")
     assert config.RENDER_PLAYBACK_SPEED == 1.05

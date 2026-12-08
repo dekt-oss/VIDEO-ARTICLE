@@ -26,17 +26,20 @@ const stepLabel: Record<string, string> = {
   "jjeri:correction": "검사 결과 반영", "jjeri:save_preview": "미리보기 저장",
 };
 // Reference estimate for the approved-evidence sample; the worker prices each actual prompt before its hold.
-const SAMPLE_PER_CALL_USD = 0.1293;
+// 2026-12-03 Haiku 5.5(입력 약 5만 토큰 × $0.10/M + 출력 상한 16,000 × $0.50/M). DeepSeek 시절 값은 0.1293.
+const SAMPLE_PER_CALL_USD = 0.013;
 
-export function JjeriEpisodePanel({ topicId, generation, anatomyEnabled }: { topicId: string; generation: JjeriGeneration; anatomyEnabled: boolean }) {
+export function JjeriEpisodePanel({ topicId, generation, anatomyEnabled, defaultFormat = "jjeri_class" }: { topicId: string; generation: JjeriGeneration; anatomyEnabled: boolean; defaultFormat?: JjeriFormat }) {
   const { request, current_review: review, budgets } = generation;
-  const [format, setFormat] = useState<JjeriFormat>(request?.format ?? "jjeri_class");
+  // 첫 화면에서 고른 분류(0097 series)가 기본 형식 — 술 해부면 해부, 그 밖엔 수업
+  const [format, setFormat] = useState<JjeriFormat>(request?.format ?? (defaultFormat === "jjeri_anatomy" && anatomyEnabled ? "jjeri_anatomy" : "jjeri_class"));
   const [lesson, setLesson] = useState(request?.lesson?.replace(/교시$/, "") ?? "1");
   const [budgetId, setBudgetId] = useState("");
   const [cap, setCap] = useState("");
   const [authorized, setAuthorized] = useState(false);
   const [reviewed, setReviewed] = useState(false);
   const [dispatch, setDispatch] = useState<string | null>(null);
+  const [instruction, setInstruction] = useState("");   // 0096 사장님 수정 지시(다시 만들 때만)
   const router = useRouter();
   const { run, busy } = useDrinksAction();
   const active = request?.status === "queued" || request?.status === "running";
@@ -69,7 +72,9 @@ export function JjeriEpisodePanel({ topicId, generation, anatomyEnabled }: { top
     const res = await run("request_jjeri_episode", { topic_id: topicId, review_id: review.id, review_hash: review.hash,
       format, ...(!anatomy ? { lesson: `${lesson}교시` } : {}), budget_id: budgetId, max_usd: amount, spend_confirmed: true,
       ...(retry ? { retry_of: request.request_id } : {}),
-      ...(regenerate && request ? { regenerate_of: request.request_id } : {}) }, "째리 지시서를 요청했습니다", "째리 초안 요청");
+      ...(regenerate && request ? { regenerate_of: request.request_id } : {}),
+      ...(regenerate && instruction.trim() ? { instruction: instruction.trim() } : {}) }, "째리 지시서를 요청했습니다", "째리 초안 요청");
+    if (res.ok) setInstruction("");   // 같은 지시가 다음 판에 또 걸리지 않게
     if (res.ok && res.result?.existing === true) setDispatch("같은 요청이 이미 있어 이전 결과를 표시합니다.");
     else if (res.ok && res.dispatch?.triggered !== true) setDispatch("요청이 대기 중입니다. 개발 워커 실행이 필요합니다.");
   }
@@ -110,13 +115,16 @@ export function JjeriEpisodePanel({ topicId, generation, anatomyEnabled }: { top
           {budget && <button type="button" className="btn" disabled={Number(sampleTotal) > budgetLimit}
             onClick={() => { setCap(sampleTotal); setAuthorized(false); }}>예시 {generation.max_calls}회 상한 사용</button>}
           {amount > 0 && amount < Number(sampleTotal) && <p className="muted">설정한 상한이 부족하면 작성 또는 교정 호출 전에 멈춥니다.</p>}
+          {regenerate && <label className="dk-col">수정 지시(선택, 500자) — 위 대본을 이렇게 고쳐서 다시 만듭니다
+            <textarea rows={3} maxLength={500} value={instruction} placeholder="예: 3번 장면은 빼고, 끝을 편 가르기 질문으로"
+              onChange={(e) => { setInstruction(e.target.value); setAuthorized(false); }} /></label>}
           {regenerate && <p className="muted">새 결재 확인이 필요합니다. 이미 승인한 제작안은 새 지시서를 사람이 승인할 때까지 유지됩니다.</p>}
           <label className="dk-row"><input type="checkbox" checked={authorized} onChange={(e) => setAuthorized(e.target.checked)} />
             요청 상한 {amount > 0 ? `${amount.toFixed(4)} USD` : "입력 필요"}와 모델 호출 최대 {generation.max_calls}회를 승인합니다.
             시스템 상한 ${generation.max_usd}
           </label>
           <button type="button" className="btn pick" disabled={!canRequest} onClick={requestEpisode}>
-            {retry ? "실패한 생성 재시도" : regenerate ? "같은 형식 다시 생성" : "지시서 생성 요청"}
+            {retry ? "실패한 생성 재시도" : regenerate ? (instruction.trim() ? "수정 지시대로 다시 생성" : "같은 형식 다시 생성") : "지시서 생성 요청"}
           </button>
         </fieldset>
       )}

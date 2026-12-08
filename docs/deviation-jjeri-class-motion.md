@@ -54,3 +54,11 @@
 - 술 해부는 승인 인용에 포함된 텍스트의 정규화 부분 문자열만 받는다. 영어 원문에 한국어 재서술을 연결하는 기능은 별도 검토 대상이다. 퀴즈 질문과 유도 음성에 현재 적용하는 자동 검사는 가격·건강·형식이며, 답은 그전에 표시되고 발화된 같은 승인 주장으로 대조한다.
 - 사람은 실제 새 주제에서 인용과 주장 관계, 수치·가격·건강 효능의 누출·오탐, 질문의 전제와 보기를 확인한다. 자체곡 저역 피크와 음원 시작 후보 중 어느 쪽이 자연스러운지는 소유자 청취를 기다린다. 게시 DB와 워커 차단은 적용 전제다.
 - 원격 SQL 등록과 마이그레이션 번호는 운영 등록부 대조 후 정한다. 후보의 함수 wrapper는 이후 같은 RPC를 재정의할 때 가드 보존을 확인한다.
+
+## 2026-12-03 — 운영 적용(제작 개편 P1a)
+- 후보 SQL 에 번호를 붙였다: `0093_drinks_jjeri_class.sql`(렌더 형식), `0094_drinks_jjeri_generation.sql`(지시서 생성). 리허설 다리(`supabase/tests/pglite_rpc_bridge.mjs`)는 번호 붙은 파일을 읽는다.
+- 운영 대조: 주류 0050~0091 이 모두 운영에 반영됨(등록부에 이름이 빠진 0087~0089 는 함수 본문 일치로 확인). 후보가 다시 정의하는 공유 함수
+  `drinks_start_develop`·`drinks_develop_status`·`drinks_request_render`·`drinks_validate_plan`·`drinks_register_asset` 는 운영 본문 = 저장소 최신 정의,
+  `drinks_studio_status_0076` 은 운영 본문(0076 원본)에 `kind <> 'jjeri'` 조건 둘만 더한다.
+- 글쓰기 모델 DeepSeek → Claude Haiku 5.5(`0095_drinks_text_haiku.sql` 단가·가정값, `llm._anthropic_submit` 한 번 호출 — 보류 1건 = 호출 1건 유지).
+- 생성 스위치는 **기본 켬**(웹 `DRINKS_JJERI_GENERATE_ENABLED`·`..._ANATOMY_...` 가 "0" 이면 끔, 워커는 저장소 변수 기본 '1'). 운영자 결정 "엔진 다 만들어"(2026-12-03).

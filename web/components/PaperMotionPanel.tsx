@@ -70,7 +70,7 @@ export default function PaperMotionPanel({ paperId }: { paperId: string }) {
       <strong>논문 2.5D 모션 (한국어 · 실험)</strong>
       <p className="muted" style={{ margin: "4px 0" }}>
         이 논문의 검수된 도해(Fig. 5–7·11)만 쓰는 전용 작업입니다. 그림·영상 생성 비용 0원, 기존 발주·업로드와 별개이며 결과는
-        운영자만 재생할 수 있습니다. 대사 음성은 구글 제미나이 TTS 로 새로 만듭니다(편당 몇 센트) — 승인 대사와 같은 말을 하는지 사람이 듣고 확인해야 합니다.
+        운영자만 재생할 수 있습니다. 대사 음성은 제미나이 TTS(편당 몇 센트)로 새로 만듭니다 — 승인 대사와 같은 말을 하는지 사람이 듣고 확인해야 합니다.
       </p>
       {state.pilot_script && (
         <details style={{ margin: "6px 0" }}>

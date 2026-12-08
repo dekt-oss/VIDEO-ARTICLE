@@ -14,7 +14,6 @@
 
 from __future__ import annotations
 
-import asyncio
 import functools
 import json
 import math
@@ -302,43 +301,18 @@ def draw_caption(line: str) -> Any:
 
 
 # ─────────────────────────────────────────────────────────────
-# 목소리 (기본 제미나이 TTS — config.DRINKS_TTS_PROVIDER, edge 로 되돌릴 수 있음)
+# 목소리 (술째리고 제미나이 묶음)
 # ─────────────────────────────────────────────────────────────
 
 def speak(text: str, path: str, tts_fn: Optional[TtsFn] = None) -> list[tuple[str, float, float]]:
-    """장면 하나를 통째로 읽힌다. 반환: 단어별 (글자, 시작초, 끝초). 시험용 tts_fn 은 단어 시각이 없다(빈 목록)."""
+    """장면 하나를 통째로 읽힌다. 반환: 단어별 (글자, 시작초, 끝초) — 제미나이·시험용 tts_fn 은 단어 시각이 없다(빈 목록, 줄 시작은 글자 비례 line_starts)."""
     if tts_fn is not None:
         tts_fn(text, path)
         return []
-    if config.DRINKS_TTS_PROVIDER == "gemini":   # 단어 시각 없음 → 줄 시작은 글자 비례(line_starts)
-        from .providers import gemini_tts
-        gemini_tts.synthesize(text, path)
-        return []
-    import edge_tts
-
-    async def run() -> tuple[bytes, list[tuple[str, float, float]]]:
-        audio, words = b"", []
-        comm = edge_tts.Communicate(text, config.DRINKS_CLAY_TTS_VOICE, rate=config.DRINKS_CLAY_TTS_RATE, boundary="WordBoundary")
-        async for ch in comm.stream():
-            if ch["type"] == "audio":
-                audio += ch["data"]
-            elif ch["type"] == "WordBoundary":
-                st = ch["offset"] / 1e7
-                words.append((ch["text"], st, st + ch["duration"] / 1e7))
-        return audio, words
-
-    last: Exception | None = None
-    for _ in range(3):   # 무료 서버가 가끔 빈 응답을 준다(샘플 실측)
-        try:
-            audio, words = asyncio.run(asyncio.wait_for(run(), timeout=config.TTS_TIMEOUT_SEC))
-            if audio and words:
-                with open(path, "wb") as f:
-                    f.write(audio)
-                return words
-            last = RuntimeError("빈 응답")
-        except Exception as exc:  # noqa: BLE001 — 세 번까지 다시 묻고, 그래도 안 되면 위로 올린다
-            last = exc
-    raise RuntimeError(f"목소리 합성 실패: {type(last).__name__}")
+    config.validate_tts_provider(config.DRINKS_TTS_PROVIDER, allowed=("gemini",), name="DRINKS_TTS")
+    from .providers import gemini_tts
+    gemini_tts.synthesize(text, path)
+    return []
 
 
 def media_sec(path: str) -> float:
@@ -347,7 +321,7 @@ def media_sec(path: str) -> float:
 
 
 def spoken_window(path: str, words: list[tuple[str, float, float]]) -> tuple[float, float]:
-    """쓸 구간. Edge 는 앞뒤에 0.5~0.8초 빈 소리를 붙인다 — 첫 단어 직전부터 마지막 단어 직후까지만 쓴다."""
+    """쓸 구간. 단어 시각이 있으면 첫 단어 직전부터 마지막 단어 직후까지, 없으면 파일 전체."""
     if words:
         return max(words[0][1] - 0.05, 0.0), words[-1][2] + 0.12
     return 0.0, media_sec(path)

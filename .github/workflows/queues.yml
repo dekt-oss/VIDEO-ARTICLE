@@ -164,7 +164,7 @@ jobs:
         env:
           ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
           IMAGE_PROVIDER: ${{ vars.IMAGE_PROVIDER || 'gemini' }}
-          TTS_PROVIDER: ${{ vars.TTS_PROVIDER || 'edge' }}
+          TTS_PROVIDER: ${{ vars.TTS_PROVIDER || 'gemini' }}
           MOTION_TTS_PROVIDER: ${{ vars.MOTION_TTS_PROVIDER || 'gemini' }}
           VIDEO_PROVIDER: ${{ vars.VIDEO_PROVIDER || 'veo' }}
         run: python -m engine.report_render

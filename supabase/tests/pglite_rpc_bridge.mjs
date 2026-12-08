@@ -24,11 +24,9 @@ await db.exec(`create role anon nologin; create role authenticated nologin; crea
   grant usage on schema public to anon, authenticated, service_role;`);
 const migrationDir = join(ROOT, "supabase", "migrations");
 const jjeri = process.env.DRINKS_BRIDGE_JJERI === "1";
-const files = jjeri ? readdirSync(migrationDir).filter((f) => /^00(5\d|6\d|7\d|8\d|9[01])_drinks_.*\.sql$/.test(f)).sort()
+const files = jjeri ? readdirSync(migrationDir).filter((f) => /^00(5\d|6\d|7\d|8\d|9\d)_drinks_.*\.sql$/.test(f)).sort()
   : MIGS.map((name) => name + ".sql");
 for (const file of files) await db.exec(readFileSync(join(migrationDir, file), "utf8"));
-if (jjeri) await db.exec(readFileSync(join(ROOT, "supabase", "local", "jjeri_class.sql"), "utf8"));
-if (jjeri) await db.exec(readFileSync(join(ROOT, "supabase", "local", "jjeri_generation.sql"), "utf8"));
 
 // PGlite 는 연결 하나다 — 요청을 한 줄로 세워 role 전환이 섞이지 않게 한다.
 let chain = Promise.resolve();

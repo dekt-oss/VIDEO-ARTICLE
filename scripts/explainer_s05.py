@@ -1,7 +1,6 @@
 """S0.5 — 설명형 대본 다시 개발(위스키 "왜 안 상하나"). 기획 v2 §3-10 S0.5 · §10-11. 상한 $0.30.
 
     python -m scripts.explainer_s05                       # 0원 dry-run: 가짜 모델 응답으로 대본 검사 → 시각 주장표 → 장면별 지시서·금액까지 끝까지
-    python -m scripts.explainer_s05 --tts edge            # dry-run 이지만 나레이션 길이만 무료 TTS 로 실측(네트워크)
     python -m scripts.explainer_s05 evidence --yes --approve "…"   # 운영: 결재($0.30) → 근거 다시 모으기 요청 → 워커 1회. (B3·B7 근거 보강)
     python -m scripts.explainer_s05 plan --yes --approve "…" [--budget-id …]   # 운영: 승인된 근거로 48초 대본 요청 → 워커 1회
 
@@ -62,7 +61,7 @@ class DryRpc:
 
 
 def tts_ms_estimate(scenes: list[dict[str, Any]]) -> dict[int, int]:
-    """나레이션 길이 추정(음절 ÷ 5.9/초, §3-6-2 말 속도) — ffmpeg·네트워크 없이. 글자·숫자만 센다(문장부호 제외). 실측은 --tts edge."""
+    """나레이션 길이 추정(음절 ÷ 5.9/초, §3-6-2 말 속도) — ffmpeg·네트워크 없이. 글자·숫자만 센다(문장부호 제외)."""
     import re
 
     return {i: int(max(1.0, len(re.sub(r"[^0-9A-Za-z가-힣]", "", str(sc.get("narration") or ""))) / config.DRINKS_EXPLAINER_PLACEHOLDER_SYL_PER_SEC) * 1000) for i, sc in enumerate(scenes, 1)}
@@ -169,7 +168,7 @@ def main(argv: Optional[list[str]] = None) -> int:
     ap.add_argument("--approve", default="", help="결재 문장(운영자가 승인한 말 그대로)")
     ap.add_argument("--budget-id", default=None, help="이미 열어 둔 개발 결재를 다시 쓴다(evidence 뒤의 plan)")
     ap.add_argument("--topic-id", default=None)
-    ap.add_argument("--tts", default="", choices=("", "edge", "placeholder"), help="dry-run 에서 나레이션 길이 실측(edge 는 네트워크)")
+    ap.add_argument("--tts", default="", choices=("", "placeholder"), help="dry-run 에서 나레이션 길이 실측(placeholder 는 시험음, 0원)")
     args = ap.parse_args(argv)
     out = st.preview_dir("explainer-s05")
     try:

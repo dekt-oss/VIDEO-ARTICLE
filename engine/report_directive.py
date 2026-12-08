@@ -219,6 +219,13 @@ def generate(draft_row: dict[str, Any], version_type: str,
         grounding.attach_report_warning(d, draft_row, report)
         warning_triage.attach(d["header"])
         return d
+    if version_type == config.HARU_VERSION:
+        # 대화형도 그림 버전 정규화를 거치지 않는다 — 줄별 숫자 검문·배경 상한(schema.normalize_haru_directive).
+        from .motion import directive as motion_directive
+        d = motion_directive.generate_haru(draft_row, line="report", broker=str((report or {}).get("broker") or ""))
+        grounding.attach_report_warning(d, draft_row, report)
+        warning_triage.attach(d["header"])
+        return d
     d = _generate_with_retry(draft_row, version_type, report)
     grounding.attach_report_warning(d, draft_row, report)
     warning_triage.attach(d["header"])

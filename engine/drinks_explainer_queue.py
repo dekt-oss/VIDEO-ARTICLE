@@ -2,7 +2,7 @@
 
 한 편은 제작 작업 세 종류로 나뉜다(drink_production_jobs.renderer). 사람 판정을 기다리는 동안 작업을 붙들고 있을 수 없어서다.
 
-    explainer_plan    0원. TTS 실측 → 편집표 → 장면별 지시서(그림·움직임 문장, 시각 주장표, 길이, 금액). 사기 전 검사가 전부 여기 있다
+    explainer_plan    음성 값만(제미나이). TTS 실측 → 편집표 → 장면별 지시서(그림·움직임 문장, 시각 주장표, 길이, 금액). 사기 전 검사가 전부 여기 있다
     explainer_buy     돈. 슬롯 순서대로 시작 그림 + 클립 시도 → 자동 판정. 사람 선택이 필요한 자리에서 멈추고 작업을 닫는다
     explainer_render  0원. 선택된 클립만 잘라 잇는다(drinks_explainer.render_explainer) → 자동 검사 → 파일 묶음 → 사람 검수 대기
 
@@ -44,6 +44,7 @@ class Deps:
     """바꿔 끼울 수 있는 것. 비어 있으면 실제 공급자(스위치·결재 게이트)와 tts 인자대로의 TTS."""
     adapter: Any = None
     tts_fn: Optional[Callable[[str, str], None]] = None   # (문장, 저장 경로). 시험용
+    stage_fn: Optional[Callable[..., str]] = None          # 모션 연출안 모델 호출(model, system, user, max_tokens → 글). 시험용
 
 
 # ─────────────────────────────────────────────────────────────
@@ -252,10 +253,39 @@ def build_clay_directive(plan_id: str, job: dict[str, Any], visual_claims: Optio
     return {"version": 1, "provider": config.DRINKS_CLAY_PROVIDER, "variant": "clay", "resolution": f"{clay.W}x{clay.H}", "price_as_of": config.DRINKS_EXPLAINER_PRICES["as_of"],
             "hook_text": title, "hook_scene": 1, "playback_speed": 1.0, "raw_ms": final_ms, "final_ms": final_ms,
             "edit_cuts": sum(len(s["lines"]) for s in slots), "slots": slots, "warnings": [],
-            "voice": ({"name": config.GEMINI_TTS_VOICE, "model": config.GEMINI_TTS_MODEL, "speed": config.GEMINI_TTS_SPEED}
-                      if config.DRINKS_TTS_PROVIDER == "gemini" else {"name": config.DRINKS_CLAY_TTS_VOICE, "rate": config.DRINKS_CLAY_TTS_RATE}),
+            "voice": {"name": config.GEMINI_TTS_VOICE, "model": config.GEMINI_TTS_MODEL, "speed": config.GEMINI_TTS_SPEED},
             "estimate": {"images_usd": images_usd, "clips_usd": 0.0, "estimate_usd": round(images_usd, 2), "reserve_usd": round(reserve, 4), "suggested_cap_usd": round(cap, 2)},
             "unverified": ["그림 속 째리 모양", "주인공 얼굴이 장면마다 같은지"]}
+
+
+def build_motion_directive(job: dict[str, Any], stage_fn: Optional[Callable[..., str]] = None) -> dict[str, Any]:
+    """모션그래픽 지시서(0098, 2026-12-04 운영자 "모션그래픽이 기본"). 0원 — 음성 실측은 렌더 때 한다.
+    대본 검사(script_check)는 다른 방식과 같게 막는다. 그림을 그리지 않으므로 시각 주장표·그림 지시문 검사는 하지 않는다."""
+    from .motion import jjeri_story as story
+
+    topic = job.get("topic") or {}
+    plan = job.get("plan") or {}
+    scenes = plan.get("scenes") or []
+    if not scenes:
+        raise dx.ExplainerStop("plan_not_buildable", "장면이 없습니다")
+    rep = script_check.check(script_check.plan_spec(plan, job.get("claims") or [], sources=job.get("sources"), brief=job.get("brief")))
+    _stop_if([{"code": f.code, "scene": f.scene, "message": f.message} for f in rep.blocks])
+    title = str(topic.get("title") or topic.get("question") or "").strip()
+    # 주욘다이 EP.01 같은 장면 연출(2026-12-04 운영자) — AI 연출안 1회, 대본 밖 말·숫자는 clean_stage 가 버리고 규칙으로 채운다
+    stages = story.ask_stages(title, scenes, stage_fn) if stage_fn else []
+    try:
+        slots = story.directive_slots(scenes, title=title, stages=stages or None)
+    except ValueError as exc:
+        raise dx.ExplainerStop("narration_missing", str(exc)) from exc
+    est_ms = int(sum(len(x["narration"]) for x in slots) / config.DRINKS_STORY_CHARS_PER_SEC * 1000)
+    cats = [str(c) for c in (topic.get("categories") or [])]
+    return {"version": 1, "provider": config.DRINKS_STORY_PROVIDER, "variant": "motion", "resolution": "1080x1920",
+            "price_as_of": config.DRINKS_EXPLAINER_PRICES["as_of"], "hook_text": str(topic.get("title") or topic.get("question") or "").strip(),
+            "hook_scene": 1, "playback_speed": 1.0, "raw_ms": est_ms, "final_ms": est_ms, "edit_cuts": sum(len(x["beats"]) for x in slots),
+            "slots": slots, "staged": bool(stages), "stage_called": bool(stage_fn), "warnings": sorted({w for x in slots for w in x.get("stage_notes", [])})[:20], "category": story.CATEGORY_LABEL.get(cats[0], cats[0]) if cats else "",
+            "voice": {"preset": "drinks", **{k: config.GEMINI_TTS_PRESETS["drinks"][k] for k in ("model", "voice", "speed")}},
+            "estimate": {"images_usd": 0.0, "clips_usd": 0.0, "estimate_usd": 0.0, "reserve_usd": 0.0, "suggested_cap_usd": 0.0},
+            "unverified": ["장면 부품은 규칙으로 골랐다 — 화면은 사람이 본다", "길이는 글자 수 어림(렌더 때 실측)"]}
 
 
 def directive_hash(directive: dict[str, Any]) -> str:
@@ -263,7 +293,7 @@ def directive_hash(directive: dict[str, Any]) -> str:
 
 
 # ─────────────────────────────────────────────────────────────
-# TTS(무료)
+# TTS
 # ─────────────────────────────────────────────────────────────
 
 def _placeholder_tts(text: str, path: str) -> None:
@@ -283,11 +313,6 @@ def synth_narrations(scenes: list[dict[str, Any]], out_dir: str, tts: str, deps:
         if deps.tts_fn is not None:
             p = os.path.join(out_dir, f"{i:02d}.wav")
             deps.tts_fn(text, p)
-        elif tts == "edge":
-            from .providers import tts as tts_provider
-
-            p = os.path.join(out_dir, f"{i:02d}.m4a")
-            tts_provider._edge_synthesize(text, p, config.EDGE_TTS_VOICE)
         elif tts == "gemini":
             from .providers import gemini_tts
 
@@ -297,7 +322,7 @@ def synth_narrations(scenes: list[dict[str, Any]], out_dir: str, tts: str, deps:
             p = os.path.join(out_dir, f"{i:02d}.wav")
             _placeholder_tts(text, p)
         else:
-            raise dx.ExplainerStop("paid_disabled", f"설명형 TTS 는 edge·gemini·placeholder 만 씁니다: {tts}")
+            raise dx.ExplainerStop("paid_disabled", f"설명형 TTS 는 gemini·placeholder 만 씁니다: {tts}")
         out[i] = p
     return out
 
@@ -354,6 +379,15 @@ def _run_plan(job: dict[str, Any], rpc: Rpc, work: str, *, tts: str, deps: Deps)
     provider = (ctx.get("episode") or {}).get("provider") or config.DRINKS_EXPLAINER_DEFAULT_PROVIDER
     from .providers import gemini_tts
     gemini_tts.reset()
+    if provider == config.DRINKS_STORY_PROVIDER:
+        from . import llm
+        stage_fn = deps.stage_fn or (llm._anthropic_submit if os.environ.get("ANTHROPIC_API_KEY") else None)
+        d = build_motion_directive(job, stage_fn)
+        rpc("drinks_explainer_save_directive", {**_lease(job), "directive": d, "order_hash": directive_hash(d)})
+        if d["stage_called"] and not deps.stage_fn:   # 실패·모양 틀린 호출도 돈은 나간다 — 부르면 남긴다(독립 검사 ⚠️)
+            rpc("drinks_record_cost", {**_lease(job), "cost": {"kind": "llm", "provider": "anthropic", "model": config.DRINKS_STORY_STAGE_MODEL,
+                                                               "cost_usd": config.DRINKS_STORY_STAGE_EST_USD, "units": 1, "estimated": True, "note": "모션 장면 연출안(추정 상한)"}})
+        return {"status_code": "directive_ready", "estimate": d["estimate"]}
     if provider == config.DRINKS_CLAY_PROVIDER:
         d = build_clay_directive(job["plan_revision_id"], job, ctx.get("visual_claims"), _clay_scene_sec(scenes, os.path.join(work, "narration"), deps))
         rpc("drinks_explainer_save_directive", {**_lease(job), "directive": d, "order_hash": directive_hash(d)})
@@ -601,6 +635,54 @@ def _run_render_clay(job: dict[str, Any], rpc: Rpc, storage: Any, work: str, ctx
     return rpc("drinks_finish_render", {**_lease(job), "outcome": "succeeded", "assets": registered, "qa": summary})
 
 
+def _run_render_motion(job: dict[str, Any], rpc: Rpc, storage: Any, work: str, ctx: dict[str, Any], directive: dict[str, Any], deps: Deps) -> dict[str, Any]:
+    """모션그래픽 렌더(0098). 사는 것 없음 — 비용은 제미나이 내레이션뿐(_record_tts_spend). 렌더는 HyperFrames(로컬)."""
+    from .drinks_produce import MIME_EXT
+    from .drinks_render import _probe
+    from .motion import jjeri_story as story
+
+    if (ctx.get("episode") or {}).get("state") != "rehearsal":
+        _set_state(job, rpc, "rehearsal")
+    episode = story.episode_from_slots(directive["slots"], title=str(directive.get("hook_text") or ""), series="",
+                                       category=str(directive.get("category") or ""))
+    _heartbeat(job, rpc)
+    _tts_spend_reset()
+    tts = (lambda text, path: deps.tts_fn(text, str(path))) if deps.tts_fn else None
+    try:
+        rendered = story.render(episode, os.path.join(work, "render"), tts=tts)
+    except (ValueError, RuntimeError) as exc:   # 길이 범위 밖·렌더 준비 실패 — 이유를 남기고 [영상 만들기]로 다시 할 수 있게(독립 검사 ⚠️)
+        raise _Stop("failed", "auto_qa_fail", f"영상을 만들지 못했어요: {exc}"[:1500], "auto_qa_fail") from exc
+    finally:
+        _record_tts_spend(job, rpc, config.DRINKS_TTS_PROVIDER, int(directive.get("edit_cuts") or 0), "모션그래픽 렌더 내레이션", deps.tts_fn is not None)
+    out = rendered["mp4"]
+    probe = _probe(out)
+    blocks = [b for b, bad in (("resolution", (probe.get("width"), probe.get("height")) != (1080, 1920)),
+                               ("no_audio", not probe.get("audio_streams"))) if bad]
+    if blocks:
+        raise _Stop("failed", "auto_qa_fail", "자동 검사 불합격: " + ", ".join(blocks), "auto_qa_fail")
+    _set_state(job, rpc, "rendered")
+    cover = os.path.join(work, "cover.jpg")
+    subprocess.run(["ffmpeg", "-y", "-v", "error", "-ss", "0.5", "-i", out, "-frames:v", "1", "-q:v", "2", cover], check=True)   # 첫 장면 = 표지
+    summary = {"format": "explainer", "variant": "motion", "auto_qa": {"state": "pass", "blocks": [], "warns": [], "signals": {"duration": rendered["duration"]}},
+               "warnings": [], "tts": "test" if deps.tts_fn else config.DRINKS_TTS_PROVIDER, "voice": directive.get("voice"),
+               "visual_source": {"stand_in": [], "card_pages": [], "generated": []},
+               "reel_spec": {"moov_first": dx.moov_before_mdat(out), "audio_sample_rate": probe.get("audio_sample_rate"), "video_codec": probe.get("video_codec"), "fps": probe.get("fps"), "cover_mime": "image/jpeg"},
+               "probe": probe, "note": "자동 검사 통과는 '돌아간다'일 뿐이다 — 품질 판정은 사람이 한다"}
+    files = [{"path": out, "role": "final_video", "position": 1, "mime": "video/mp4", "width": probe["width"], "height": probe["height"], "duration_ms": int(probe["duration_sec"] * 1000)},
+             {"path": cover, "role": "cover", "position": 1, "mime": "image/jpeg", "width": 1080, "height": 1920}]
+    registered = []
+    for f in files:
+        name = f"{f['role']}_{f['position']:02d}{MIME_EXT[f['mime']]}"
+        stored = storage.put(f["path"], f"drinks/{job['job_id']}/{name}", f["mime"])
+        reg = rpc("drinks_register_asset", {**_lease(job), "asset": {"storage_key": stored, "sha256": sha256_file(f["path"]), "mime": f["mime"], "bytes": os.path.getsize(f["path"]),
+                                                                     "width": f.get("width"), "height": f.get("height"), "duration_ms": f.get("duration_ms"), "rights": "generated_local",
+                                                                     "provenance": {"renderer": config.DRINKS_STORY_RENDERER_VERSION, "images": "none", "tts": summary["tts"]}}})
+        registered.append({"asset_id": reg["asset_id"], "role": f["role"], "position": f["position"]})
+    rpc("drinks_record_cost", {**_lease(job), "cost": {"kind": "render", "provider": "local_hyperframes", "cost_usd": 0, "note": "모션그래픽 렌더 — 구매 0회"}})
+    _set_state(job, rpc, "auto_qa_pass")
+    return rpc("drinks_finish_render", {**_lease(job), "outcome": "succeeded", "assets": registered, "qa": summary})
+
+
 def _run_render(job: dict[str, Any], rpc: Rpc, storage: Any, work: str, *, tts: str, deps: Deps) -> dict[str, Any]:
     """조립. ★ 이 함수에는 어댑터가 없다 — 렌더 중에 살 길이 코드에 없다(E3)."""
     from .drinks_produce import MIME_EXT
@@ -612,6 +694,8 @@ def _run_render(job: dict[str, Any], rpc: Rpc, storage: Any, work: str, *, tts: 
         raise _Stop("failed", "directive_missing", "장면별 지시서가 없습니다")
     if directive.get("provider") == config.DRINKS_CLAY_PROVIDER:
         return _run_render_clay(job, rpc, storage, work, ctx, directive, deps)
+    if directive.get("provider") == config.DRINKS_STORY_PROVIDER:
+        return _run_render_motion(job, rpc, storage, work, ctx, directive, deps)
     if (ctx.get("episode") or {}).get("state") != "rehearsal":
         _set_state(job, rpc, "rehearsal")
     assets = _collect_selected(plan_id, directive, rpc, storage, os.path.join(work, "selected"))
@@ -666,9 +750,10 @@ def _finish(job: dict[str, Any], rpc: Rpc, outcome: str, code: Optional[str], me
 BUDGET_CODES = {"budget_exceeded"}
 
 
-def process_explainer_job(job: dict[str, Any], rpc: Rpc, storage: Any, *, tts: str = "edge", deps: Optional[Deps] = None) -> dict[str, Any]:
+def process_explainer_job(job: dict[str, Any], rpc: Rpc, storage: Any, *, tts: str = "gemini", deps: Optional[Deps] = None) -> dict[str, Any]:
     deps = deps or Deps()
-    prev_tts, config.DRINKS_TTS_PROVIDER = config.DRINKS_TTS_PROVIDER, tts   # clay.speak 가 이 값을 본다 — --tts edge 면 사진클레이도 Edge. 끝나면 되돌린다
+    config.validate_tts_provider(tts, allowed=("gemini",), allow_placeholder=True, name="tts")
+    prev_tts, config.DRINKS_TTS_PROVIDER = config.DRINKS_TTS_PROVIDER, tts   # clay.speak 가 이 값을 본다. 끝나면 되돌린다
     renderer = job.get("renderer")
     work = tempfile.mkdtemp(prefix=f"drinks_ex_{str(job['job_id'])[:8]}_")
     try:

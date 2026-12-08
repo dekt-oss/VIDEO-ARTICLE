@@ -1,7 +1,7 @@
 """자막 큐 생성 (P-V1, M-V5) — SRT 텍스트를 만들어 libass 로 번인한다.
 
 두 경로:
-- 단어 타임스탬프(Edge TTS WordBoundary) → 정밀 싱크 자막(merge_word_cues).
+- 단어 타임스탬프가 있으면 → 정밀 싱크 자막(merge_word_cues).
 - 타임스탬프가 없으면(placeholder 등) 컷 단위 자막(cues_from_cuts) — 컷 길이만큼 나레이션 표시.
 
 순수 로직(네트워크/ffmpeg 없음) — 단위 테스트 대상. 실제 번인은 engine/assemble.py.
@@ -303,7 +303,7 @@ def clamp_overlaps(cues: list[Cue]) -> list[Cue]:
 def _split_word_events(words: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """성긴 워드 이벤트(공백 다수 포함 = 한 이벤트가 여러 어절)를 어절 단위로 재분할.
 
-    한국어 edge-tts WordBoundary 는 종종 어절이 아니라 구/문장 단위로 성기게 온다. 그대로 두면
+    한국어 TTS 의 단어 시각은 종종 어절이 아니라 구/문장 단위로 성기게 온다. 그대로 두면
     chunk_by_rate 가 "한 청크=한 이벤트"로 문장을 통째로 표시한다. 각 이벤트를 공백 기준 어절로
     쪼개고 시간은 글자수 비례로 배분해 잘게 싱크한다(빈/단일 어절 이벤트는 그대로).
     """

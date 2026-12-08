@@ -4,7 +4,7 @@
 DV1: 실행 위치는 GitHub Actions 러너(.github/workflows/render.yml) 또는 로컬. ffmpeg 필요.
 
 이번 라운드(P-V0)는 placeholder 제공자로 버전2(이미지 나열식)를 관통해 실제 mp4 를 만든다.
-실제 무료/유료 제공자(Gemini 이미지·Edge TTS·힉스필드 I2V)는 P-V1(M-V5~M-V6).
+실제 무료/유료 제공자(Gemini 이미지·TTS·힉스필드 I2V)는 P-V1(M-V5~M-V6).
 
 실행:
   python -m engine.render                    # render_jobs 큐 1회 폴링(DB+Storage)
@@ -977,6 +977,12 @@ def _obtain_still(cut: dict[str, Any], header: dict[str, Any], img_path: str,
     return cost
 
 
+def _tts_cut(cut: dict[str, Any], header: dict[str, Any], render_job_kind: str) -> dict[str, Any]:
+    """TTS 에 라인별 제미나이 묶음을 실어 보낸다(원본 컷은 건드리지 않는다). 주류는 지시서 header.tts_preset 이 정한다."""
+    preset = header.get("tts_preset") or ("report_solo" if render_job_kind == "report" else "paper_solo")
+    return {**cut, "tts_preset": preset}
+
+
 def _gen_cut_assets(cut: dict[str, Any], header: dict[str, Any], work_dir: str, idx: int,
                     directive_id: str | None = None, lang: str = "ko",
                     asset_index: dict[int, str] | None = None,
@@ -998,13 +1004,13 @@ def _gen_cut_assets(cut: dict[str, Any], header: dict[str, Any], work_dir: str, 
     ⑤ lang 은 TTS 보이스·나레이션·클립 텍스트에 반영(언어별 재렌더).
 
     ★ 실행 순서는 TTS 우선이다(수정명세 v1 §3-2) — 나레이션 실측 길이를 먼저 확정한 뒤 그 값으로
-    영상 클립 길이 티어를 고른다. TTS 는 무료·재시도가 싸고 유료 영상 생성이 뒤로 밀려 비용에도 유리.
+    영상 클립 길이 티어를 고른다. TTS 는 편당 몇 센트라 싸고 유료 영상 생성이 뒤로 밀려 비용에도 유리.
     """
     aud_path = os.path.join(work_dir, f"cut_{idx}.m4a")
     # §10 — TTS 를 따로 잰다. 이 함수 전체가 asset_ms 한 덩어리로 잡히면 "느린 렌더의 원인이
     # TTS 인가 유료 생성인가 컷 ffmpeg 인가"를 구분할 수 없다. 컷마다 누적한다.
     _t0 = time.monotonic()
-    tts = tts_provider.synthesize(cut, aud_path, lang)
+    tts = tts_provider.synthesize(_tts_cut(cut, header, render_job_kind), aud_path, lang)
     if stage_out is not None:
         stage_out["tts_ms"] = stage_out.get("tts_ms", 0) + int((time.monotonic() - _t0) * 1000)
     measured, cost, words = tts["sec"], tts["cost"], tts["words"]
@@ -1403,7 +1409,7 @@ def _render_cut_clips(directive: dict[str, Any], work_dir: str,
     #   stage 를 연속 영상 하나로 채우고 컷은 그 영상의 서로 다른 구간을 본다.
     #
     #   ★ 선행 패스로 TTS 를 먼저 돌린다 — stage 길이는 나레이션 실측의 합이라
-    #     영상을 만들기 전에 알아야 한다. TTS 는 무료·빠르다(실측 14초/편).
+    #     영상을 만들기 전에 알아야 한다. TTS 는 편당 몇 센트(제미나이).
     #   ★ 그 오디오를 루프가 다시 쓴다(_gen_cut_assets 를 건너뛴다) — 두 번 합성하면
     #     시간도 두 배고 두 파일의 길이가 미세하게 달라 싱크가 어긋난다.
     stage_mode = stage_render.enabled(header)
@@ -1415,7 +1421,7 @@ def _render_cut_clips(directive: dict[str, Any], work_dir: str,
         _t0 = time.monotonic()
         for i, cut in enumerate(cuts):
             ap = os.path.join(work_dir, f"cut_{i}.m4a")
-            pre_audio[i] = tts_provider.synthesize(cut, ap, lang)
+            pre_audio[i] = tts_provider.synthesize(_tts_cut(cut, header, render_job_kind), ap, lang)
         if stage_out is not None:
             stage_out["tts_ms"] = stage_out.get("tts_ms", 0) + int((time.monotonic() - _t0) * 1000)
         durations = [float(pre_audio[i]["sec"]) + float(config.CLIP_FIT_TAIL_PAD_SEC)
@@ -1485,7 +1491,7 @@ def _render_cut_clips(directive: dict[str, Any], work_dir: str,
             plan = stage_plans[gi]
             aud = pre_audio[i]["path"]
             measured, words = float(pre_audio[i]["sec"]), pre_audio[i]["words"]
-            cost = 0.0
+            cost = float(pre_audio[i]["cost"])      # 선행 패스에서 합성한 음성 값
             if gi not in stage_videos:
                 # 이 stage 의 **시작 그림** 한 장. 기존 스틸 경로를 그대로 쓴다
                 #   (재사용·파생·참조 조건 생성이 전부 그 안에 있다).
@@ -1791,6 +1797,12 @@ def process_job(job_id: str, directive_id: str, lang: str = "ko") -> str:
     # M-E4: 코드 차트 수치는 원장에서 해소한다. directives 행에는 fact_sheet 가 없으므로 여기서 붙인다.
     attach_fact_sheet(directive)
     db.update_directive_status(directive_id, "rendering")
+    if str((directive.get("header") or {}).get("version_type") or directive.get("version_type") or "") == config.HARU_VERSION:
+        # 대화형은 그림 버전 렌더 경로(컷 그림·Veo·assemble)를 쓰지 않는다 — 리포트와 같은 공용 잡 실행기.
+        from .motion import haru
+        return haru.run_job("paper", job_id, directive_id, directive, lang, {},
+                            update=db.update_render_job, set_status=db.update_directive_status,
+                            upload=db.upload_render, dest=f"{directive_id}/{job_id}_{lang}.mp4")
 
     spent = {"cost": 0.0}
     # ★ 버전별 캡을 쓴다(2026-08-28 수정). 여기가 전역 $1.2 를 직접 읽고 있어서,

@@ -16,10 +16,10 @@ def render_job(job, work, *, tts):
     anatomy = renderer == "jjeri_anatomy"
     if job.get("format") != "video" or not isinstance(episode, dict):
         raise RenderError("jjeri_directive_missing", "승인된 영상 제작안에 선택한 째리 형식의 지시서가 없습니다")
-    # 음성은 Edge(무료) 또는 술째리고 제미나이(편당 1~2센트, costs 에 기록 — 운영자 지정 2026-11-28).
+    # 음성은 술째리고 제미나이(편당 1~2센트, costs 에 기록 — 운영자 지정 2026-11-28, Edge 제거 2026-12-05).
     #   그림·영상 구매 승인(spend_approval)이 붙은 잡은 째리 모션이 받지 않는다(그림을 사지 않는 형식).
-    if tts not in ("edge", "gemini") or job.get("spend_approval_id"):
-        raise RenderError("jjeri_free_voice_required", "째리 모션은 Edge 또는 제미나이 음성만 쓰고, 그림 구매 승인이 붙은 잡은 받지 않습니다")
+    if tts != "gemini" or job.get("spend_approval_id"):
+        raise RenderError("jjeri_free_voice_required", f"째리 모션은 제미나이 음성만 쓰고(받은 값 {tts}), 그림 구매 승인이 붙은 잡은 받지 않습니다")
     from engine.providers import gemini_tts
     gemini_tts.reset()
     evidence = {
@@ -74,8 +74,8 @@ def render_job(job, work, *, tts):
         },
         [
             {"kind": "tts", "provider": tts,
-             "model": config.JJERI_VOICE if tts == "edge" else config.GEMINI_TTS_PRESETS["drinks"]["model"],
-             "cost_usd": round(gemini_tts.SPENT["usd"], 6) if tts == "gemini" else 0,
+             "model": config.GEMINI_TTS_PRESETS["drinks"]["model"],
+             "cost_usd": round(gemini_tts.SPENT["usd"], 6),
              "units": sum(len(scene["beats"]) for scene in episode["worlds" if anatomy else "scenes"])},
             {"kind": "render", "provider": "local_hyperframes", "model": config.MOTION_HYPERFRAMES_PKG,
              "cost_usd": 0, "note": renderer},

@@ -20,7 +20,7 @@ from build_shorts import mid, groups_js, W, H  # noqa: E402
 from build_v2 import pop, slam, stick, shake, counter, C  # noqa: E402
 
 S.HERE = HERE      # 출력·표지·썸네일 경로를 이 폴더로
-# 음성: 틀 기본(제미나이 하나 박사 Laomedeia · 궁금이 Puck, 1.25). TTS_ENGINE=edge 면 무료 Edge 로 시험.
+# 음성: 틀 기본(제미나이 하나 박사 Laomedeia · 궁금이 Puck, 1.25).
 S.NAME["H"] = "궁금이"   # 논문 편 상대역(주식 아님 — 운영자 지시 2026-12-02)
 S.COL["H"] = C["blu"]
 
