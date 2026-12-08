@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import copy
 import json
+import subprocess
 from pathlib import Path
 
 import pytest
@@ -118,6 +119,22 @@ def test_negative_values_and_periods_without_a_year_drop_the_card(points, why):
     assert warns == [f"haru_cover_chart_dropped:{why}"]
 
 
+@pytest.mark.parametrize("second", [
+    {"metric": "영업이익률"},                 # 다른 지표(코드 리뷰 F2)
+    {"period": "2025년"},                     # 같은 시점
+    {"unit": "억"},                           # 다른 단위
+])
+def test_different_metric_unit_or_same_period_is_not_a_series(second):
+    fs = _validated(("2025", 5), ("2026", 25), unit="%")
+    for f in fs["number_facts"]:
+        f["metric"] = "매출 성장률"
+    fs["number_facts"][1].update(second)
+    series = [{"label": f["period"], "fact_id": f["fact_id"]} for f in fs["number_facts"]]
+    warns: list[str] = []
+    assert schema._cover_chart({"series": series}, fs, "report", warns) is None
+    assert warns == ["haru_cover_chart_dropped:series"]
+
+
 def test_paper_line_without_chart_is_not_warned():
     assert not _chart_warns(_norm(_sheet(), None, line="paper"))
 
@@ -170,6 +187,13 @@ def test_a_range_is_not_a_bar_value(form):
     assert tpl == "text_card" and f"{form}_bar_needs_same_unit_values:1" in warns
 
 
+@pytest.mark.parametrize("form", FORMS)
+def test_a_compound_amount_is_not_a_bar_value(form):
+    """코드 리뷰 F3: 막대는 '1조 6000억' 을 1 로 그려 1.4조보다 낮게 세웠다."""
+    tpl, warns = _one_bar_cut(["▼1조 6000억", "+1.4조"], "외국인 -1.6조, 개인 +1.4조", form)
+    assert tpl == "text_card" and f"{form}_bar_needs_same_unit_values:1" in warns
+
+
 def test_non_bar_slots_do_not_read_sign_marks():
     assert schema.number_gate("224조", [{"display": "외국인 △224조"}]) == []
 
@@ -198,9 +222,9 @@ def test_haru_lines_check_written_signs_sentence_by_sentence():
 
 
 # ── 섬네일 업로드 ──
-def _run_job(monkeypatch, tmp_path, upload):
+def _run_job(monkeypatch, tmp_path, upload, thumb=None):
     from engine import render_qa
-    thumb = str(tmp_path / "thumb.png")
+    thumb = str(tmp_path / "thumb.png") if thumb is None else thumb
     monkeypatch.setattr(haru, "asset_fetch", lambda *a: (None, {"usd": 0.0, "failed": "", "bought": 0}))
     monkeypatch.setattr(haru, "render", lambda *a, **k: {"mp4": "final.mp4", "thumb": thumb, "cut_map": [], "warnings": []})
     monkeypatch.setattr(render_qa, "run_qa", lambda p: {"passed": True, "hard_fail": [], "warnings": []})
@@ -232,3 +256,27 @@ def test_thumbnail_upload_failure_is_only_a_warning(monkeypatch, tmp_path):
     last = _run_job(monkeypatch, tmp_path, upload)
     assert last["status"] == "done" and last["output_url"].endswith(".mp4")
     assert "thumbnail_url" not in last["qa"] and last["qa"]["motion_warnings"] == ["haru_thumbnail_upload_failed"]
+
+
+@pytest.mark.parametrize("ok", [True, False])
+def test_missing_png_is_extracted_from_the_mp4_once(monkeypatch, tmp_path, ok):
+    calls, uploads = [], []
+
+    def run(argv, **k):
+        calls.append(argv)
+        if ok:
+            Path(argv[-1]).write_bytes(b"png")
+        return subprocess.CompletedProcess(argv, 0 if ok else 1)
+
+    def upload(path, dest, content_type="video/mp4"):
+        uploads.append(dest)
+        return "https://x/" + dest
+
+    monkeypatch.setattr(haru.mb, "_run", run)
+    last = _run_job(monkeypatch, tmp_path, upload, thumb="")
+    assert len(calls) == 1 and calls[0][0] == "ffmpeg" and "final.mp4" in calls[0]
+    assert last["status"] == "done"
+    if ok:
+        assert uploads[-1] == "report/d1/j1_ko.png" and last["qa"]["thumbnail_url"].endswith(".png")
+    else:
+        assert len(uploads) == 1 and last["qa"]["motion_warnings"] == ["haru_thumbnail_missing"]

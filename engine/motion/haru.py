@@ -598,9 +598,18 @@ def run_job(kind: str, job_id: str, directive_id: str, directive: dict, lang: st
     qa["motion_warnings"] = res["warnings"] + ([f"scene_bg_failed:{spent['failed']}"] if spent["failed"] else [])
     with sm.stage(metrics, "upload"):
         url = upload(res["mp4"], dest)
-        if res.get("thumb"):     # 섬네일(첫 프레임=표지)은 mp4 옆에 .png 로. 실패해도 영상은 나간다.
+        thumb = res.get("thumb")     # 섬네일(첫 프레임=표지)은 mp4 옆에 .png 로. 실패해도 영상은 나간다.
+        if not thumb:
+            retry = Path(work_dir) / "thumb_retry.png"
             try:
-                qa["thumbnail_url"] = upload(res["thumb"], Path(dest).with_suffix(".png").as_posix(), "image/png")
+                p = mb._run(["ffmpeg", "-y", "-v", "error", "-i", res["mp4"], "-frames:v", "1", str(retry)])
+                if p.returncode == 0 and retry.exists():
+                    thumb = str(retry)
+            except Exception as exc:  # noqa: BLE001
+                log.warning("섬네일 추출 실패 — 영상은 그대로 둔다: %s", exc)
+        if thumb:
+            try:
+                qa["thumbnail_url"] = upload(thumb, Path(dest).with_suffix(".png").as_posix(), "image/png")
             except Exception as exc:  # noqa: BLE001
                 log.warning("섬네일 업로드 실패 — 영상은 그대로 둔다: %s", exc)
                 qa["motion_warnings"].append("haru_thumbnail_upload_failed")

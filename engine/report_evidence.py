@@ -406,8 +406,35 @@ def _compact(text: str) -> str:
 _PRIOR_PERIOD_RE = re.compile(r"(?:19|20)\d{2}\s*[AFEP]|" + _CHART_PERIOD_RE.pattern, re.ASCII)
 
 
-def _verbatim(quote: str, source: str, unit: str = "", period: str = "") -> bool:
+def _compact_lines(text: str) -> tuple[str, list[int]]:
+    """_compact 한 원문 + 그 안에서 원문의 줄이 끝나는 위치들."""
+    out, ends = "", []
+    for line in filter(None, map(_compact, text.splitlines())):
+        if out[-1:].isdigit() and line[:1].isdigit():
+            out += " "
+        out += line
+        ends.append(len(out))
+    return out, ends
+
+
+# 문장 끝 마침표 — 소수점(숫자 사이)만 아니다.
+_SENTENCE_END_RE = re.compile(r"(?<!\d)\.|\.(?!\d)")
+
+
+def _unit_header(text: str, unit: str) -> re.Match[str] | None:
+    """'(십억원)'·'단위: 십억원' 머리글이 이 단위면 그 위치."""
+    aliases = {**_UNIT_ALIASES, **config.EVIDENCE_CHART_UNIT_ALIASES}
+    names = "|".join(map(re.escape, {unit, *aliases}))
+    found = re.search(rf"(?:\(\s*(?:단위\s*:?\s*)?|단위\s*:\s*)({names})(?=\s*[),]|\s|$)", text)
+    return found if found and aliases.get(found.group(1), found.group(1)) == aliases.get(unit, unit) else None
+
+
+def _verbatim(quote: str, source: str, unit: str = "", period: str = "", line_ends: list[int] | None = None) -> bool:
     """_compact 된 인용이 _compact 된 원문에 있나. 숫자 중간·부호 뒤에서 잘라 낸 인용은 아니다.
+
+    뒤도 본다('…40조'|에서 50조로, '52억'| 달러) — 인용 끝부터 문장 끝·줄 끝·다음 같은 모양 시점 중 먼저 오는 곳까지
+    같은 단위 값이 더 있거나 끝 단위가 다른 단위로 이어지면 거절.
+    shortcut: 줄바꿈으로 접힌 문장의 뒷값은 못 본다, PDF 줄 접힘에서 오검증이 나오면 문장 단위로 다시 잇는다.
 
     가로형 표('3Q22, 3Q23 / 40조 50조')에서 앞 시점을 떼고 자른 인용도 아니다 — 인용 앞
     config.EVIDENCE_CHART_PRIOR_WINDOW 글자 안에서 **같은 모양**(3Q22↔3Q23, 2022A↔2023)의 마지막 시점 표기와
@@ -423,7 +450,19 @@ def _verbatim(quote: str, source: str, unit: str = "", period: str = "") -> bool
         window = source[max(0, start - config.EVIDENCE_CHART_PRIOR_WINDOW):start]
         marks = [m for m in _PRIOR_PERIOD_RE.finditer(window) if _period_shape(m.group(0)) == _period_shape(period)]
         return bool(marks) and not _unit_values(window[marks[-1].end():], unit, False)
-    return any(not orphaned(m.start()) for m in re.finditer(head + re.escape(quote) + tail, source))
+    header = bool(_unit_header(quote, unit))
+    def overrun(start: int, end: int) -> bool:
+        stops = [len(source)]
+        # 다음 줄이 단위 이어짐('52억' / '달러')으로 시작하면 그 줄 끝은 경계가 아니다.
+        cont = re.compile(config.EVIDENCE_CHART_UNIT_CONTINUATION)
+        stops += [x for x in line_ends or [] if x >= end and not cont.match(source, x)][:1]
+        if stop := _SENTENCE_END_RE.search(source, end - 1):
+            stops.append(stop.end())
+        stops += [m.start() for m in _PRIOR_PERIOD_RE.finditer(source, end)
+                  if _period_shape(m.group(0)) == _period_shape(period)][:1]
+        return _unit_values(source[start:end], unit, header) != _unit_values(source[start:min(stops)], unit, header)
+    return any(not orphaned(m.start()) and not overrun(*m.span())
+               for m in re.finditer(head + re.escape(quote) + tail, source))
 
 
 def _period_key(period: str) -> str:
@@ -477,9 +516,8 @@ def _quote_pairs_value(quote: str, period: str, value: float, unit: str) -> bool
     if target not in keys or len(set(keys)) != len(keys):
         return False
     names = "|".join(map(re.escape, {unit, *_UNIT_ALIASES, *config.EVIDENCE_CHART_UNIT_ALIASES}))
-    found = re.search(rf"(?:\(\s*(?:단위\s*:?\s*)?|단위\s*:\s*)({names})(?=\s*[),]|\s|$)", text)
-    aliases = {**_UNIT_ALIASES, **config.EVIDENCE_CHART_UNIT_ALIASES}
-    header = bool(found) and aliases.get(found.group(1), found.group(1)) == aliases.get(unit, unit)
+    found = _unit_header(text, unit)
+    header = bool(found)
 
     first = marks[0].start()
     cut = min(found.end(), first) if header else first   # 머리글 앞 숫자('그림 3')에는 그 단위를 주지 않는다
@@ -503,11 +541,11 @@ def chart_value_in_source_quote(fact: dict[str, Any], source_text: str) -> bool 
     value = fact.get("value")
     if not source_text or value is None:
         return None
-    source = _compact(source_text)
+    source, line_ends = _compact_lines(source_text)
     for ref in fact.get("source_refs") or []:
         quote = str(ref.get("quote") or "")
         if (unit and len(_squash(quote)) >= config.EVIDENCE_QUOTE_MIN_CHARS
-                and _verbatim(_compact(quote), source, unit, str(fact.get("period") or ""))
+                and _verbatim(_compact(quote), source, unit, str(fact.get("period") or ""), line_ends)
                 and _quote_pairs_value(quote, str(fact.get("period") or ""), float(value), unit)):
             return True
     return False

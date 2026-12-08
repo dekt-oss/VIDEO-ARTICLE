@@ -19,6 +19,7 @@ from decimal import ROUND_HALF_UP, Decimal
 from typing import Any
 
 from .. import config
+from ..report_evidence import _period_key
 from . import templates
 
 # 템플릿별 큐 낱말 개수(애니메이션이 터지는 순간 수). 모자라면 고르게 나눈 시각으로 채운다.
@@ -286,12 +287,14 @@ def _icon_counts(slots: dict, max_icons: int) -> bool:
 
 def _bar_units_match(slots: dict) -> bool:
     """막대는 **모든 칸에 숫자 하나·단위 있는 값**이 있고 단위가 같아야 높이를 잰다(조 vs % 를 한 축에 세우면 거짓 그림).
-    ★ 숫자가 둘 이상('20~30%')이면 막대는 앞 숫자로만 그려져 범위가 거짓이 된다 — 받지 않는다.
+    ★ 숫자가 둘 이상('20~30%', 복합 금액 '1조 6000억')이면 막대는 앞 숫자로만 그려져 높이가 거짓이 된다 — 받지 않는다.
     ★ 값 없이 상대 높이(rel)만 주는 막대는 받지 않는다 — 단위 없는 숫자는 근거의 아무 숫자와나 맞아
       검문이 무력했다(독립 검사: 근거 쪽수·검증 횟수로 rel 3·9 통과)."""
     items = [i for i in (slots.get("items") or []) if isinstance(i, dict)]
     toks = [tokens_in(str(i.get("value") or "")) for i in items]
-    if not items or any(len(t) != 1 or not t[0][2] for t in toks):
+    # 토큰은 복합 금액을 하나로 합치므로, 막대(templates._num)가 읽는 숫자 덩어리 수도 따로 센다.
+    if not items or any(len(t) != 1 or not t[0][2] for t in toks) \
+            or any(len(re.findall(r"\d+(?:[.,]\d+)*", str(i.get("value")))) != 1 for i in items):
         return False
     for i in items:
         i.pop("rel", None)
@@ -542,10 +545,14 @@ def _cover_chart(raw: Any, fact_sheet: dict | None, line: str, warns: list[str])
             return drop(label or "?")
         used.append(fact)
     units = {str(f.get("unit") or "").strip() for f in used}
-    if len(used) < 2 or len(units) != 1 or len({str(f["chart"]).strip() for f in used}) != 1:
+    # 같은 chart id 라도 지표가 다르거나 시점이 겹치면 시계열이 아니다 — 첫 지표 제목 아래 세우면 거짓 배수가 된다.
+    if (len(used) < 2 or len(units) != 1 or len({str(f["chart"]).strip() for f in used}) != 1
+            or len({"".join(str(f.get("metric") or "").split()) for f in used}) != 1
+            or len({_period_key(str(f["period"])) for f in used}) != len(used)):
         return drop("series")
     nums = [float(f["value"]) for f in used]
-    if min(nums) < 0:   # shortcut: 음수 막대는 안 그린다, 양방향 막대 템플릿을 옮길 때 같이 넓힌다
+    # shortcut: 음수 시계열은 카드를 뺀다(12-06 정본 표지는 양수 상승 막대 2개), 양방향 막대 템플릿을 옮길 때 넓힌다
+    if min(nums) < 0:
         return drop("negative")
     unit = units.pop()
     ratio = ""
