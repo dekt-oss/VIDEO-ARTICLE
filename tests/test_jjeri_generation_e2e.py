@@ -382,3 +382,40 @@ def test_retry_of_failed_instruction_request_keeps_instruction(factory):
     seen = []
     assert worker(b, lambda p, body: (seen.append(json.loads(body)), json.dumps(episode))[1])["status"] == "succeeded"
     assert seen[0]["revision"]["instruction"] == "끝을 퀴즈로"
+
+
+def test_owner_topic_carries_series_and_presentation(factory):
+    # 0097 스튜디오 개편: 사장님이 첫 화면에서 넣는 주제에 분류·형태가 붙는다. 옛 호출(두 칸 없음)도 그대로 된다.
+    b = factory
+    base = {"title": "시바스 18 미즈나라는 왜 일본이 쌀까", "question": "시바스 18 미즈나라는 왜 일본이 쌀까",
+            "categories": ["whisky"], "lane": "evergreen", "question_kind": "general"}
+    t = b.rpc("drinks_create_topic", {**base, "series": "price_lab", "presentation": "dialogue"})["topic_id"]
+    row = b.sql("select series, presentation from drink_topics where id=$1", [t])[0]
+    assert row == {"series": "price_lab", "presentation": "dialogue"}
+    old = b.rpc("drinks_create_topic", {**base, "title": "옛 호출", "question": "옛 호출 질문"})["topic_id"]
+    assert b.sql("select series from drink_topics where id=$1", [old])[0]["series"] is None
+    for bad in ({"series": "meme"}, {"presentation": "song"}):
+        with pytest.raises(DbError) as err:
+            b.rpc("drinks_create_topic", {**base, "title": f"x{bad}", "question": f"q{bad}", **bad})
+        assert err.value.code == "invalid_input"
+
+
+def test_studio_start_registers_triages_links_and_prepares_in_one_go(factory):
+    # 독립 검사 ❌1: 새 소재(inbox)를 studio_prepare 가 늘 거부했다 — 이제 한 트랜잭션으로 등록·분류·링크·초안 시작.
+    b = factory
+    p = {"title": "주욘다이는 어떻게 명가가 됐나", "question": "주욘다이는 어떻게 명가가 됐나", "categories": ["sake"],
+         "lane": "evergreen", "question_kind": "general", "series": "story", "presentation": "explain",
+         "source": {"canonical_url": "https://example.org/juyondai", "url_raw": "https://example.org/juyondai", "source_kind": "other"},
+         "sources": [{"canonical_url": "https://example.org/takagi", "url_raw": "https://example.org/takagi", "source_kind": "other"}]}
+    r = b.rpc("drinks_studio_start", p)
+    t = r["topic_id"]
+    row = b.sql("select status, series, presentation from drink_topics where id=$1", [t])[0]
+    assert row["status"] != "inbox" and row["series"] == "story"
+    n = b.sql("select count(*) as n from drink_topic_sources where topic_id=$1", [t])[0]["n"]
+    assert n == 2
+    assert r["prepare"]["action"] == "picked" and r["queued"] is True   # 근거 요청이 이번 주 한도로 큐에 들어갔다
+    # 잘못된 값이면 아무것도 남지 않는다(한 트랜잭션)
+    before = b.sql("select count(*) as n from drink_topics")[0]["n"]
+    with pytest.raises(DbError):
+        b.rpc("drinks_studio_start", {**p, "title": "다른 주제", "question": "다른 질문", "series": "meme"})
+    assert b.sql("select count(*) as n from drink_topics")[0]["n"] == before

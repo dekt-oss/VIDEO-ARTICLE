@@ -28,13 +28,16 @@ const ALL_VERSION_META: VersionMeta[] = [
   //   화풍을 무광 CG 로 확정하면서 REALITY 컷도 더는 사진이 아니다 — 이름이 화면과
   //   달라지면 운영자가 무엇을 발주하는지 헷갈린다. **키(`photo`)는 그대로다**:
   //   저장된 지시서·렌더·업로드가 전부 그 키를 쓴다.
+  // 2026-12-07 하나 박사·궁금이 대화형(engine/motion/haru.py). 장면 배경 그림 3~5장(장당 약 $0.04, 층 분리 장면은 2장) + 제미나이 두 목소리. 한국어만.
+  // ★ 2026-12-07 운영자 결정 "둘 다 기본값으로" — 목록 맨 앞(쉬는 버전 제외 첫 항목)이 기본 체크다.
+  { key: "haru", label: "하나 박사 대화형", hint: "하나 박사와 궁금이의 대화 + 장면 사진 배경(움직이는 층). 그림 3~5장(약 $0.1~0.3), 한국어만" },
   { key: "photo", label: "3D 그래픽", hint: "무광 CG 한 화풍. 원리는 단면 도해로, 현장은 같은 재질의 3D 장면으로" },
 ];
 
 /** 화면이 **발주·표시**하는 버전(쉬는 버전 제외). */
 export const VERSION_META: VersionMeta[] = ALL_VERSION_META.filter(notPaused);
 export const VERSION_KEYS: VersionType[] = VERSION_META.map((v) => v.key);
-export const DEFAULT_VERSION_KEY: VersionType = VERSION_KEYS[0] ?? "photo";
+export const DEFAULT_VERSION_KEY: VersionType = VERSION_KEYS[0] ?? "haru";
 
 // ── 리포트 공장이 발주할 수 있는 버전 ──
 // 설명판형·웹툰을 걷어낸 뒤로 두 공장의 목록이 같아졌다. 그래도 배열은 나눠 둔다 —
@@ -50,6 +53,9 @@ const ALL_REPORT_VERSION_META: VersionMeta[] = [
   // 2026-11-24 운영자 지시 — HyperFrames 모션그래픽. 그림 생성 API 를 안 써서 렌더비 0원.
   //   리포트 라인 전용(논문 목록에는 없다). 한국어만 렌더한다.
   // ★ 2026-12-03 운영자 결정 "3D 는 안 쓰고 모션그래픽이 메인" — 운영 시범 1편(지시서 67dc5c40, 63.9초·QA 통과) 뒤 기본값으로.
+  // 2026-12-07 하나 박사·궁금이 대화형(engine/motion/haru.py). 장면 배경 그림 3~5장(장당 약 $0.04, 층 분리 장면은 2장) + 제미나이 두 목소리. 한국어만.
+  // ★ 2026-12-07 운영자 결정 "둘 다 기본값으로" — 목록 맨 앞(쉬는 버전 제외 첫 항목)이 기본 체크다.
+  { key: "haru", label: "하나 박사 대화형", hint: "하나 박사와 궁금이의 대화 + 장면 사진 배경(움직이는 층). 그림 3~5장(약 $0.1~0.3), 한국어만" },
   { key: "motion", label: "모션그래픽", hint: "도형·숫자·자막 애니메이션. 그림 생성 없음, 음성만 제미나이(편당 몇 센트), 한국어만" },
 ];
 
@@ -58,7 +64,7 @@ const ALL_REPORT_VERSION_META: VersionMeta[] = [
 const REPORT_PAUSED_VERSIONS: VersionType[] = [...PAUSED_VERSIONS, "photo"];
 export const REPORT_VERSION_META: VersionMeta[] = ALL_REPORT_VERSION_META.filter((m) => !REPORT_PAUSED_VERSIONS.includes(m.key));
 export const REPORT_VERSION_KEYS: VersionType[] = REPORT_VERSION_META.map((v) => v.key);
-export const REPORT_DEFAULT_VERSION_KEY: VersionType = REPORT_VERSION_KEYS[0] ?? "motion";
+export const REPORT_DEFAULT_VERSION_KEY: VersionType = REPORT_VERSION_KEYS[0] ?? "haru";
 
 /**
  * 초안 요청에 실어 보낼 "이어서 만들 지시서 버전"(0046). 미허용 값·중복을 걷어낸다.

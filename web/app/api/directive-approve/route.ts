@@ -133,7 +133,9 @@ export async function POST(request: Request) {
       .in("status", ACTIVE_JOB_STATUSES);
     const activeLangs = new Set((activeJobs ?? []).map((j) => j.lang ?? "ko"));
 
-    const toInsert = langs
+    // 대화형(haru)은 대사·화면이 한국어뿐이다(engine config.HARU_LANGS) — 영어 잡을 만들지 않는다.
+    const jobLangs = directive.version_type === "haru" ? ["ko"] : langs;
+    const toInsert = jobLangs
       .filter((l) => !activeLangs.has(l))
       .map((l) => ({ directive_id: directiveId, status: "queued", progress: 0, lang: l }));
     if (toInsert.length > 0) {
@@ -152,7 +154,7 @@ export async function POST(request: Request) {
       directive_id: directiveId,
       version_type: directive.version_type as string,
       queued: toInsert.length,
-      langs,
+      langs: jobLangs,
     });
   }
 

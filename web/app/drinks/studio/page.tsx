@@ -3,11 +3,11 @@
 // ★ 실패를 빈 목록으로 바꾸지 않는다 — 읽기 실패는 그 칸에 이유를 적는다.
 import "./studio.css";
 
-import StudioClient, { type StudioCollectItem, type StudioProduction, type StudioPublish, type StudioResultFile } from "@/components/drinks/studio/StudioClient";
+import StudioClient, { type StudioCollectItem, type StudioOutput, type StudioProduction, type StudioPublish, type StudioResultFile } from "@/components/drinks/studio/StudioClient";
 import { HeldTab, MineSection, STUDIO_TABS, StudioTabNav, type StudioTab } from "@/components/drinks/studio/StudioTabs";
 import ManualEntry from "@/components/drinks/topics/ManualEntry";
 import { JjeriEpisodePanel, type JjeriGeneration } from "@/components/drinks/JjeriEpisodePanel";
-import MemeCardsTab from "@/components/drinks/topics/MemeCardsTab";
+import QuickStart from "@/components/drinks/studio/QuickStart";
 import WeeklyBudgetCard from "@/components/drinks/topics/WeeklyBudgetCard";
 import { seoulDateOf, todayInSeoul } from "@/lib/date";
 import { pickDefaults, weekOptions } from "@/lib/drinks/pickModal";
@@ -35,7 +35,7 @@ function pathLabel(path: string | null): string | null {
 
 const isTest = (title: string) => title.startsWith("[테스트]");
 
-export default async function StudioPage(props: { searchParams: Promise<{ topic?: string; tab?: string; page?: string; lane?: string }> }) {
+export default async function StudioPage(props: { searchParams: Promise<{ topic?: string; tab?: string; page?: string; lane?: string; show?: string }> }) {
   const sp = await props.searchParams;
   const db = createAdminClient();
   if (!db) return <main className="container"><p className="banner-warn">서버에 SUPABASE_SERVICE_KEY 가 없어 읽을 수 없습니다.</p></main>;
@@ -48,7 +48,6 @@ export default async function StudioPage(props: { searchParams: Promise<{ topic?
         <div className="dk-head"><p className="dk-eyebrow">CONTENT STUDIO</p><h1 className="dk-h1">{STUDIO_TABS[tab]}</h1></div>
         <StudioTabNav tab={tab} />
         {tab === "mine" && <MineSection />}
-        {tab === "memes" && <MemeCardsTab />}
         {tab === "held" && <HeldTab page={Math.max(1, Number(sp.page) || 1)} />}
       </main>
     );
@@ -57,9 +56,10 @@ export default async function StudioPage(props: { searchParams: Promise<{ topic?
   // 이번 주 한도 줄을 먼저 확보한다(없으면 DB 가 만든다).
   const wb = await loadWeeklyBudget();
   // 이미 있는 소재(제외·중복 처리 포함) — 같은 이야기를 후보로 다시 올리지 않는다. 시험 소재는 세지 않는다.
-  const known = await db.from("drink_topics").select("id, title, question, status, categories, discovery_platforms, updated_at")
+  const known = await db.from("drink_topics").select("id, title, question, status, categories, discovery_platforms, updated_at, series, presentation, publish_targets")
     .order("updated_at", { ascending: false }).range(0, 999);
-  const knownRows = (known.data ?? []) as { id: string; title: string; question: string; status: string; categories: string[] | null; discovery_platforms: string[] | null }[];
+  const knownRows = (known.data ?? []) as { id: string; title: string; question: string; status: string; categories: string[] | null; discovery_platforms: string[] | null; series?: string | null;
+    presentation?: string | null; publish_targets?: string[] | null }[];
   const mineRows = knownRows.filter((t) => ["researching", "ready", "selected"].includes(t.status) && !isTest(t.title)).slice(0, 15);
   const mineIds = mineRows.map((t) => t.id);
   const [cands, lastRes, planRes, statusRes] = await Promise.all([
@@ -113,6 +113,11 @@ export default async function StudioPage(props: { searchParams: Promise<{ topic?
       kind: "", origin: "", angle: null, inProgress: true, payload: {} });
   }
 
+  // 2026-12-03 운영자: "내가 주제를 제시하는 게 메인, 수집은 서브" — 첫 화면은 입력창 + 진행 중만. 수집 후보는 ?show=candidates 에서.
+  const showCandidates = sp.show === "candidates";
+  const candidateCount = items.filter((i) => !i.inProgress).length;
+  const listItems = topicId || showCandidates ? items : items.filter((i) => i.inProgress);
+
   // 소재마다 시작한 유형·초안이 있는 유형. ① 화면이 어느 소재든 유형을 고르게 하고, 고른 유형에 맞는 일(열기·만들기·더하기)을 정한다.
   const picks = await selectIn<{ topic_id: string; format_intent: string }>(items.flatMap((i) => (i.topicId ? [i.topicId] : [])),
     (ids) => db.from("drink_topic_format_picks").select("topic_id, format_intent").in("topic_id", ids), "drink_topic_format_picks.topic_id");
@@ -146,30 +151,46 @@ export default async function StudioPage(props: { searchParams: Promise<{ topic?
       if (production.outputReview?.status === "approved") {
         const board = await loadPublishBoard();
         if (board.state === "ok") {
-          const req = board.data.requests.filter((r) => r.plan_revision_id === plan.plan_revision_id && !["canceled"].includes(r.status))[0] ?? null;
+          const reqs = board.data.requests.filter((r) => r.plan_revision_id === plan.plan_revision_id && !["canceled"].includes(r.status));
+          const req = reqs[0] ?? null;
+          const shape = (r: typeof req) => r ? { id: r.id, version: r.version, status: r.status, approval_digest: r.approval_digest ?? null, caption: r.caption ?? null, publish_at: r.publish_at ?? null, external_url: r.external_url ?? null, account_id: r.account_id } : null;
           publish = {
-            accounts: board.data.accounts.filter((a) => a.status !== "disabled" && a.publish_enabled).map((a) => ({ id: a.id, label: `${a.display_name} · ${a.external_account_id}`, postTypes: a.capabilities?.post_types ?? [] })),
+            accounts: board.data.accounts.filter((a) => a.status !== "disabled" && a.publish_enabled).map((a) => ({ id: a.id, label: `${a.display_name} · ${a.external_account_id}`, postTypes: a.capabilities?.post_types ?? [], platform: a.platform })),
+            requests: reqs.map((r) => shape(r)!),
             aiLabel: board.data.ai_label_text ?? null,
             categories: knownRows.find((t) => t.id === status?.topic.id)?.categories ?? [],
-            request: req ? { id: req.id, version: req.version, status: req.status, approval_digest: req.approval_digest ?? null, caption: req.caption ?? null, publish_at: req.publish_at ?? null, external_url: req.external_url ?? null } : null,
+            request: shape(req),
           };
         }
       }
     }
   }
 
-  const jjeri = topicId && lane !== "card" && process.env.DRINKS_JJERI_GENERATE_ENABLED !== "0"
+  // 째리 지시서(술 수업·해부 전용 엔진)는 그 분류로 넣은 소재에만 — 그 밖은 아래 한 길(대본 → 모션그래픽)만 보인다(2026-12-04).
+  // 분류가 없는 옛 소재(0097 전)는 예전처럼 보인다 — 진행 중인 째리 지시서로 들어갈 길을 지우지 않는다(독립 검사 ⚠️).
+  const topicSeries = knownRows.find((t) => t.id === topicId)?.series ?? null;
+  const jjeriSeries = topicSeries === null || ["class", "anatomy"].includes(topicSeries);
+  const jjeri = topicId && jjeriSeries && lane !== "card" && process.env.DRINKS_JJERI_GENERATE_ENABLED !== "0"
     ? await db.rpc("drinks_jjeri_generation_status", { p: { topic_id: topicId } }) : null;
   const generation = jjeri?.data as JjeriGeneration | null;
+  const sel = topicId ? knownRows.find((t) => t.id === topicId) : undefined;
+  const output: StudioOutput | null = sel ? { presentation: sel.presentation === "dialogue" ? "dialogue" : "explain",
+    targets: ((sel.publish_targets ?? ["instagram", "youtube"]).filter((x) => x === "instagram" || x === "youtube") as StudioOutput["targets"]) } : null;
   return (
     <main className="container container--dw">
       {jjeri?.error && <p className="banner-warn">째리 지시서 상태를 조회하지 못했습니다. 생성용 DB 적용 상태를 확인하세요.</p>}
       {topicId && generation && <JjeriEpisodePanel key={`${topicId}-${generation.request?.request_id ?? "new"}`} topicId={topicId} generation={generation}
+        defaultFormat={knownRows.find((t) => t.id === topicId)?.series === "anatomy" ? "jjeri_anatomy" : "jjeri_class"}
         anatomyEnabled={process.env.DRINKS_JJERI_ANATOMY_GENERATE_ENABLED !== "0"} />}
-      <StudioClient items={items} problems={problems} status={status} statusProblem={statusProblem} files={files} resultProblem={resultProblem}
-        selectedTopicId={topicId} today={todayInSeoul()} lane={lane} production={production} publish={publish} summary={summary}
+      <StudioClient items={listItems} problems={problems} status={status} statusProblem={statusProblem} files={files} resultProblem={resultProblem}
+        selectedTopicId={topicId} today={todayInSeoul()} lane={lane} production={production} publish={publish} output={output}
+        summary={topicId || showCandidates ? summary : undefined} listMode={topicId || showCandidates ? "candidates" : "mine"}
         pickContext={{ week: weekOptions(todayInSeoul(), 1)[0].value, budgetId: wb.state === "ok" ? wb.data?.budget_id ?? null : null }}
-        header={<><StudioTabNav tab={null} /><WeeklyBudgetCard budget={wb.state === "ok" ? wb.data : null} error={wb.state === "error" ? wb.message : undefined} /></>}
+        header={<><StudioTabNav tab={null} />{!topicId && !showCandidates && <QuickStart />}
+          <WeeklyBudgetCard budget={wb.state === "ok" ? wb.data : null} error={wb.state === "error" ? wb.message : undefined} />
+          {!topicId && <p className="muted" style={{ fontSize: 13 }}>{showCandidates
+            ? <><b>수집 후보(참고)</b> — 매일 모은 질문입니다. <a href="/drinks/studio">← 만들기로</a></>
+            : <>{"진행 중인 내 작업만 보여요. "}<a href="/drinks/studio?show=candidates">수집 후보 {candidateCount}개 보기 ▸</a></>}</p>}</>}
         footer={<ManualEntry />} />
     </main>
   );

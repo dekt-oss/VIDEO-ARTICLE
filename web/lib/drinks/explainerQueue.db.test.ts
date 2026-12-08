@@ -11,7 +11,7 @@ import { PGlite } from "@electric-sql/pglite";
 import { runDrinksAction } from "./actions.ts";
 
 const DIR = join(dirname(fileURLToPath(import.meta.url)), "../../../supabase/migrations");
-const MIGS = readdirSync(DIR).filter((f) => /^00(5\d|6\d|7\d|8\d)_drinks_.*\.sql$/.test(f)).sort();
+const MIGS = readdirSync(DIR).filter((f) => /^00(5\d|6\d|7\d|8\d|9\d)_drinks_.*\.sql$/.test(f)).sort();
 assert.ok(MIGS.includes("0067_drinks_explainer_queue.sql"), "0067 이 목록에 있어야 한다");
 const db = new PGlite();
 await db.exec(`create role anon nologin; create role authenticated nologin; create role service_role nologin bypassrls;
@@ -200,10 +200,31 @@ test("사진클레이(0079): 그림만 허용한 결재로 사고, 고를 후보
   await fails("explainer_request_buy", { plan_revision_id: clip.plan, spend_approval_id: await approval(clip.plan, { allowed_kinds: ["image"] }) }, "kind_not_approved");
 });
 
-test("0087 만드는 방식: 기본은 사진클레이, 지시서 전(0원)에는 바꿀 수 있고, 지시서 뒤에는 못 바꾼다", async () => {
-  const dflt = await approvedPlan();
-  await ok("explainer_request_plan", { plan_revision_id: dflt.plan });
-  assert.equal((await row("select provider from drink_explainer_episodes where plan_revision_id = $1", [dflt.plan])).provider, "clay", "provider 없이 부르면 사진클레이");
+test("0098 모션그래픽: 기본 방식이고, 살 것이 없어 지시서 직후 바로 만든다", async () => {
+  const { plan } = await approvedPlan();
+  await ok("explainer_request_plan", { plan_revision_id: plan });
+  assert.equal((await row("select provider from drink_explainer_episodes where plan_revision_id = $1", [plan])).provider, "motion", "provider 없이 부르면 모션그래픽");
+  const j = await startJob(plan);
+  await rpc("drinks_explainer_save_directive", { ...lease(j), directive: { ...DIRECTIVE, provider: "motion", variant: "motion" }, order_hash: ORDER });
+  await rpc("drinks_explainer_finish_job", { ...lease(j), outcome: "succeeded", result: { status_code: "directive_ready" } });
+  assert.equal(await stateOf(plan), "directive_ready");
+  await fails("explainer_request_buy", { plan_revision_id: plan, spend_approval_id: await approval(plan, { allowed_kinds: ["image"] }) }, "nothing_to_buy");
+  assert.equal((await ok("explainer_request_assemble", { plan_revision_id: plan })).renderer, "explainer_render");
+  assert.equal(await stateOf(plan), "assets_complete");
+});
+
+test("0098 올릴 곳·표현방법: 소재마다 저장, 둘 중에서 하나 이상만", async () => {
+  const { plan } = await approvedPlan();
+  const topic = (await row("select topic_id from drink_plan_revisions where id = $1", [plan])).topic_id;
+  assert.deepEqual((await row("select publish_targets from drink_topics where id = $1", [topic])).publish_targets, ["instagram", "youtube"], "기본은 둘 다");
+  await ok("set_publish_targets", { topic_id: topic, targets: ["youtube"], presentation: "dialogue" });
+  const t = await row("select publish_targets, presentation from drink_topics where id = $1", [topic]);
+  assert.deepEqual([t.publish_targets, t.presentation], [["youtube"], "dialogue"]);
+  await fails("set_publish_targets", { topic_id: topic, targets: [] }, "invalid_input");
+  await fails("set_publish_targets", { topic_id: topic, targets: ["tiktok"] }, "invalid_input");
+});
+
+test("0087 만드는 방식: 지시서 전(0원)에는 바꿀 수 있고, 지시서 뒤에는 못 바꾼다", async () => {
   // 옛 화면이 omni 로 만든 편의 지시서 작업이 실패했다(막걸리 편 재현) → 사진클레이로 바꿔 다시 만든다
   const { plan } = await approvedPlan();
   await ok("explainer_request_plan", { plan_revision_id: plan, provider: "omni" });

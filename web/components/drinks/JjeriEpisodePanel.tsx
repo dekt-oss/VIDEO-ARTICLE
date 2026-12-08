@@ -29,9 +29,10 @@ const stepLabel: Record<string, string> = {
 // 2026-12-03 Haiku 5.5(입력 약 5만 토큰 × $0.10/M + 출력 상한 16,000 × $0.50/M). DeepSeek 시절 값은 0.1293.
 const SAMPLE_PER_CALL_USD = 0.013;
 
-export function JjeriEpisodePanel({ topicId, generation, anatomyEnabled }: { topicId: string; generation: JjeriGeneration; anatomyEnabled: boolean }) {
+export function JjeriEpisodePanel({ topicId, generation, anatomyEnabled, defaultFormat = "jjeri_class" }: { topicId: string; generation: JjeriGeneration; anatomyEnabled: boolean; defaultFormat?: JjeriFormat }) {
   const { request, current_review: review, budgets } = generation;
-  const [format, setFormat] = useState<JjeriFormat>(request?.format ?? "jjeri_class");
+  // 첫 화면에서 고른 분류(0097 series)가 기본 형식 — 술 해부면 해부, 그 밖엔 수업
+  const [format, setFormat] = useState<JjeriFormat>(request?.format ?? (defaultFormat === "jjeri_anatomy" && anatomyEnabled ? "jjeri_anatomy" : "jjeri_class"));
   const [lesson, setLesson] = useState(request?.lesson?.replace(/교시$/, "") ?? "1");
   const [budgetId, setBudgetId] = useState("");
   const [cap, setCap] = useState("");

@@ -50,7 +50,8 @@ export async function POST(request: Request) {
   const langs = [...new Set(reqLangs.filter((l) => ALLOWED.includes(l)))];
   if (langs.length === 0) langs.push("ko");
   // 모션그래픽은 장면 글자가 한국어라 한국어만 렌더한다(engine config.MOTION_LANGS).
-  if (directive.version_type === "motion") langs.splice(0, langs.length, "ko");
+  // 대화형(haru)도 대사·화면이 한국어뿐이다(engine config.HARU_LANGS).
+  if (directive.version_type === "motion" || directive.version_type === "haru") langs.splice(0, langs.length, "ko");
 
   const { error: upErr } = await supabase
     .from("report_directives")

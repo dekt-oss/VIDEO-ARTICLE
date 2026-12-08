@@ -1,10 +1,10 @@
 """롱폼 「반토막 시장, 2027 전망」에서 뽑은 세로 쇼츠(1080x1920) 2편.
 
-python build_shorts.py tts    # 대사 음성 생성(edge-tts, 0원) → shorts/<id>/assets/audio
+python build_shorts.py tts    # 대사 음성 생성(제미나이 TTS, 편당 몇 센트) → shorts/<id>/assets/audio
 python build_shorts.py        # 하이퍼프레임 프로젝트 생성 → shorts/<id>/
 숫자는 롱폼 대본(lines3.json)과 같은 출처만 쓴다 — 새 수치 없음.
 """
-import asyncio, json, os, shutil, subprocess, sys, time
+import json, os, shutil, subprocess, sys, time
 from pathlib import Path
 import build_v2 as B
 from build_v2 import pop, slam, stick, shake, counter, C
@@ -15,9 +15,6 @@ SRC = HERE / "korea-v3"
 REPO = HERE.resolve().parents[3]          # 저장소 루트(assets/templates/haru-shorts/tools → 루트)
 FONTS = REPO / "assets" / "fonts"          # Pretendard 는 저장소 공용 글꼴을 쓴다(같은 파일)
 W, H = 1080, 1920
-# ★ 2026-12-02 저장소로 옮기며 기본을 제미나이로(운영자: "구글 음성 기본"). Edge 로 시험하려면 TTS_ENGINE=edge.
-GEMINI = os.getenv("TTS_ENGINE", "gemini") == "gemini"
-VOICE = {"T": "pt-BR-ThalitaMultilingualNeural", "H": "ko-KR-HyunsuMultilingualNeural"}
 NAME = {"T": "하나 박사", "H": "주린이"}
 COL = {"T": C["yel"], "H": C["pink"]}
 OUTRO = ["T", "2027년 전체 전망은 하루지식하나 롱폼에서 봐."]
@@ -71,15 +68,6 @@ def _gemini_tts(text, spk, out):
     os.replace(str(out) + ".wav", out)
 
 
-async def _tts(text, voice, out):
-    import edge_tts
-    c = edge_tts.Communicate(text, voice, rate="+25%")
-    with open(out, "wb") as f:
-        async for ch in c.stream():
-            if ch["type"] == "audio":
-                f.write(ch["data"])
-
-
 def _ff(*a):
     subprocess.run(["ffmpeg", "-v", "error", "-y", *a], check=True)
 
@@ -94,6 +82,11 @@ def dur(f):
 
 
 def make_tts(sid):
+    # 음성은 제미나이만(2026-12-05 운영자). TTS_ENGINE 에 다른 값(edge 등)이 있으면 조용히 무시하지 않고 멈춘다.
+    if str(REPO) not in sys.path:
+        sys.path.insert(0, str(REPO))
+    from engine import config
+    config.validate_tts_provider(os.getenv("TTS_ENGINE") or "gemini", allowed=("gemini",), name="TTS_ENGINE")
     d = HERE / "shorts" / sid / "assets/audio"
     d.mkdir(parents=True, exist_ok=True)
     meta = {}
@@ -105,19 +98,16 @@ def make_tts(sid):
         for j, p in enumerate(parts):
             if p.strip(" ,"):
                 raw = d / f"_{i}_{j}.src"
-                for k in range(6):  # 무료 TTS 가 몰아서 부르면 가끔 빈 응답을 준다 — 쉬었다 다시
+                for k in range(6):  # TTS 를 몰아서 부르면 가끔 실패한다 — 쉬었다 다시
                     try:
-                        if GEMINI:
-                            _gemini_tts(p.strip(" ,"), spk, raw)
-                        else:
-                            asyncio.run(_tts(p.strip(" ,"), VOICE[spk], raw))
+                        _gemini_tts(p.strip(" ,"), spk, raw)
                         break
                     except Exception as exc:
                         if k == 5 or type(exc).__name__ == "GeminiTTSAuthError":   # 키·결제 오류는 다시 불러도 소용없다
                             raise
                         time.sleep(2 + 2 * k)
                 seg = d / f"_{i}_{j}.wav"
-                _ff("-i", str(raw), "-af", (f"atempo={GTEMPO}," if GEMINI else "") + TRIM, "-ar", "24000", "-ac", "1", str(seg))
+                _ff("-i", str(raw), "-af", f"atempo={GTEMPO}," + TRIM, "-ar", "24000", "-ac", "1", str(seg))
                 segs.append(seg)
             if j < len(parts) - 1:  # 욕 자리는 삐 소리
                 segs.append(SRC / "assets/sfx/beep.wav")
@@ -272,7 +262,7 @@ def build(sid):
     (root / "compositions").mkdir(exist_ok=True)
     DUR = json.loads((root / "assets/audio/durations.json").read_text(encoding="utf-8"))
 
-    L, E, caps, audios, t = [], [], [], [], 0.15
+    L, E, caps, audios, t = [], [], [], [], sh.get("lead", 0.15)   # lead: 표지만 보이는 시간(첫 대사 시작)
     for i, ln in enumerate(sh["lines"]):
         dd = DUR[str(i)]
         L.append(t); E.append(t + dd)
@@ -284,7 +274,7 @@ def build(sid):
     css, body, js, fx = FN[sid](L, E, total)
     if sh.get("cover"):  # 첫 줄 동안 실사 사진 + 큰 훅 문구, 끝나면 본편으로
         shutil.copy(HERE / "shorts/cover" / sh["cover"], root / "assets/cover.png")
-        ce = E[0] + 0.1
+        ce = sh.get("cover_until") or (E[0] + 0.1)   # cover_until: 표지가 빠지는 시각(없으면 첫 대사 끝)
         css += """
   #cover { position:absolute; inset:0; z-index:50; overflow:hidden; background:#000; }
   #cover img { position:absolute; inset:0; width:100%; height:100%; object-fit:cover; }
