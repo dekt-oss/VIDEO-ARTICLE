@@ -402,22 +402,37 @@ def _compact(text: str) -> str:
     return re.sub(r"(?<!\d) | (?!\d)", "", s)
 
 
-def _verbatim(quote: str, source: str) -> bool:
-    """_compact 된 인용이 _compact 된 원문에 있나. 숫자 중간·부호 뒤에서 잘라 낸 인용은 아니다."""
+# 앞 시점 탐지용 — 실적 표기 '2022A' 도 시점이다. _compact 뒤라 글자가 붙어 있어 끝  를 요구하지 않는다.
+_PRIOR_PERIOD_RE = re.compile(r"(?:19|20)\d{2}\s*[AFEP]|" + _CHART_PERIOD_RE.pattern, re.ASCII)
+
+
+def _verbatim(quote: str, source: str, unit: str = "", period: str = "") -> bool:
+    """_compact 된 인용이 _compact 된 원문에 있나. 숫자 중간·부호 뒤에서 잘라 낸 인용은 아니다.
+
+    가로형 표('3Q22, 3Q23 / 40조 50조')에서 앞 시점을 떼고 자른 인용도 아니다 — 인용 앞
+    config.EVIDENCE_CHART_PRIOR_WINDOW 글자 안에서 **같은 모양**(3Q22↔3Q23, 2022A↔2023)의 마지막 시점 표기와
+    인용 사이에 같은 단위 값이 없으면 거절. 모양이 다른 표기(제목의 '3분기')는 표 머리글로 보지 않는다.
+    """
     head = ""
     if quote[:1].isdigit():
         head = r"(?<!\d)(?<!\d\.)"
         if not _CHART_PERIOD_RE.match(quote):     # 시점 앞의 '-' 는 글머리표, 값 앞의 '-'·'△' 는 부호다
             head += r"(?<![\-−△▽▼])"
     tail = r"(?!\.?\d)" if quote[-1:].isdigit() else ""
-    # 가로형 표('3Q22 3Q23 / 40조 50조')에서 앞 시점을 떼고 자른 인용은 값이 다른 시점 칸이다.
-    prior = re.compile(r"(?:" + _CHART_PERIOD_RE.pattern + r")\s*$", re.ASCII)
-    return any(not prior.search(source[max(0, m.start() - 16):m.start()])
-               for m in re.finditer(head + re.escape(quote) + tail, source))
+    def orphaned(start: int) -> bool:
+        window = source[max(0, start - config.EVIDENCE_CHART_PRIOR_WINDOW):start]
+        marks = [m for m in _PRIOR_PERIOD_RE.finditer(window) if _period_shape(m.group(0)) == _period_shape(period)]
+        return bool(marks) and not _unit_values(window[marks[-1].end():], unit, False)
+    return any(not orphaned(m.start()) for m in re.finditer(head + re.escape(quote) + tail, source))
 
 
 def _period_key(period: str) -> str:
     return re.sub(r"년$", "", "".join(period.split())).upper()
+
+
+def _period_shape(period: str) -> str:
+    """'3Q23'→'9Q99', '2022A'→'9999' — 같은 표 머리글의 시점끼리만 같다(실적·전망 꼬리표는 무시)."""
+    return re.sub(r"\d", "9", _period_key(period)).rstrip("AFEP")
 
 
 def _unit_values(segment: str, unit: str, header: bool) -> list[float]:
@@ -492,7 +507,7 @@ def chart_value_in_source_quote(fact: dict[str, Any], source_text: str) -> bool 
     for ref in fact.get("source_refs") or []:
         quote = str(ref.get("quote") or "")
         if (unit and len(_squash(quote)) >= config.EVIDENCE_QUOTE_MIN_CHARS
-                and _verbatim(_compact(quote), source)
+                and _verbatim(_compact(quote), source, unit, str(fact.get("period") or ""))
                 and _quote_pairs_value(quote, str(fact.get("period") or ""), float(value), unit)):
             return True
     return False
