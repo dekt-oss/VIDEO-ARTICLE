@@ -5322,6 +5322,9 @@ HARU_SPEED: float = 1.1                               # 기본 템포(프리셋 
 HARU_SPEED_NUMBERS: float = 1.2                       # 금액·숫자가 몰린 줄
 HARU_LINE_GAP_SEC: float = 0.12                       # 줄 사이
 HARU_TAIL_SEC: float = 0.6                            # 마지막 줄 뒤 여유
+# 표지 반투명 그래프 카드. 꺼 둠(2026-12-08 운영자) — 막대 순서·인용 속 지표·변화량/컨센서스 값 오검증 구멍이 남아 있다.
+# 고친 뒤 실제 리포트로 확인하고 켠다. 꺼져 있으면 표지는 제목·태그·스티커만(경고 없음).
+HARU_COVER_CHART_ENABLED: bool = False
 HARU_COVER_UNTIL: float = 0.3                         # 표지(=섬네일) 보이는 시간
 HARU_LEAD_SEC: float = 0.35                           # 첫 대사 시작
 HARU_MIN_CUTS: int = 4

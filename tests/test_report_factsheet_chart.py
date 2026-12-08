@@ -10,6 +10,12 @@ import pytest
 from engine import config, report_evidence, report_factsheet
 from engine.motion import schema
 
+
+@pytest.fixture(autouse=True)
+def _cover_card_on(monkeypatch):
+    """카드 판정 로직 시험 — 운영 기본값은 꺼짐(config.HARU_COVER_CHART_ENABLED), 여기서만 켠다."""
+    monkeypatch.setattr(config, "HARU_COVER_CHART_ENABLED", True)
+
 ROOT = pathlib.Path(__file__).resolve().parents[1]
 SOURCE = "그림 3. 코스피 3분기 영업이익(십억원)\n3Q25 영업이익 84,272 십억원\n3Q26 영업이익 270,587 십억원\n"
 

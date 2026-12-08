@@ -199,7 +199,8 @@ def _cover_html(header: dict, first_bg: str) -> tuple[str, str]:
         rows.append(f'<div class="cl{j}">{body}</div>')
     img = f'<img src="assets/bg/{first_bg}.png">' if first_bg else ""
     sticker = esc(cv.get("sticker") or "")
-    chart = cv.get("chart")
+    # 저장된 옛 지시서를 다시 렌더할 때도 스위치를 따른다(정규화를 거치지 않는다).
+    chart = cv.get("chart") if config.HARU_COVER_CHART_ENABLED else None
     html = (f'<div id="cv" data-layout-allow-overlap>{img}<div class="cvd"></div>'
             f'<div class="cvt">{esc(cv.get("tag") or header.get("tag") or "")}</div>'
             f'<div class="cvl">{"".join(rows)}</div>'

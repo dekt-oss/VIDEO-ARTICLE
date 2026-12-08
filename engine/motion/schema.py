@@ -649,7 +649,8 @@ def normalize_haru_directive(obj: dict, fact_sheet: dict | None, broker: str = "
     cover = {"tag": _scrub_title(str(cv.get("tag") or ""), all_facts, warns)[:20], "lines": cover_lines or title,
              "highlight": hl if hl and any(hl in x for x in cover_lines) else "",
              "sticker": _scrub_title(str(cv.get("sticker") or ""), all_facts, warns)[:24],
-             "chart": _cover_chart(cv.get("chart"), fact_sheet, line, warns)}
+             "chart": _cover_chart(cv.get("chart"), fact_sheet, line, warns)
+                       if config.HARU_COVER_CHART_ENABLED else None}
     cost = haru_cost_usd(bgs)
     header = {
         "aspect_ratio": "9:16", "title_lines": title or ["오늘의 리포트"],

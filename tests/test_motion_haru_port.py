@@ -13,6 +13,12 @@ from engine import config, report_evidence, report_factsheet
 from engine.motion import directive as md
 from engine.motion import haru, schema
 
+
+@pytest.fixture(autouse=True)
+def _cover_card_on(monkeypatch):
+    """카드 판정 로직 시험 — 운영 기본값은 꺼짐(config.HARU_COVER_CHART_ENABLED), 여기서만 켠다."""
+    monkeypatch.setattr(config, "HARU_COVER_CHART_ENABLED", True)
+
 FIX = json.loads((Path(__file__).parent / "fixtures" / "haru_r4.json").read_text(encoding="utf-8"))
 SOURCE = "초대형 유조선 하루 운임\n3Q26 VLCC 운임 125,900달러\n4Q26 VLCC 운임 562,600달러\n"
 SERIES = [{"label": "3Q26", "fact_id": "q3"}, {"label": "4Q26", "fact_id": "q4"}]
@@ -303,3 +309,21 @@ def test_missing_png_is_extracted_from_the_mp4_once(monkeypatch, tmp_path, ok):
         assert uploads[-1] == "report/d1/j1_ko.png" and last["qa"]["thumbnail_url"].endswith(".png")
     else:
         assert len(uploads) == 1 and last["qa"]["motion_warnings"] == ["haru_thumbnail_missing"]
+
+
+def test_cover_card_is_off_by_default(monkeypatch):
+    """2026-12-08 운영자: 오검증 구멍이 남아 카드를 꺼 둔다 — 검증된 값이 있어도 표지에 카드가 없다(경고도 없음)."""
+    monkeypatch.undo()
+    assert config.HARU_COVER_CHART_ENABLED is False
+    d = _norm(_sheet())
+    assert d["header"]["cover"]["chart"] is None
+    assert not [w for w in d["header"].get("mode_warnings", []) if "cover_chart" in w]
+
+
+def test_stored_directive_with_a_chart_renders_no_card_when_off(monkeypatch):
+    """스위치를 끄기 전에 저장된 지시서(cover.chart 있음)를 다시 렌더해도 카드가 나가지 않는다."""
+    cover = _norm(_sheet())["header"]
+    assert cover["cover"]["chart"]                       # 켜진 상태에서 만든 지시서
+    monkeypatch.setattr(config, "HARU_COVER_CHART_ENABLED", False)
+    css, html = haru._cover_html(cover, "")
+    assert 'class="cvc"' not in html and "×" not in html and "top:1330px" in css
