@@ -2,13 +2,13 @@
 
     python -m scripts.drinks_pilot order   docs/drinks-pilot/gi-sake-v1.json --stage 1 --out <폴더>    # 주문서(0원)
     python -m scripts.drinks_pilot buy     docs/drinks-pilot/gi-sake-v1.json --stage 1 --out <폴더> --approval <결재 id>
-    python -m scripts.drinks_pilot preview docs/drinks-pilot/gi-sake-v1.json --stage 1 --out <폴더>    # 미리보기(0원)
+    python -m scripts.drinks_pilot preview docs/drinks-pilot/gi-sake-v1.json --stage 1 --out <폴더>    # 미리보기(제미나이 음성 몇 센트)
 
 규칙:
   · order 는 돈을 쓰지 않는다. 공급자에 실제로 갈 문장 전문과 금액을 주문서(order-stageN.md/json)로 남긴다.
   · buy 는 결재가 있어야 한다. 결재에 남긴 주문서 해시가 지금 주문서와 다르면 사지 않는다(보여드린 것과 다른 것을 사지 않게).
     상한·중복 구매·재시도 횟수는 DB(0054 drinks_hold_spend)가 막는다. 이미 산 것은 다시 쓴다(0원).
-  · preview 는 산 그림을 다시 쓰고 조립·음성(무료)만 한다. 사지 않은 장면이 있으면 멈춘다.
+  · preview 는 산 그림을 다시 쓰고 조립·음성(제미나이)만 한다. 사지 않은 장면이 있으면 멈춘다.
   · DB 는 SUPABASE_URL·SUPABASE_SERVICE_KEY 가 가리키는 곳(0054 적용 필요). 파일은 <폴더>/storage 아래에 둔다.
 """
 
@@ -171,7 +171,7 @@ def do_preview(spec: dict[str, Any], stage: str, out: str) -> str:
             images[n] = _from_cache(rpc, storage, f"scene-{p:02d}-x", spec, out)
         work = tempfile.mkdtemp(prefix="drinks_pilot_")
         try:
-            r = render_video({"plan": {"scenes": scenes}, "topic": spec["topic"]}, work, tts="edge", images=images)
+            r = render_video({"plan": {"scenes": scenes}, "topic": spec["topic"]}, work, tts="gemini", images=images)
             dest = os.path.join(out, "preview-stage1.mp4")
             shutil.copyfile(r.files[0]["path"], dest)
             for n in images:

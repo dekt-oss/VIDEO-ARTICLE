@@ -4,7 +4,9 @@
 import json, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
-from script import BEATS, VOICE, RATE, SPEED
+from script import BEATS
+sys.path.insert(0, str(Path(__file__).resolve().parents[4]))   # 저장소 루트
+from engine.motion.jjeri_class.schema import voice_spec
 
 root = Path(__file__).resolve().parent.parent
 W = {
@@ -56,7 +58,7 @@ W = {
 CHAPTERS = [('jar', 0, '막걸리 해부'), ('jar', 2, '항아리 속 발효'), ('jar', 4, '떠내기 vs 통째로'),
             ('sieve', 0, '통째로 거르기'), ('glass', 0, '한 잔에 담긴 것'), ('quiz', 0, '퀴즈 타임')]
 ep = {'format': 'jjeri_anatomy', 'version': 1, 'series': '째리의 술 해부', 'topic': '막걸리',
-      'voice': {'provider': 'edge', 'voice': VOICE, 'rate': RATE, 'atempo': SPEED},
+      'voice': voice_spec(),
       'keywords': [{'word': '막걸리', 'color': '#C2410C'}, {'word': '청주', 'color': '#B45309'}, {'word': '누룩', 'color': '#8A5A35'}, {'word': '탄산', 'color': '#2563EB'}],
       'chapters': [{'world': w, 'beat': i, 'title': t} for w, i, t in CHAPTERS],
       'window': {'clip_top': 424, 'clip_bottom': 1036, 'note': '그림 칸 = 창문. 카메라가 밀어도 제목·말풍선을 덮지 않는다'},

@@ -35,7 +35,7 @@
   - **하나 박사 대화형 `haru`(두 공장 공용, 2026-12-07)** — 대화 + 장면 배경 그림(편당 최대 8장, 실패 1회면 더 안 삼) + 2.5D 층. **2026-12-07 부터 두 공장 기본값**(운영자 결정).
     0원 확인: `python -m scripts.haru_preview tests/fixtures/haru_r4.json --audio-dir … --bg-dir …`. — `docs/deviation-haru-dialogue-engine.md`
   - **음성은 라인별 제미나이 묶음**(2026-12-02) — 술째리고 Alnilam, 하루 대화형 하나 박사 Laomedeia·상대역 Puck, 리포트 단독 하나 박사, 논문 단독 Puck(남).
-    정본 `config.GEMINI_TTS_PRESETS`(12-03 듣기 확인 통과, 전부 제미나이 기본 — 되돌리기는 라인별 edge 스위치). — `docs/deviation-line-voice-presets.md`
+    정본 `config.GEMINI_TTS_PRESETS`(12-03 듣기 확인 통과, 2026-12-05 부터 제미나이 전용 — Edge 폐지, `edge` 설정은 오류, 음성 실패는 잡 실패). — `docs/deviation-line-voice-presets.md`
   - 대시보드 작업 콘솔: ④⑤⑥ 이 **한 화면**(`web/components/WorkspaceClient.tsx`, 두 공장 공용).
     **돈이 나가거나 외부로 발행되는 라우트는 운영자 키 게이트**(`web/lib/apiGuard.ts`)를 거친다.
     **로그인은 없다**(0007 결정 유지). 큐 테이블은 anon 쓰기가 막혀 있어 Next 라우트가 service key 로 쓴다(`web/lib/supabase/admin.ts`).

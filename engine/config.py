@@ -1878,7 +1878,7 @@ DRINKS_REEL_SPEC: dict = {
     "fps_range": (23, 60), "video_codecs": ("h264", "hevc"), "audio_codec": "aac",
     "max_bytes": 300 * 1024 * 1024, "cover_mime": "image/jpeg", "cover_max_bytes": 8 * 1024 * 1024,
 }
-# 주류 릴스 템포·자막 앵커(2026-10-28). 조립 끝 배속은 TTS +10%(EDGE_TTS_RATE)와 겹쳐 5.9음절/초가 된다(실측).
+# 주류 릴스 템포·자막 앵커(2026-10-28). 조립 끝 배속은 당시 TTS +10% 와 겹쳐 5.9음절/초가 된다(실측).
 # 1.0× 로 내렸다가 운영자 판정 "말속도는 1.2배로"(2026-10-28)로 되돌렸다 — 논문 라인과 같은 1.2×. 경고 문턱도 그 위로.
 # drinks_render._guard_free 가 렌더 직전에 RENDER_PLAYBACK_SPEED 를 이 값으로 덮는다(논문·리포트 렌더는 그 함수를 지나지 않는다).
 DRINKS_PLAYBACK_SPEED: float = _get_float("DRINKS_PLAYBACK_SPEED", 1.2)
@@ -1935,13 +1935,30 @@ BGM_VOLUME: float = 0.18            # 기본 BGM 볼륨(나레이션 대비 낮�
 BGM_DUCK_THRESHOLD: float = 0.05    # sidechaincompress threshold
 BGM_DUCK_RATIO: int = 8             # 나레이션 구간 감쇠 비율
 
-# 제공자 선택(DV3). placeholder 는 키 불필요(조립 검증). 무료 실배선: edge(TTS).
+# 제공자 선택(DV3). placeholder 는 키 불필요(조립 검증).
 IMAGE_PROVIDER: str = os.getenv("IMAGE_PROVIDER", "placeholder")
 #: IMAGE_PROVIDER=reuse 일 때 그림을 꺼내 올 폴더(생성 호출 0·비용 0).
 #  돈 드는 것은 그림 생성 하나뿐이라, 지난 렌더의 진짜 그림을 재사용하면 나머지 전부
 #  (자막·범례·화살표·전후 분할·조립)를 사실대로 검증할 수 있다. 근거: providers/image._reuse_image.
 IMAGE_REUSE_DIR: str = os.getenv("IMAGE_REUSE_DIR", "")
-TTS_PROVIDER: str = os.getenv("TTS_PROVIDER", "placeholder")
+
+#: 2026-12-05 운영자: TTS 는 제미나이만(Edge 제거). google·elevenlabs 는 비교용으로 남은 선택지다.
+TTS_PROVIDER_CHOICES: tuple[str, ...] = ("gemini", "google", "elevenlabs")
+
+
+def validate_tts_provider(value: str, *, allow_placeholder: bool = False,
+                          allowed: tuple[str, ...] = TTS_PROVIDER_CHOICES, name: str = "TTS_PROVIDER") -> str:
+    """TTS 제공자 값 검문 — 모르는 값(edge 포함)은 조용히 바꾸지 않고 ValueError.
+
+    placeholder(네트워크 없는 가짜 음성)는 부르는 쪽이 allow_placeholder 로 밝힐 때만 통과한다.
+    """
+    ok = allowed + (("placeholder",) if allow_placeholder else ())
+    if value not in ok:
+        raise ValueError(f"{name}={value!r} 는 쓸 수 없습니다 — {'·'.join(ok)} 중 하나여야 합니다(Edge TTS 는 2026-12-05 제거)")
+    return value
+
+
+TTS_PROVIDER: str = validate_tts_provider(os.getenv("TTS_PROVIDER") or "placeholder", allow_placeholder=True)
 VIDEO_PROVIDER: str = os.getenv("VIDEO_PROVIDER", "placeholder")
 
 #: **한 푼도 나가지 않는** 제공자들. 캐시·원장·연속성 QA 가 전부 이 하나를 읽는다.
@@ -1961,41 +1978,11 @@ def image_is_paid() -> bool:
 def video_is_paid() -> bool:
     """이번 실행의 영상 생성이 **실제로 과금되는가**."""
     return VIDEO_PROVIDER not in FREE_PROVIDERS
-# Edge TTS 음성(무료, 키 불필요). 한국어 여성 SunHi 기본.
-# ★ 기본 음성을 Hyunsu 로 바꿨다(2026-09-09 운영자 청취 판정: "hyunsu 버전이 제일 나은데?").
-#   후보는 한국어 Edge 음성 3종 전부 + 기존 일래븐랩스 영어 음성(George)이었다.
-#   ★★ 일래븐랩스 한국어는 **못 쓴다** — 계정이 무료 등급이라 라이브러리 음성이 막혀 있고
-#     (`paid_plan_required`), 남는 21개가 전부 영어라 한국어를 시키면 억양이 튄다.
-#     쓰려면 유료 전환이 필요하다.
-#   ⚠ 한국어 Edge 음성 3종은 **단어 타임스탬프를 주지 않는다**(실측). 그래서 자막은 항상
-#     글자 수 비례 추정으로 배치된다 — `render._render_cut_clips` 의 그 폴백 경로를 볼 것.
-EDGE_TTS_VOICE: str = os.getenv("EDGE_TTS_VOICE", "ko-KR-HyunsuMultilingualNeural")
-# 나레이션 속도(Edge TTS rate). "+20%" ≈ 1.2배 빠름 → 컷 길이·전체 영상이 그만큼 짧아짐(자막 싱크 자동).
-# ★ +20% → +5% (2026-09-03 첫 실사형 렌더 실측 — 운영자: "음성이 식상하고 급하다").
-#   20% 빠르기는 20음절 문장을 4.4초에 밀어넣었고, 그 위에 숨 쉴 틈 0초가 겹쳐 '뚝뚝 끊김'이 됐다.
-#   음성 자체(SunHi)는 취향이라 운영자가 고른다 — 후보: ko-KR-InJoonNeural(남), ko-KR-HyunsuMultilingualNeural(남).
-# ★ +20% 로 되돌린다(운영자 지시 2026-09-05: "속도 보통보다 20% 가속"). 9/3 에 +5% 로 내린 건
-#   "뚝뚝 끊긴다"는 지적 때문이었는데, 그 원인은 속도가 아니라 **컷 골격이 문장 중간을 자른 것**
-#   (cut_skeleton, 9/4 수정)과 꼬리 여백 0초였다. 원인을 고쳤으니 속도는 운영자 취향으로 돌린다.
-# ★ +20% → +10% (2026-09-12 운영자 지시 "나레이션을 좀 자연스럽게"). 9/5 의 +20% 는 운영자가
-#   직접 정한 값이라 임의로 내리지 않았는데, 이번에 자연스러움을 요청해 한 단계만 낮춘다.
-#   같은 문장을 네 가지(현수 +20%/+10%, 인준 +10%, 선히 +10%)로 들려 드렸고, 고른 값이 있으면
-#   이 줄(또는 EDGE_TTS_RATE·EDGE_TTS_VOICE 환경변수)만 바꾸면 된다.
-EDGE_TTS_RATE: str = os.getenv("EDGE_TTS_RATE", "+10%")
-
 # ─────────────────────────────────────────────────────────────
-# TTS 제공자 3종 (운영자 지시 2026-09-05: "구글이랑 일래븐랩스 둘 다 써보자")
+# TTS 제공자 (TTS_PROVIDER = gemini | google | elevenlabs | placeholder)
 # ─────────────────────────────────────────────────────────────
-# TTS_PROVIDER = edge | google | elevenlabs | gemini | placeholder
-#
-# ★ 셋의 성질이 다르다. 고를 때 이 표를 본다:
-#     edge        무료·무제한 · **단어 타임스탬프 있음**(WordBoundary) → 자막 싱크 정밀
-#     google      무료 100만자/월(카드 등록) · 타임스탬프 없음 → 어절 청킹으로 자막
-#     elevenlabs  무료 1만자/월(편당 ~500자면 월 20편) · 타임스탬프 없음 · 톤이 가장 자연스럽다
-#
-# ★★ 타임스탬프가 없는 제공자는 자막이 **어절 청킹**으로 떨어진다(subtitles.chunk_text_by_rate).
-#   edge 만큼 정밀하지 않다 — 품질을 올리는 대신 싱크를 조금 잃는 교환이다.
-#   이 사실을 여기 적어 두는 이유: 나중에 "자막이 밀린다"는 신고가 오면 원인이 여기다.
+# ★ 셋 다 **단어 타임스탬프가 없다** → 자막이 **어절 청킹**으로 떨어진다(subtitles.chunk_text_by_rate).
+#   "자막이 밀린다"는 신고가 오면 원인이 여기다.
 
 # Google Cloud TTS — Chirp3/Neural2 한국어. 키는 API 키 하나로 충분하다(REST).
 GOOGLE_TTS_API_KEY: str = os.getenv("GOOGLE_TTS_API_KEY", "") or os.getenv("GEMINI_API_KEY", "")
@@ -2004,9 +1991,8 @@ GOOGLE_TTS_VOICE_BY_LANG: dict[str, str] = {
     "en": os.getenv("GOOGLE_TTS_VOICE_EN", "en-US-Chirp3-HD-Charon"),
 }
 GOOGLE_TTS_LANG_CODE: dict[str, str] = {"ko": "ko-KR", "en": "en-US"}
-# 속도. Edge 의 "+20%" 와 같은 뜻이 되도록 1.2 로 맞춘다.
-# ★ 1.2 → 1.1 (2026-09-12): 제공자 셋은 **같은 속도**를 겨눈다. Edge 만 내리면 제공자를 바꿀 때
-#   말 속도가 달라진다(tests/test_tts_providers.py::test_all_three_target_the_same_speed).
+# 속도. ★ 1.2 → 1.1 (2026-09-12 운영자 "나레이션을 좀 자연스럽게"). google·elevenlabs 는 **같은 속도**를 겨눈다
+#   (tests/test_tts_providers.py::test_all_three_target_the_same_speed).
 GOOGLE_TTS_SPEAKING_RATE: float = _get_float("GOOGLE_TTS_SPEAKING_RATE", 1.1)
 
 # ElevenLabs — 무료 1만자/월. 다국어 v2 모델이 한국어를 읽는다.
@@ -2067,12 +2053,15 @@ GEMINI_TTS_PRESETS: dict[str, dict] = {
     "paper_solo": {"model": _HARU_TTS_MODEL, "voice": "Puck", "speed": 1.25, "style": "", "qc": True, "qc_limit": 0.05,
                    "ref_hz": 151.5},
 }
-# 라인별 공급자 스위치. 2026-12-03 운영자 듣기 확인 통과로 리포트·논문도 gemini 기본(되돌리려면 edge).
-MOTION_TTS_PROVIDER: str = os.getenv("MOTION_TTS_PROVIDER", "gemini")          # 리포트 모션
-PAPER_MOTION_TTS_PROVIDER: str = os.getenv("PAPER_MOTION_TTS_PROVIDER", "gemini")   # 논문 2.5D
-# 주류 공장 TTS(영상 렌더·사진클레이 공통). 소유자 지시 2026-11-28 로 gemini 가 기본, edge 로 되돌리려면 DRINKS_TTS=edge.
-DRINKS_TTS_PROVIDER: str = os.getenv("DRINKS_TTS", "gemini")
-# 나레이션 발음 교정(TTS 입력 치환). Edge TTS 가 영문 약어를 이상하게 읽는 것 방지.
+# 라인별 공급자. 제미나이만(2026-12-05 운영자) — 다른 값(edge 포함)이 설정돼 있으면 시작할 때 오류.
+MOTION_TTS_PROVIDER: str = validate_tts_provider(os.getenv("MOTION_TTS_PROVIDER") or "gemini",           # 리포트 모션
+                                                 allowed=("gemini",), name="MOTION_TTS_PROVIDER")
+PAPER_MOTION_TTS_PROVIDER: str = validate_tts_provider(os.getenv("PAPER_MOTION_TTS_PROVIDER") or "gemini",   # 논문 2.5D
+                                                       allowed=("gemini",), name="PAPER_MOTION_TTS_PROVIDER")
+# 주류 공장 TTS(영상 렌더·사진클레이 공통). placeholder 는 무음 시험용.
+DRINKS_TTS_PROVIDER: str = validate_tts_provider(os.getenv("DRINKS_TTS") or "gemini",
+                                                 allowed=("gemini",), allow_placeholder=True, name="DRINKS_TTS")
+# 나레이션 발음 교정(TTS 입력 치환). TTS 가 영문 약어를 이상하게 읽는 것 방지.
 # 자막도 이 치환된 텍스트(=실제 발음)를 따라간다. 대소문자 무시 치환.
 TTS_PRONUNCIATION: dict[str, str] = {
     "arXiv": "아카이브",
@@ -2082,7 +2071,7 @@ TTS_PRONUNCIATION: dict[str, str] = {
 #:   "네이처(Nature)" → 한국어 TTS 가 "네이처 네이처" 로 두 번 읽어 상당히 부자연스럽다.
 #:   한글 괄호("1,260개(전체의 13%)")는 정보이므로 남긴다 — engine/speech_text.py.
 TTS_DROP_LATIN_GLOSS: bool = _get_bool("TTS_DROP_LATIN_GLOSS", True)
-# TTS 합성/조립 하드 타임아웃(초). Edge TTS wss 가 멈춰도 렌더 전체가 무한정 안 멈추게 한다.
+# TTS 합성/조립 하드 타임아웃(초). TTS 호출이 멈춰도 렌더 전체가 무한정 안 멈추게 한다.
 TTS_TIMEOUT_SEC: float = float(os.getenv("TTS_TIMEOUT_SEC", "45"))
 # 조립 전 컷 파일 최소 크기(바이트). 이보다 작으면 **빈 mp4** 로 보고 조립을 멈춘다.
 #
@@ -2096,7 +2085,7 @@ MIN_CUT_FILE_BYTES: int = int(os.getenv("MIN_CUT_FILE_BYTES", "4096"))
 # 【전체 재생속도】 완성된 영상 전체를 빠르게 한다. 1.0 이면 손대지 않는다(출력 불변).
 #
 # ★ 운영자 지시(2026-09-09): "내래이션과 전체 재생속도를 10% 정도는 증가시켜야할듯합니다."
-# ★★ **한 곳에서 한 번만** 건다. 나레이션 속도(EDGE_TTS_RATE)와 영상 속도를 따로 올리면
+# ★★ **한 곳에서 한 번만** 건다. 나레이션 속도(TTS)와 영상 속도를 따로 올리면
 #   둘이 곱해져 체감이 20% 넘게 빨라지고, 자막·더킹 타이밍이 어긋난다.
 #   여기서는 조립이 끝난 파일에 영상(setpts)과 소리(atempo)를 **같은 비율로** 걸어
 #   싱크를 유지한 채 전체를 줄인다. 자막은 이미 구워져 있어 함께 빨라진다.
@@ -2600,7 +2589,6 @@ PRICING: dict[str, dict[str, float]] = {
     "veo-3.1-lite-generate-preview": {"video_720p_per_sec": 0.05},
     "veo-3.1-fast-generate-preview": {"video_720p_per_sec": 0.10},   # ⚠️ 착수 시 공식 확정
     "veo-3.1-generate-preview":      {"video_720p_per_sec": 0.40},
-    "edge-tts":                      {"tts_per_char": 0.0},          # 무료 등급
 }
 
 # 비용 가드(명세 §7-3). 편당(언어 1개 잡) 에셋 생성 비용 상한(USD), 컷별 재시도.
@@ -3199,11 +3187,6 @@ MANIM_FONT: str = os.getenv("MANIM_FONT", "NanumGothic")  # 한글 렌더(러너
 # ⑤ 이중언어(DV11). 언어 무관 에셋 1회 + 언어별 (b)TTS·(c)자막·(d)조립 2회.
 LANGUAGES: tuple[str, ...] = ("ko", "en")
 DEFAULT_LANG: str = "ko"
-# 언어별 Edge TTS 보이스(무료·키 불필요). 기존 EDGE_TTS_VOICE(ko)를 계승.
-EDGE_TTS_VOICE_BY_LANG: dict[str, str] = {
-    "ko": EDGE_TTS_VOICE,
-    "en": os.getenv("EDGE_TTS_VOICE_EN", "en-US-AriaNeural"),
-}
 # 언어별 자막 폰트(번인). 러너 설치 폰트 우선(ko: fonts-nanum). Pretendard/Montserrat 는 설치 시 교체.
 CAPTION_FONT: dict[str, str] = {
     "ko": SUBTITLE_FONT_NAME,
@@ -4153,7 +4136,7 @@ STORY_CLAIM_MIN: int = _get_int("STORY_CLAIM_MIN", 3)
 STORY_CLAIM_MAX: int = _get_int("STORY_CLAIM_MAX", 6)
 # §6 텍스트 밀도 — 읽기 속도(글자/초). 화면 텍스트가 컷 길이 안에 읽히는지 볼 때 쓴다.
 STORY_READ_CHARS_PER_SEC: float = _get_float("STORY_READ_CHARS_PER_SEC", 9.0)
-# ★ 발화 속도(글자/초). **렌더된 영상 68컷을 실측한 중앙값 7.64**(범위 5.9~8.7, KO/edge-tts).
+# ★ 발화 속도(글자/초). **렌더된 영상 68컷을 실측한 중앙값 7.64**(범위 5.9~8.7, KO — 옛 Edge 음성 실측).
 #   왜 필요한가: 컷 길이는 초안이 적어 둔 duration_sec 가 아니라 **나레이션 실측 길이**로
 #   나간다(engine/assemble.py:119 "duration 은 나레이션 실측"). 그래서 나레이션을
 #   duration_sec 와 비교하면 렌더에 존재하지 않는 조건을 검사하게 된다 — 실제로 최근 초안
@@ -5177,8 +5160,6 @@ DRINKS_CLAY_MASCOT_TEXT: str = (
     "with navy pupils, exactly as in the reference image (draw only the bottle cap, not the orange square behind it)"
 )
 DRINKS_CLAY_MASCOT_SCENES: str = "first_last"      # 째리가 그림 속에 나오는 장면. 나머지 장면은 모서리 스티커로 나온다(코드가 그림)
-DRINKS_CLAY_TTS_VOICE: str = "ko-KR-HyunsuMultilingualNeural"   # 2026-11-10 운영자 비교 청취로 확정(InJoon·SunHi·ElevenLabs 탈락)
-DRINKS_CLAY_TTS_RATE: str = "+45%"                 # 1.1 → 1.32 → 1.45배(운영자가 두 번 올림)
 DRINKS_CLAY_SCENE_GAP_SEC: float = 0.10            # 장면 사이 숨
 DRINKS_CLAY_FPS: int = 30
 DRINKS_CLAY_ZOOM_MAX: float = 1.08                 # 장면마다 그림이 1.0↔1.08배로 천천히 다가가거나 물러난다(정지 화면으로 안 보이게, 2026-11-15)
@@ -5301,7 +5282,6 @@ MOTION_VERSION: str = "motion"
 MOTION_LANGS: tuple[str, ...] = ("ko",)              # 장면 글자가 한국어라 영어 렌더는 지원하지 않는다
 MOTION_HYPERFRAMES_PKG: str = os.getenv("MOTION_HYPERFRAMES_PKG", "hyperframes@0.9.72")
 MOTION_RENDER_TIMEOUT_SEC: int = _get_int("MOTION_RENDER_TIMEOUT_SEC", 1500)
-MOTION_TTS_SPEED: float = _get_float("MOTION_TTS_SPEED", 1.2)   # 채널 기본 1.2배속(손작업 3편과 같다)
 MOTION_TTS_RETRIES: int = 2                            # 컷 하나 TTS 실패 시 재시도 횟수(그래도 실패면 잡 실패)
 MOTION_VO_LEAD_SEC: float = 0.10                       # 장면 시작 뒤 음성 시작
 MOTION_SCENE_PAD_SEC: float = 0.30                     # 장면 끝 여유
@@ -5375,9 +5355,6 @@ JJERI_TYPE_INTERVAL = 0.12
 JJERI_READ_BASE = 0.5
 JJERI_READ_PER_WORD = 0.3
 
-JJERI_VOICE = "ko-KR-HyunsuMultilingualNeural"
-JJERI_RATE = "+10%"
-JJERI_ATEMPO = 1.055
 JJERI_TTS_RETRIES = 2
 JJERI_SILENCE_DB = "-40dB"
 JJERI_SILENCE_SEC = 0.05

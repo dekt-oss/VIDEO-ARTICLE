@@ -23,7 +23,7 @@
 cd assets/productions/sake-meika-ep01-juyondai
 python tools/fetch_refs.py && python tools/cuts.py        # 참고 사진 받기(sha256 대조)·잘라내기
 python tools/script.py                                    # 대본 = 확정 원문인지 검사
-SSL_CERT_FILE=<CA> python tools/tts.py                    # 음성을 바꿀 때만(Edge TTS, 네트워크)
+python tools/tts.py                                      # 음성을 바꿀 때만(제미나이 TTS, 유료 몇 센트 · 커밋된 음성은 옛 Edge)
 python tools/build.py                                     # 장면·index.html·SRT·timeline.json (공개본: --final)
 npx --yes hyperframes@0.9.72 check --safe-zone reels
 npx --yes hyperframes@0.9.72 render --strict -o renders/raw.mp4

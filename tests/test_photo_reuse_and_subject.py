@@ -86,8 +86,8 @@ def test_subject_regex_actually_matches():
 
 # ── TTS ─────────────────────────────────────────────────────
 def test_tts_rate_is_what_the_operator_last_asked_for():
-    """9/3 +5% → 9/5 +20%(운영자) → 9/12 +10%(운영자: "나레이션을 좀 자연스럽게").
+    """12-05 Edge 제거 — 지금 속도는 운영자가 통과시킨 제미나이 묶음 값(12-03 듣기 확인).
 
     값 자체가 아니라 **운영자가 마지막에 말한 값인지**를 지킨다.
     """
-    assert config.EDGE_TTS_RATE == "+10%"
+    assert (config.GEMINI_TTS_PRESETS["paper_solo"]["speed"], config.GEMINI_TTS_PRESETS["drinks"]["speed"]) == (1.25, 1.40)

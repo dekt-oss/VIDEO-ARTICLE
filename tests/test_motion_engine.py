@@ -1,6 +1,6 @@
 """모션그래픽(motion) 리포트 엔진 — docs/plans/2026-11-24-motion-graphics-engine.md §3·§8.
 
-렌더(npx·Edge TTS)는 돌리지 않는다. 정규화·숫자 검문·템플릿 HTML·배선(그림 API 0회)만 본다.
+렌더(npx·TTS)는 돌리지 않는다. 정규화·숫자 검문·템플릿 HTML·배선(그림 API 0회)만 본다.
 실렌더 확인: python -m scripts.motion_preview tests/fixtures/motion_usedcar.json
 """
 
@@ -245,18 +245,18 @@ def test_render_rejects_english():
 
 
 def test_tts_failure_raises_instead_of_silence(monkeypatch, tmp_path):
-    import edge_tts
+    from engine.providers import gemini_tts
 
-    class Boom:
-        def __init__(self, *a, **k):
-            pass
+    calls = []
 
-        async def save(self, path):
-            raise RuntimeError("NoAudioReceived")
+    def boom(*a, **k):
+        calls.append(1)
+        raise RuntimeError("429")
 
-    monkeypatch.setattr(edge_tts, "Communicate", Boom)
+    monkeypatch.setattr(gemini_tts, "synthesize", boom)
     with pytest.raises(RuntimeError, match="모션 TTS 실패"):
         build._tts("안녕", str(tmp_path / "a.mp3"))
+    assert len(calls) == config.MOTION_TTS_RETRIES + 1 and not list(tmp_path.iterdir())
 
 
 def test_report_directive_routes_motion_without_picture_pipeline(monkeypatch):

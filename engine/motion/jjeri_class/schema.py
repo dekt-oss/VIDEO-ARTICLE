@@ -6,6 +6,7 @@ import unicodedata
 from typing import Any
 
 from engine import config
+from engine.util import log
 from .language import EN_CARDINAL, MEASURE_CORE, QUANTITY_MODIFIER, noun_boundary, unit_core
 
 LIQUIDS = {"amber", "mahogany", "clear", "blend", "deep", "sherry"}
@@ -230,17 +231,14 @@ def _colors_valid(episode):
     return all(_text(word) and isinstance(color, str) and HEX.fullmatch(color) for word, color in pairs)
 
 
-EDGE_VOICE = {"provider": "edge", "voice": config.JJERI_VOICE, "rate": config.JJERI_RATE, "atempo": config.JJERI_ATEMPO}
-
-
-def _gemini_voice() -> dict[str, Any]:
-    p = config.GEMINI_TTS_PRESETS["drinks"]
-    return {"provider": "gemini", "model": p["model"], "voice": p["voice"], "speed": p["speed"]}
+#: 2026-11-28 전에 승인된 지시서의 옛 음성 칸. 읽을 때 거부하지 않되 값은 쓰지 않는다 — 합성은 항상 제미나이(2026-12-05 Edge 제거).
+EDGE_VOICE = {"provider": "edge", "voice": "ko-KR-HyunsuMultilingualNeural", "rate": "+10%", "atempo": 1.055}
 
 
 def voice_spec() -> dict[str, Any]:
-    """지금 째리 음성 규격. 술째리고는 제미나이 Alnilam(2026-11-28 운영자 지정)이 기본, DRINKS_TTS=edge 면 옛 Edge."""
-    return _gemini_voice() if config.DRINKS_TTS_PROVIDER == "gemini" else dict(EDGE_VOICE)
+    """째리 음성 규격 — 술째리고 제미나이 Alnilam(2026-11-28 운영자 지정)."""
+    p = config.GEMINI_TTS_PRESETS["drinks"]
+    return {"provider": "gemini", "model": p["model"], "voice": p["voice"], "speed": p["speed"]}
 
 
 def validate_episode(episode: dict[str, Any], *, replay: bool = False) -> list[str]:
@@ -249,8 +247,9 @@ def validate_episode(episode: dict[str, Any], *, replay: bool = False) -> list[s
     errors = []
     if episode.get("format") != "jjeri_class" or type(episode.get("version")) is not int or episode["version"] != 1:
         errors.append("format_invalid")
-    # 제미나이·Edge 두 규격 모두 통과(스위치를 어느 쪽으로 돌려도 승인된 지시서가 막히지 않게) — 실제 합성은 지금 스위치를 따른다.
-    if episode.get("voice") not in (_gemini_voice(), EDGE_VOICE):
+    if episode.get("voice") == EDGE_VOICE:
+        log.warning("옛 Edge 음성 칸이 든 지시서 — 칸은 무시하고 제미나이로 합성한다")
+    elif episode.get("voice") != voice_spec():
         errors.append("voice_invalid")
     if not _colors_valid(episode) or not all(_text(episode.get(key)) for key in ("series", "episode", "topic", "caption_draft")):
         errors.append("metadata_invalid")

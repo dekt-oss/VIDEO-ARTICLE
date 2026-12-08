@@ -108,7 +108,7 @@ def motion_meta(directive: dict[str, Any]) -> dict[str, str]:
 
 def _process_motion_job(job_id: str, directive_id: str, directive: dict[str, Any], lang: str) -> str:
     """모션그래픽: HyperFrames 렌더 → QA(기록) → 업로드. 그림·영상 API 호출 0회.
-    비용은 음성뿐이다 — Edge 면 0, 제미나이(MOTION_TTS_PROVIDER=gemini)면 응답 토큰 × 단가(gemini_tts.SPENT)."""
+    비용은 음성(제미나이)뿐이다 — 응답 토큰 × 단가(gemini_tts.SPENT)."""
     from .motion import build as motion_build
     from .providers import gemini_tts
     gemini_tts.reset()
@@ -301,7 +301,8 @@ if __name__ == "__main__":
             footer = _disclaimer_footer(str(hdr.get("broker") or ""), config.DEFAULT_LANG)
             out = f"report_render_{sys.argv[1][:8]}.mp4"
             tmp = tempfile.mkdtemp(prefix="report_render_dbg_")
-            cut_files, cues, total, duck = render._render_cut_clips(d, tmp, lang=config.DEFAULT_LANG)
+            cut_files, cues, total, duck = render._render_cut_clips(d, tmp, lang=config.DEFAULT_LANG,
+                                                                    render_job_kind="report")
             ass = subtitles.build_ass(
                 cues, header_title=config.REPORT_SERIES_TITLE,
                 header_hook=str(hdr.get("hook_ko") or ""), total_sec=total,

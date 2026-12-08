@@ -72,7 +72,7 @@ jobs:
           if [ "${{ steps.check.outputs.has_rj }}" = "true" ] || [ "$MODE" = "render" ] || [ "$MODE" = "poll" ]; then
             sudo apt-get update
             sudo apt-get install -y ffmpeg fonts-nanum libcairo2-dev libpango1.0-dev pkg-config
-            pip install Pillow edge-tts manim
+            pip install Pillow numpy manim
           fi
 
       # 지시서 생성(LLM만) — mode=directive|poll 이고 대기 요청이 있을 때.
@@ -119,8 +119,8 @@ jobs:
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           ELEVENLABS_API_KEY: ${{ secrets.ELEVENLABS_API_KEY }}
           IMAGE_PROVIDER: ${{ vars.IMAGE_PROVIDER || 'gemini' }}
-          TTS_PROVIDER: ${{ vars.TTS_PROVIDER || 'edge' }}
-          # 리포트 모션 목소리: 하루 기준 하나 박사(Laomedeia·1.25, config.GEMINI_TTS_PRESETS["report_solo"]). Edge 로 되돌리려면 저장소 변수 edge.
+          TTS_PROVIDER: ${{ vars.TTS_PROVIDER || 'gemini' }}
+          # 리포트 모션 목소리: 하루 기준 하나 박사(Laomedeia·1.25, config.GEMINI_TTS_PRESETS["report_solo"]). TTS 는 제미나이만 — 저장소 변수에 edge 가 남아 있으면 잡이 실패한다.
           MOTION_TTS_PROVIDER: ${{ vars.MOTION_TTS_PROVIDER || 'gemini' }}
           VIDEO_PROVIDER: ${{ vars.VIDEO_PROVIDER || 'veo' }}
         run: python -m engine.report_render

@@ -70,6 +70,9 @@ def test_motion_tts_routes_by_provider(tmp_path, monkeypatch):
     monkeypatch.setattr(build, "_tts_gemini", lambda text, out, preset: got.append(preset) or 1.0)
     assert build._tts("가", str(tmp_path / "a.mp3"), provider="gemini") == 1.0
     assert got == ["report_solo"]                            # 리포트 기본 묶음 = 하나 박사
+    with pytest.raises(ValueError, match="MOTION_TTS_PROVIDER"):
+        build._tts("가", str(tmp_path / "a.mp3"), provider="edge")
+    assert got == ["report_solo"]
 
 
 def test_paper_worker_uses_paper_solo_and_records_actual_voice(tmp_path, monkeypatch):
