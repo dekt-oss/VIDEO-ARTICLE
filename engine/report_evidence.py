@@ -410,7 +410,10 @@ def _verbatim(quote: str, source: str) -> bool:
         if not _CHART_PERIOD_RE.match(quote):     # 시점 앞의 '-' 는 글머리표, 값 앞의 '-'·'△' 는 부호다
             head += r"(?<![\-−△▽▼])"
     tail = r"(?!\.?\d)" if quote[-1:].isdigit() else ""
-    return bool(re.search(head + re.escape(quote) + tail, source))
+    # 가로형 표('3Q22 3Q23 / 40조 50조')에서 앞 시점을 떼고 자른 인용은 값이 다른 시점 칸이다.
+    prior = re.compile(r"(?:" + _CHART_PERIOD_RE.pattern + r")\s*$", re.ASCII)
+    return any(not prior.search(source[max(0, m.start() - 16):m.start()])
+               for m in re.finditer(head + re.escape(quote) + tail, source))
 
 
 def _period_key(period: str) -> str:
@@ -448,8 +451,9 @@ def _unit_values(segment: str, unit: str, header: bool) -> list[float]:
 def _quote_pairs_value(quote: str, period: str, value: float, unit: str) -> bool:
     """인용 **하나** 안에서 period 의 값이 value 인가. 확신할 수 없으면 False.
 
-    시점이 하나면 그 뒤 첫 값(뒤에 없으면 앞의 값이 딱 하나일 때). 둘 이상이면 각 시점이 다음 시점 전까지를
-    소유한다 — 첫 시점 앞에 값이 있거나, 값 없는 시점(가로형 표)·같은 시점 중복이 있으면 모호하다.
+    각 시점은 다음 시점 전까지를 소유하고, 그 구간의 같은 단위 값이 **정확히 하나**여야 한다. 시점이 하나이고
+    뒤에 값이 없으면 '52조원(3Q23)' 처럼 바로 앞 괄호에 붙은 값 하나만 받는다. 시점이 둘 이상인데 첫 시점 앞에
+    값이 있거나, 값 없는 시점(가로형 표)·같은 시점 중복이 있으면 모호하다.
     """
     text = unicodedata.normalize("NFKC", quote)
     marks = list(_CHART_PERIOD_RE.finditer(text))
@@ -467,9 +471,13 @@ def _quote_pairs_value(quote: str, period: str, value: float, unit: str) -> bool
     before = _unit_values(text[:cut], unit, False) + _unit_values(text[cut:first], unit, header)
     ends = [m.start() for m in marks[1:]] + [len(text)]
     owned = [_unit_values(text[m.end():end], unit, header) for m, end in zip(marks, ends)]
-    if len(marks) == 1:
-        return owned[0][0] == value if owned[0] else before == [value]
-    if before or not all(owned):
+    if len(marks) == 1 and not owned[0]:
+        # 시점 뒤에 값이 없으면 '52조원(3Q23)' 처럼 값·단위 바로 뒤 괄호 안 시점만 받는다.
+        return before == [value] and bool(re.search(r"\d\s*(?:" + names + r")\s*\(\s*$", text[:first]))
+    if len(marks) > 1 and before:
+        return False
+    # 한 시점 구간에 같은 단위 값이 둘 이상이면('3Q23 전년 40조에서 50조로') 어느 쪽인지 모른다.
+    if any(len(o) != 1 for o in owned):
         return False
     return owned[keys.index(target)][0] == value
 
