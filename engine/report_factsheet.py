@@ -42,6 +42,7 @@ JSON only. 설명 문장·마크다운·코드펜스 금지.
       "value": <숫자만 (단위 제외, 예: 48.6). 수치 아니면 null>,
       "unit": "<단위 (예: 'x','%','원','억','조'). 없으면 ''>",
       "period": "<시점 (예: '2026F','1Q26','TTM'). 없으면 ''>",
+      "chart": "<그래프·표 시계열 값일 때만 그 그래프의 snake_case id. 아니면 ''>",
       "metric": "<지표명 (예: 'PER','영업이익','목표주가'). 없으면 ''>",
       "scope": "<company|segment|market. 기본 company>",
       "basis": "<broker_estimate|actual|consensus|company_guidance. 없으면 ''>",
@@ -64,16 +65,21 @@ JSON only. 설명 문장·마크다운·코드펜스 금지.
 ※ ★ source_refs 의 quote 는 **원문에 있는 문장 그대로**여야 한다. 코드가 원문과 대조해서
   없는 인용은 버리고 경고를 남긴다(engine/report_evidence.py) — 지어내면 반드시 걸린다.
   원문 전문이 주어지지 않았으면 source_refs 를 빈 배열로 둬라. 요약을 인용문인 척 넣지 마라.
+※ [그래프 값 — 영상 첫 화면 차트용] 리포트의 **가장 핵심인 그래프·표 1개**의 시계열 값은 number_facts 에 시점마다
+  하나씩 넣는다(시점 최대 {MAX_CHART_POINTS}개, 위 개수 상한에 포함). 같은 그래프끼리 같은 chart id(예: 'kospi_op_3q')를 쓰고
+  각 값의 period(예: '3Q22')·unit·source_refs 를 적는다. **그래프·표에 실제로 찍힌 값만** — 눈대중·계산·보간 금지.
+  그 숫자를 원문 글자 그대로 인용할 수 없으면 넣지 마라.
 ※ risks 는 **리포트가 실제로 말한 것만** 적는다. 리포트에 리스크 언급이 없으면 빈 배열로 둬라.
   ★ 예전에는 여기서 일반적 리스크를 지어내 넣으라고 시켰다 — 그건 환각을 명령한 것이었다."""
 
 # ★ 개수 상한을 프롬프트 문자열에 박는다. f-string 을 쓰지 않는 이유는 위 프롬프트에 JSON
 #   중괄호가 가득해서다 — 전부 이스케이프해야 하고, 한 번 어긋나면 조용히 깨진다.
-FACTSHEET_SYSTEM = FACTSHEET_SYSTEM.replace("{MAX_FACTS}", str(config.FACTSHEET_MAX_NUMBER_FACTS))
+FACTSHEET_SYSTEM = (FACTSHEET_SYSTEM.replace("{MAX_FACTS}", str(config.FACTSHEET_MAX_NUMBER_FACTS))
+                    .replace("{MAX_CHART_POINTS}", str(config.FACTSHEET_MAX_CHART_POINTS)))
 
 _LIST_KEYS = ("what", "basis", "risks")
 # number_facts 항목의 정규화 대상 필드(스칼라).
-_NUMBER_FACT_SCALARS = ("unit", "period", "metric", "basis", "attribution", "interpretation")
+_NUMBER_FACT_SCALARS = ("unit", "period", "chart", "metric", "basis", "attribution", "interpretation")
 
 
 def factsheet_user_prompt(report: dict[str, Any],
@@ -348,11 +354,40 @@ def _dedupe_semantic(facts: list[dict[str, Any]],
         dropped += 1
         # ★ 먼저 온 것을 무조건 남기지 않는다. 앞엣것에 쓸 만한 인용이 없고 뒤엣것에 있으면,
         #   **유일하게 근거 있는 판본**을 버리는 셈이다. 더 잘 뒷받침된 쪽을 남긴다.
+        lose = f
         if _usable_refs(out[prev], source_text) == 0 and _usable_refs(f, source_text) > 0:
             f["fact_id"] = out[prev]["fact_id"]      # 참조 dangling 방지
-            out[prev] = f
+            lose, out[prev] = out[prev], f
+        # 본문 수치와 겹쳐 버려지는 쪽이 그래프 값이면 표시는 남긴다 — 아니면 차트에 이 시점이 빠진다.
+        if lose.get("chart") and not out[prev].get("chart"):
+            out[prev]["chart"], out[prev]["period"] = lose["chart"], lose["period"]
     if dropped:
         log.info("number_facts 의미 중복 %d건 제거", dropped)
+    return out
+
+
+def _trim_chart_facts(facts: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """그래프 값은 **그래프 1개·시점 상한**까지(프롬프트 지시를 코드가 강제). 순서는 그대로 둔다.
+
+    시점이 2개 이상인 첫 그래프를 고르고(없으면 첫 그래프), 넘치면 첫 시점 + 최근 시점들을 남긴다.
+    나머지 그래프 값은 버린다 — 일반 수치로 돌리면 다시 20개 예산을 먹는다.
+    """
+    graphs: dict[str, list[dict[str, Any]]] = {}
+    for f in facts:
+        if gid := str(f.get("chart") or "").strip():
+            graphs.setdefault(gid, []).append(f)
+    if not graphs:
+        return facts
+    points = next((g for g in graphs.values() if len({f.get("period") for f in g}) >= 2),
+                  next(iter(graphs.values())))
+    cap = max(0, min(config.FACTSHEET_MAX_CHART_POINTS,
+                     config.FACTSHEET_MAX_NUMBER_FACTS - config.FACTSHEET_MIN_NON_CHART_FACTS))
+    if len(points) > cap:
+        points = (points[:1] + points[len(points) - max(cap - 1, 0):])[:cap]
+    keep = {id(f) for f in points}
+    out = [f for f in facts if not str(f.get("chart") or "").strip() or id(f) in keep]
+    if len(out) < len(facts):
+        log.warning("그래프 값 %d건 제거 — 그래프 1개·시점 최대 %d개", len(facts) - len(out), cap)
     return out
 
 
@@ -389,24 +424,28 @@ def normalize_factsheet(obj: dict[str, Any],
     #    _dedupe_fact_ids 는 id 중복만 개명할 뿐 의미 중복을 걸러 주지 않는다(리뷰 지적).
     # ★ 원문이 있으면 인용의 **실재 여부**까지 보고 고른다. 없으면 길이만 본다.
     source_text = str((packet or {}).get("text") or "")
-    facts = _dedupe_semantic(facts, source_text)
+    facts = _trim_chart_facts(_dedupe_semantic(facts, source_text))
     # ③ 프롬프트의 개수 지시를 코드가 다시 강제한다.
     if len(facts) > config.FACTSHEET_MAX_NUMBER_FACTS:
         log.warning("number_facts %d개 → 상한 %d개로 자른다", len(facts),
                     config.FACTSHEET_MAX_NUMBER_FACTS)
-        kept, cut = (facts[:config.FACTSHEET_MAX_NUMBER_FACTS],
-                     facts[config.FACTSHEET_MAX_NUMBER_FACTS:])
+        # 그래프 값(위에서 상한 이하)은 자리를 지키고, 남은 예산을 일반 수치가 앞에서부터 채운다.
+        body = [f for f in facts if not str(f.get("chart") or "").strip()]
+        cut = body[config.FACTSHEET_MAX_NUMBER_FACTS - (len(facts) - len(body)):]
+        dropped = {id(f) for f in cut}
+        kept = [f for f in facts if id(f) not in dropped]
         # ★ 앞에서부터 자르는 원칙은 지킨다(모델이 중요한 것부터 쓰도록 프롬프트가 지시한다).
         #   단 **한 가지 경우만 예외다**: 남긴 20개에 쓸 만한 인용이 하나도 없는데 잘려 나갈
         #   쪽에는 있는 경우. 그대로 두면 attach_evidence 가 no_fact_has_source_ref 로 시트를
         #   통째로 막는다 — 근거가 있었는데 우리가 버려서 막히는 것이다(리뷰 지적).
-        #   순서를 흔들지 않게 **맨 뒤 한 자리만** 인용 있는 첫 사실로 바꾼다.
+        #   순서를 흔들지 않게 **일반 수치의 맨 뒤 한 자리만** 인용 있는 첫 사실로 바꾼다.
         if kept and not any(_usable_refs(f, source_text) for f in kept):
             rescue = next((f for f in cut if _usable_refs(f, source_text)), None)
             if rescue is not None:
                 log.warning("상한 안에 인용이 하나도 없어 %s 를 살려 넣는다",
                             rescue.get("fact_id"))
-                kept[-1] = rescue
+                last = max(i for i, f in enumerate(kept) if not str(f.get("chart") or "").strip())
+                kept[last] = rescue
         facts = kept
     out["number_facts"] = _dedupe_fact_ids(facts)
     # numbers 는 display 에서 파생(기존 소비자 계약 유지: list[str]).

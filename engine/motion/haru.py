@@ -152,8 +152,41 @@ def _bg_html(spans: list[tuple[str, float, float]], assets: dict[str, dict], lay
 
 # ── 조립 ─────────────────────────────────────────────────────
 
+def _fit_px(text: str, width: float, cap: int) -> int:
+    """한 줄이 width 를 안 넘는 글자 크기(한글 ≈0.95em, 숫자·영문 ≈0.58em)."""
+    em = sum(0.95 if ord(ch) > 0x2E80 else 0.58 for ch in text) or 1.0
+    return min(cap, int(width / em))
+
+
+def _chart_card(chart: dict) -> str:
+    """반투명 그래프 카드(900×520, 손작업 thumbs/make_r4.py). 값 검증은 schema._cover_chart 가 끝냈다 — 그리기만 한다."""
+    esc = templates.esc
+    series = chart["series"]
+    n = len(series)
+    # 막대 2개는 가운데를 비워 화살표·×N 이 값 라벨과 겹치지 않게 한다.
+    centers, box = ((190.0, 710.0), 340.0) if n == 2 else (tuple(20 + 860 / n * (i + 0.5) for i in range(n)), 860 / n)
+    top = max(s["value"] for s in series) or 1.0
+    out = f'<div class="cvc"><div class="cch">{esc(chart.get("title"))}</div>'
+    for i, (s, x) in enumerate(zip(series, centers)):
+        h = max(8, round(300 * s["value"] / top))
+        last = " last" if i == n - 1 else ""
+        bw = min(200, int(box * 0.62))
+        out += (f'<div class="ccb{last}" style="left:{x - bw / 2:.0f}px;width:{bw}px;height:{h}px"></div>'
+                f'<div class="ccv{last}" style="left:{x - box / 2:.0f}px;width:{box:.0f}px;bottom:{70 + h + 10}px;'
+                f'font-size:{_fit_px(s["text"], box - 6, 56)}px">{esc(s["text"])}</div>'
+                f'<div class="ccl" style="left:{x - box / 2:.0f}px;width:{box:.0f}px;'
+                f'font-size:{_fit_px(s["label"], box - 6, 34)}px">{esc(s["label"])}</div>')
+    if chart.get("ratio"):
+        times = f'×{chart["ratio"]}'
+        out += (f'<svg width="180" height="188" viewBox="0 0 250 260" class="cca">'
+                f'<line x1="30" y1="235" x2="185" y2="80" stroke="{C["yel"]}" stroke-width="34" stroke-linecap="round"/>'
+                f'<polygon points="235,25 218,128 130,42" fill="{C["yel"]}"/></svg>'
+                f'<div class="ccx" style="font-size:{_fit_px(times, 180, 96)}px">{esc(times)}</div>')
+    return out + '</div>'
+
+
 def _cover_html(header: dict, first_bg: str) -> tuple[str, str]:
-    """표지 = 섬네일 = 첫 화면(0.3초). 배경 그림 + 빨간 태그 + 제목 3줄 + 질문 스티커."""
+    """표지 = 섬네일 = 첫 화면(0.3초). 배경 그림 + 빨간 태그 + 제목 3줄 + 질문 스티커 + (검증된 값이 있으면) 그래프 카드."""
     cv = header.get("cover") or {}
     lines = [str(x) for x in (cv.get("lines") or header.get("title_lines") or [])][:3]
     punch = str(cv.get("highlight") or "")
@@ -166,10 +199,12 @@ def _cover_html(header: dict, first_bg: str) -> tuple[str, str]:
         rows.append(f'<div class="cl{j}">{body}</div>')
     img = f'<img src="assets/bg/{first_bg}.png">' if first_bg else ""
     sticker = esc(cv.get("sticker") or "")
+    chart = cv.get("chart")
     html = (f'<div id="cv" data-layout-allow-overlap>{img}<div class="cvd"></div>'
             f'<div class="cvt">{esc(cv.get("tag") or header.get("tag") or "")}</div>'
             f'<div class="cvl">{"".join(rows)}</div>'
-            + (f'<div class="cvs">{sticker}</div>' if sticker else "") + '</div>')
+            + (f'<div class="cvs">{sticker}</div>' if sticker else "")
+            + (_chart_card(chart) if chart else "") + '</div>')
     css = f"""
   #cv {{ position:absolute; inset:0; z-index:50; background:#05070F; overflow:hidden; }}
   #cv img {{ position:absolute; inset:0; width:1080px; height:1920px; object-fit:cover; }}
@@ -178,7 +213,18 @@ def _cover_html(header: dict, first_bg: str) -> tuple[str, str]:
   #cv .cvl {{ position:absolute; left:40px; right:40px; top:260px; text-align:center; color:#fff; font-weight:900; letter-spacing:-0.03em; word-break:keep-all; text-shadow:0 8px 0 rgba(0,0,0,.55); }}
   #cv .cl0 {{ font-size:64px; }} #cv .cl1 {{ font-size:110px; line-height:1.1; }} #cv .cl2 {{ font-size:70px; }}
   #cv .cvl b {{ color:{C['yel']}; font-size:140px; }}
-  #cv .cvs {{ position:absolute; left:50%; top:1330px; transform:translateX(-50%) rotate(-4deg); background:{C['yel']}; color:#0E1A2B; font-size:52px; font-weight:900; padding:14px 34px; border-radius:20px; white-space:nowrap; }}"""
+  #cv .cvs {{ position:absolute; left:50%; top:{680 if chart else 1330}px; transform:translateX(-50%) rotate(-4deg); background:{C['yel']}; color:#0E1A2B; font-size:52px; font-weight:900; padding:14px 34px; border-radius:20px; white-space:nowrap; }}"""
+    if chart:
+        css += f"""
+  #cv .cvc {{ position:absolute; left:90px; top:880px; width:900px; height:520px; border-radius:28px; background:rgba(10,16,28,.32); border:2px solid rgba(255,255,255,.35); color:#fff; font-weight:900; }}
+  #cv .cvc div, #cv .cvc svg {{ position:absolute; white-space:nowrap; }}
+  #cv .cch {{ left:40px; top:26px; font-size:36px; font-weight:800; text-shadow:0 3px 8px #000; }}
+  #cv .ccb {{ bottom:70px; border-radius:12px 12px 0 0; background:#8A97AE; }}
+  #cv .ccb.last {{ background:{C['red']}; box-shadow:0 0 40px {C['red']}88; }}
+  #cv .ccv {{ text-align:center; text-shadow:0 3px 10px #000; }} #cv .ccv.last {{ color:{C['yel']}; }}
+  #cv .ccl {{ bottom:20px; text-align:center; font-weight:800; text-shadow:0 3px 8px #000; }}
+  #cv .cca {{ left:360px; top:250px; filter:drop-shadow(0 6px 10px rgba(0,0,0,.7)); }}
+  #cv .ccx {{ left:360px; width:180px; top:140px; text-align:center; color:{C['yel']}; text-shadow:0 4px 10px #000; }}"""
     return css, html
 
 
@@ -526,9 +572,9 @@ def asset_fetch(kind: str, directive_id: str, render_job_id: str | None) -> tupl
 
 def run_job(kind: str, job_id: str, directive_id: str, directive: dict, lang: str, meta: dict, *,
             update: Callable[..., None], set_status: Callable[[str, str], None],
-            upload: Callable[[str, str], str], dest: str) -> str:
+            upload: Callable[..., str], dest: str) -> str:
     """렌더 잡 1건(두 공장 공용): 배경(캐시·원장) + 음성 → 렌더 → QA(기록) → 업로드.
-    update = 잡 행 갱신(report_db/db.update_*render_job), set_status = 지시서 상태, upload = (로컬, 경로) → URL."""
+    update = 잡 행 갱신(report_db/db.update_*render_job), set_status = 지시서 상태, upload = (로컬, 경로[, 형식]) → URL."""
     from .. import render_qa
     from .. import stage_metrics as sm
     from ..providers import gemini_tts
@@ -552,6 +598,14 @@ def run_job(kind: str, job_id: str, directive_id: str, directive: dict, lang: st
     qa["motion_warnings"] = res["warnings"] + ([f"scene_bg_failed:{spent['failed']}"] if spent["failed"] else [])
     with sm.stage(metrics, "upload"):
         url = upload(res["mp4"], dest)
+        if res.get("thumb"):     # 섬네일(첫 프레임=표지)은 mp4 옆에 .png 로. 실패해도 영상은 나간다.
+            try:
+                qa["thumbnail_url"] = upload(res["thumb"], Path(dest).with_suffix(".png").as_posix(), "image/png")
+            except Exception as exc:  # noqa: BLE001
+                log.warning("섬네일 업로드 실패 — 영상은 그대로 둔다: %s", exc)
+                qa["motion_warnings"].append("haru_thumbnail_upload_failed")
+        else:
+            qa["motion_warnings"].append("haru_thumbnail_missing")
     metrics["total_ms"] = sm.total_ms(metrics)
     qa["stage_ms"] = metrics
     verdict = "failed" if qa.get("hard_fail") else "done"
