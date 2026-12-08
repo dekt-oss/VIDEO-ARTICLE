@@ -503,6 +503,8 @@ export interface DirectiveHeader {
 
 export interface Cut {
   cut_no: number;
+  /** 대화형(haru) 대사. 있으면 narration_ko 는 이 줄들을 이어 붙인 파생값이다. */
+  lines?: { who: "host" | "guest"; text: string }[];
   scene_kind?: SceneKind; // ③ 다양성 래더(고효율=코드 클립, 그 외=스틸)
   narration_ko: string;
   narration_en: string;

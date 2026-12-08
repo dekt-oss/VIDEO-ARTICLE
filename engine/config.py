@@ -327,6 +327,18 @@ LLM_FACTSHEET_MAX_TOKENS: int = _get_int("LLM_FACTSHEET_MAX_TOKENS", 16384)
 #   품질에도 맞다 — 25초 영상에 쓸 수 있는 수치는 어차피 몇 개뿐이고, 30개짜리 Fact Sheet 는
 #   고르는 일을 하류로 떠넘긴 것에 불과하다.
 FACTSHEET_MAX_NUMBER_FACTS: int = _get_int("FACTSHEET_MAX_NUMBER_FACTS", 20)
+# 표지 차트용 그래프 값(리포트, number_facts 의 chart) — 핵심 그래프 1개의 시점 상한. 위 개수 예산 안에 든다.
+FACTSHEET_MAX_CHART_POINTS: int = _get_int("FACTSHEET_MAX_CHART_POINTS", 6)
+# 위 예산 중 그래프가 아닌 수치 몫의 하한 — 그래프 값이 핵심 수치(목표주가·실적)를 밀어내지 못한다.
+FACTSHEET_MIN_NON_CHART_FACTS: int = 14
+# 표지 차트 판정 전용 단위 별칭(report_evidence._UNIT_ALIASES 에 더한다 — 근거 게이트의 unit_norm 은 안 바뀐다).
+EVIDENCE_CHART_UNIT_ALIASES: dict[str, str] = {"십억원": "십억원", "십억": "십억원", "백만원": "백만원"}
+# 인용에서 단위 글자 뒤에 이것이 이어지면 다른 단위다('억' 뒤 '달러', '%' 뒤 'p').
+EVIDENCE_CHART_UNIT_CONTINUATION: str = r"\s*(?:달러|불|엔|위안|유로|원|USD|[pP]|포인트)"
+# 표지 차트 인용 앞에서 '떼어 낸 앞 시점'을 찾는 범위(글자, 공백 지운 원문 기준).
+EVIDENCE_CHART_PRIOR_WINDOW: int = 40
+# 표지 차트 인용 뒤에서 '잘라 낸 뒷값'을 찾는 범위(글자, 같은 기준).
+EVIDENCE_CHART_NEXT_WINDOW: int = 40
 # 논문 Fact Sheet 의 claim 상한. ★ 같은 사고가 논문 라인에서 재현됐다(2026-08-29):
 #   원문 전문(34,835자)을 추출 프롬프트에 넣자 **16384 토큰에서 잘렸다** — 리포트 라인이
 #   2026-08-03 에 겪은 것과 같은 자리다. claim 하나가 20개 필드(population·sample_size·
@@ -5279,6 +5291,10 @@ DRINKS_CAPTION_CTA_DEFAULT: str = DRINKS_CARD_FOLLOW_LINE1
 # ─────────────────────────────────────────────────────────────
 REPORT_ONLY_VERSIONS: tuple[str, ...] = ("motion",)
 MOTION_VERSION: str = "motion"
+# 검문이 숫자 앞(공백 허용)에서 읽는 부호 표기 → 토큰 부호("" = 양, "-" = 음). △ 는 한국 재무 표기에서 감소(음)다.
+MOTION_SIGN_MARKS: dict[str, str] = {
+    "(-)": "-", "(+)": "", "-": "-", "−": "-", "+": "", "▲": "", "▼": "-", "△": "-", "▽": "-",
+}
 MOTION_LANGS: tuple[str, ...] = ("ko",)              # 장면 글자가 한국어라 영어 렌더는 지원하지 않는다
 MOTION_HYPERFRAMES_PKG: str = os.getenv("MOTION_HYPERFRAMES_PKG", "hyperframes@0.9.72")
 MOTION_RENDER_TIMEOUT_SEC: int = _get_int("MOTION_RENDER_TIMEOUT_SEC", 1500)
@@ -5306,6 +5322,9 @@ HARU_SPEED: float = 1.1                               # 기본 템포(프리셋 
 HARU_SPEED_NUMBERS: float = 1.2                       # 금액·숫자가 몰린 줄
 HARU_LINE_GAP_SEC: float = 0.12                       # 줄 사이
 HARU_TAIL_SEC: float = 0.6                            # 마지막 줄 뒤 여유
+# 표지 반투명 그래프 카드. 꺼 둠(2026-12-08 운영자) — 막대 순서·인용 속 지표·변화량/컨센서스 값 오검증 구멍이 남아 있다.
+# 고친 뒤 실제 리포트로 확인하고 켠다. 꺼져 있으면 표지는 제목·태그·스티커만(경고 없음).
+HARU_COVER_CHART_ENABLED: bool = False
 HARU_COVER_UNTIL: float = 0.3                         # 표지(=섬네일) 보이는 시간
 HARU_LEAD_SEC: float = 0.35                           # 첫 대사 시작
 HARU_MIN_CUTS: int = 4

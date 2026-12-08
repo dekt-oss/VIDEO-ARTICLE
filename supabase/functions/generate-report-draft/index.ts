@@ -42,6 +42,9 @@ const FACTSHEET_MAX_TOKENS = Number(Deno.env.get("LLM_FACTSHEET_MAX_TOKENS") ?? 
 // engine/config.py:FACTSHEET_MAX_NUMBER_FACTS 트윈. 상한 없는 배열이라 모델이 반복 생성해
 // 16384 토큰까지 채우고 잘렸다(실측) — 개수를 묶는 것이 상한을 올리는 것보다 확실하다.
 const MAX_NUMBER_FACTS = Number(Deno.env.get("FACTSHEET_MAX_NUMBER_FACTS") ?? "20");
+// engine/config.py:FACTSHEET_MAX_CHART_POINTS 트윈.
+const MAX_CHART_POINTS = Number(Deno.env.get("FACTSHEET_MAX_CHART_POINTS") ?? "6");
+const MIN_NON_CHART_FACTS = 14;   // FACTSHEET_MIN_NON_CHART_FACTS 트윈
 const CALL_TIMEOUT_MS = 60_000;
 
 // engine/config.py 트윈 — EVIDENCE_QUOTE_MAX_CHARS · EVIDENCE_MAX_SOURCE_REFS ·
@@ -89,6 +92,7 @@ JSON only. 설명 문장·마크다운·코드펜스 금지.
       "value": <숫자만 (단위 제외). 수치 아니면 null>,
       "unit": "<단위 (예: 'x','%','원','억','조'). 없으면 ''>",
       "period": "<시점 (예: '2026F','1Q26','TTM'). 없으면 ''>",
+      "chart": "<그래프·표 시계열 값일 때만 그 그래프의 snake_case id. 아니면 ''>",
       "metric": "<지표명 (예: 'PER','영업이익','목표주가'). 없으면 ''>",
       "comparator": { "basis": "<비교 기준 (컨센서스·전년 동기·직전 분기 등). 없으면 ''>",
                       "value": "<비교 대상 값. 없으면 ''>" },
@@ -102,9 +106,14 @@ JSON only. 설명 문장·마크다운·코드펜스 금지.
   같은 수치를 표현만 바꿔 반복하지 마라(예: '영업이익 860억' 과 '860억원 영업이익').
 ※ ★ source_refs 의 quote 는 **원문에 있는 문장 그대로**여야 한다. 원문 전문이 주어지지 않았으면
   빈 배열로 둬라 — 요약을 인용문인 척 넣지 마라.
+※ [그래프 값 — 영상 첫 화면 차트용] 리포트의 **가장 핵심인 그래프·표 1개**의 시계열 값은 number_facts 에 시점마다
+  하나씩 넣는다(시점 최대 {MAX_CHART_POINTS}개, 위 개수 상한에 포함). 같은 그래프끼리 같은 chart id(예: 'kospi_op_3q')를 쓰고
+  각 값의 period(예: '3Q22')·unit·source_refs 를 적는다. 그래프 값은 metric 을 반드시 적는다. **그래프·표에 실제로 찍힌 값만** — 눈대중·계산·보간 금지.
+  그 숫자를 원문 글자 그대로 인용할 수 없으면 넣지 마라.
 ※ risks 는 **리포트가 실제로 말한 것만** 적는다. 언급이 없으면 빈 배열로 둬라.
   ★ 예전에는 여기서 일반적 리스크를 지어내 넣으라고 시켰다 — 그건 환각을 명령한 것이었다.`
-  .replace("{MAX_FACTS}", String(MAX_NUMBER_FACTS));
+  .replace("{MAX_FACTS}", String(MAX_NUMBER_FACTS))
+  .replace("{MAX_CHART_POINTS}", String(MAX_CHART_POINTS));
 
 const SCRIPT_SYSTEM = `너는 증권사 리포트를 대중용 숏폼 대본으로 각색하는 작가다.
 JSON only. 설명·마크다운·코드펜스 금지.
@@ -462,7 +471,7 @@ function locateChunk(quote: string, chunks: any[]): string {
  *   만들었다. 그러면 대시보드로 만든 초안에는 근거 검증(§5)을 걸 대상 자체가 없다. */
 function normalizeNumberFact(item: any, index: number, chunks: any[] = []) {
   if (typeof item !== "object" || item === null || Array.isArray(item)) {
-    return { fact_id: `num_${index}`, value: null, unit: "", period: "", metric: "",
+    return { fact_id: `num_${index}`, value: null, unit: "", period: "", chart: "", metric: "",
              comparator: { basis: "", value: "" }, source_refs: [], display: String(item) };
   }
   const rawValue = item.value;
@@ -483,6 +492,7 @@ function normalizeNumberFact(item: any, index: number, chunks: any[] = []) {
   const sp = item.source_page;
   return {
     fact_id: fid, value, unit, period, metric,
+    chart: String(item.chart ?? ""),
     scope: String(item.scope ?? "company"),
     basis: String(item.basis ?? ""),
     attribution: String(item.attribution ?? ""),
@@ -499,6 +509,26 @@ function normalizeNumberFact(item: any, index: number, chunks: any[] = []) {
       }),
     display,
   };
+}
+
+/** engine/report_factsheet._trim_chart_facts 트윈 — 그래프 1개·시점 상한. */
+function trimChartFacts(facts: any[]): any[] {
+  const graphs = new Map<string, any[]>();
+  for (const f of facts) {
+    const gid = String(f.chart ?? "").trim();
+    if (gid) graphs.set(gid, [...(graphs.get(gid) ?? []), f]);
+  }
+  if (graphs.size === 0) return facts;
+  const all = [...graphs.values()];
+  let points = all.find((g) => new Set(g.map((f: any) => f.period)).size >= 2) ?? all[0];
+  const cap = Math.max(0, Math.min(MAX_CHART_POINTS, MAX_NUMBER_FACTS - MIN_NON_CHART_FACTS));
+  if (points.length > cap) {
+    points = [...points.slice(0, 1), ...points.slice(points.length - Math.max(cap - 1, 0))].slice(0, cap);
+  }
+  const keep = new Set(points);
+  const out = facts.filter((f: any) => !String(f.chart ?? "").trim() || keep.has(f));
+  if (out.length < facts.length) console.warn(`그래프 값 ${facts.length - out.length}건 제거 — 그래프 1개·시점 최대 ${cap}개`);
+  return out;
 }
 
 function normalizeFactsheet(obj: any, chunks: any[] = [], sourceText = "") {
@@ -559,22 +589,34 @@ function normalizeFactsheet(obj: any, chunks: any[] = [], sourceText = "") {
       weak ? squash(String(f.display ?? "")).toLowerCase() : ""].join("\u0000");
     const prev = keyAt.get(key);
     if (prev === undefined) { keyAt.set(key, kept.length); kept.push(f); continue; }
+    let lose = f;
     if (usableRefs(kept[prev]) === 0 && usableRefs(f) > 0) {
       f.fact_id = kept[prev].fact_id;      // 참조 dangling 방지
+      lose = kept[prev];
       kept[prev] = f;
     }
+    // 버려지는 쪽이 그래프 값이면 표시는 남긴다(engine/report_factsheet._dedupe_semantic 트윈).
+    if (lose.chart && !kept[prev].chart) {
+      kept[prev].chart = lose.chart;
+      kept[prev].period = lose.period;
+    }
   }
-  facts = kept;
+  facts = trimChartFacts(kept);
   // ★ 프롬프트의 개수 지시를 코드가 다시 강제한다(engine/report_factsheet 트윈).
   //   모델이 안 지키는 것을 실측했으므로 지시만 믿을 수 없다.
   if (facts.length > MAX_NUMBER_FACTS) {
-    const cut = facts.slice(MAX_NUMBER_FACTS);
-    facts.length = MAX_NUMBER_FACTS;
+    // 그래프 값은 자리를 지키고, 남은 예산을 일반 수치가 앞에서부터 채운다.
+    const isBody = (f: any) => !String(f.chart ?? "").trim();
+    const body = facts.filter(isBody);
+    const cut = body.slice(MAX_NUMBER_FACTS - (facts.length - body.length));
+    const dropped = new Set(cut);
+    facts = facts.filter((f: any) => !dropped.has(f));
+    facts.length = MAX_NUMBER_FACTS;   // 어떤 경우에도 넘지 않는 최종 상한
     // ★ 남긴 것에 쓸 만한 인용이 하나도 없는데 잘려 나갈 쪽에 있으면 맨 뒤 한 자리를 바꾼다 —
     //   그대로 두면 근거 게이트가 no_fact_has_source_ref 로 시트를 통째로 막는다.
     if (facts.length > 0 && !facts.some((f: any) => usableRefs(f) > 0)) {
       const rescue = cut.find((f: any) => usableRefs(f) > 0);
-      if (rescue) facts[facts.length - 1] = rescue;
+      if (rescue) facts[facts.map(isBody).lastIndexOf(true)] = rescue;
     }
   }
   const seen: Record<string, number> = {};

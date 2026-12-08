@@ -95,6 +95,11 @@ HARU_SYSTEM = f"""너는 {{source}}를 1분 30초 안팎 세로 쇼츠 **대화�
 - 궁금이 줄은 짧게(25자 안팎). 하나 박사 줄은 한 줄에 숫자 1~3개, 문장 2~3개까지.
 - 전문용어는 처음 나올 때 쉬운 말로 바꾼다.
 
+★ 표지 그래프(header.cover.chart) — 반투명 막대 카드. 값은 코드가 Fact Sheet 에서 읽는다(숫자를 쓰지 마라):
+- number_facts 중 "chart" 가 있고 "validation.chart_value_in_source_quote" 가 true 인 사실만 쓸 수 있다.
+- **같은 chart id** 에서 2~{config.FACTSHEET_MAX_CHART_POINTS}개를 시간 순으로. label 은 그 사실의 period 를 **글자 그대로**(연도가 든 것만), fact_id 도 그대로.
+- 핵심이 두 시점 비교면 2개만. 쓸 사실이 2개 미만이면 "chart": null.
+
 ★ 배경 그림(header.backgrounds, 최대 {config.HARU_MAX_BACKGROUNDS}장 — 한 장마다 돈이 든다):
 - 이야기 장소·사물을 보여주는 **사실적 장면** 3~5장. key 는 영문 소문자(예: "hormuz"). prompt_en 은 영어 한두 문장, **글자·숫자·로고·실존 인물 얼굴 금지**.
 - 각 컷 "bg" 에 그 컷 배경 key. 같은 배경을 여러 컷이 다시 써도 된다.
@@ -108,7 +113,8 @@ HARU_SYSTEM = f"""너는 {{source}}를 1분 30초 안팎 세로 쇼츠 **대화�
 
 [출력] JSON only:
 {{{{"header": {{{{"title_lines": ["<상단 제목 1줄(10자 내)>", "<2줄, 핵심 숫자(10자 내)>"], "tag": "<분류 · 주제(20자 내)>",
-   "cover": {{{{"tag": "<표지 띠(12자 내)>", "lines": ["<표지 1줄>", "<2줄>", "<3줄, 핵심 숫자>"], "highlight": "<3줄 안 강조 낱말>", "sticker": "<호기심 질문(16자 내)>"}}}},
+   "cover": {{{{"tag": "<표지 띠(12자 내)>", "lines": ["<표지 1줄>", "<2줄>", "<3줄, 핵심 숫자>"], "highlight": "<3줄 안 강조 낱말>", "sticker": "<호기심 질문(16자 내)>",
+     "chart": {{{{"series": [{{{{"label": "<period 그대로>", "fact_id": "<그래프 fact_id>"}}}}]}}}}}}}},
    "backgrounds": [{{{{"key": "<영문>", "prompt_en": "<영어>", "layer": {{{{…}}}}}}}}]}}}},
   "cuts": [{{{{"bg": "<배경 key>", "source_facts": ["<키>"], "estimated_sec": <int>,
              "lines": [{{{{"who": "guest|host", "text": "<대사>"}}}}],

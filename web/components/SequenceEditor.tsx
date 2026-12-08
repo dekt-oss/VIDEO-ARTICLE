@@ -25,6 +25,7 @@ import { effectLabel, transitionLabel } from "@/lib/effectLabels";
 import { useToast } from "@/components/Toast";
 import { apiErrorText } from "@/lib/apiError";
 import { blockLabel } from "@/lib/blockLabels";
+import { dialogueLines } from "@/lib/work/dialogue";
 import WarningSummaryView from "@/components/WarningSummaryView";
 
 
@@ -217,6 +218,7 @@ export default function SequenceEditor({
     const c = byNo.get(cutNo);
     if (!c) return null;
     const ungrounded = (c.source_facts?.length ?? 0) === 0;
+    const lines = dialogueLines(c);
     return (
       <div className="seq-cut" key={cutNo}>
         <div className="seq-cut-head">
@@ -260,15 +262,23 @@ export default function SequenceEditor({
           )}
         </div>
         <div className="seq-cut-body">
-          <label className="seq-field">
-            {/* ★ 나레이션은 한글이 **정본**이다 — 이 문장이 그대로 음성으로 나간다.
-                그래서 여기만은 접지 않고 늘 펼쳐 둔다. */}
-            <SeqLabel text="나레이션" hint="한글이 정본입니다 — 이 문장이 그대로 음성으로 나갑니다." />
-            <textarea
-              rows={3} value={c.narration_ko ?? ""} readOnly={readOnly}
-              onChange={(ev) => patchCut(cutNo, { narration_ko: ev.target.value })}
-            />
-          </label>
+          {lines.length > 0 ? (
+            // 대화형은 대사 줄이 정본이다 — narration_ko 를 고쳐도 영상에 안 들어가므로 읽기만 한다.
+            <div className="seq-field">
+              <SeqLabel text="대사" hint="이 대사가 화자별 음성·자막으로 나갑니다. 고치려면 지시서를 다시 만드세요." />
+              {lines.map((l, i) => <p className="seq-ko" key={i}><b>{l.name}</b> {l.text}</p>)}
+            </div>
+          ) : (
+            <label className="seq-field">
+              {/* ★ 나레이션은 한글이 **정본**이다 — 이 문장이 그대로 음성으로 나간다.
+                  그래서 여기만은 접지 않고 늘 펼쳐 둔다. */}
+              <SeqLabel text="나레이션" hint="한글이 정본입니다 — 이 문장이 그대로 음성으로 나갑니다." />
+              <textarea
+                rows={3} value={c.narration_ko ?? ""} readOnly={readOnly || directive?.version_type === "haru"}
+                onChange={(ev) => patchCut(cutNo, { narration_ko: ev.target.value })}
+              />
+            </label>
+          )}
           <KoBox label="화면" hint="이 컷에서 무엇이 보이나" rows={3}
             koText={(c as unknown as { visual_prompt_ko?: string }).visual_prompt_ko}
             enText={c.visual_prompt ?? ""}
