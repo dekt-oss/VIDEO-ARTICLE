@@ -402,8 +402,9 @@ def _compact(text: str) -> str:
     return re.sub(r"(?<!\d) | (?!\d)", "", s)
 
 
-# 앞 시점 탐지용 — 실적 표기 '2022A' 도 시점이다. _compact 뒤라 글자가 붙어 있어 끝 \b 를 요구하지 않는다.
-_PRIOR_PERIOD_RE = re.compile(r"(?:19|20)\d{2}\s*[AFEP]|" + _CHART_PERIOD_RE.pattern, re.ASCII)
+# 앞뒤 시점 탐지용 — 실적 표기 '2022A' 도 시점이다. _compact 뒤라 글자가 붙어 있어('4Q26VLCC') 끝 \b 를 요구하지 않는다.
+_PRIOR_PERIOD_RE = re.compile(r"(?:19|20)\d{2}\s*[AFEP]|"
+                              + _CHART_PERIOD_RE.pattern.replace(r"[FEP]?\b", r"[FEP]?(?!\d)"), re.ASCII)
 
 
 def _compact_lines(text: str) -> tuple[str, list[int]]:
@@ -432,9 +433,10 @@ def _unit_header(text: str, unit: str) -> re.Match[str] | None:
 def _verbatim(quote: str, source: str, unit: str = "", period: str = "", line_ends: list[int] | None = None) -> bool:
     """_compact 된 인용이 _compact 된 원문에 있나. 숫자 중간·부호 뒤에서 잘라 낸 인용은 아니다.
 
-    뒤도 본다('…40조'|에서 50조로, '52억'| 달러) — 인용 끝부터 문장 끝·줄 끝·다음 같은 모양 시점 중 먼저 오는 곳까지
-    같은 단위 값이 더 있거나 끝 단위가 다른 단위로 이어지면 거절.
-    shortcut: 줄바꿈으로 접힌 문장의 뒷값은 못 본다, PDF 줄 접힘에서 오검증이 나오면 문장 단위로 다시 잇는다.
+    뒤도 본다('…40조'|에서 50조로, '52억'| 달러) — 인용 끝에서 config.EVIDENCE_CHART_NEXT_WINDOW 글자를 넘긴 첫 줄 끝까지
+    (문장 끝·다음 같은 모양 시점이 먼저 오면 거기까지) 같은 단위 값이 더 있거나 끝 단위가 다른 단위로 이어지면 거절.
+    PDF 는 문장 중간에서 줄이 접히므로 창 안의 줄 끝에서는 멈추지 않는다.
+    shortcut: 접힌 문장이 창 너머 셋째 줄로 이어지면 못 본다, 그런 오검증이 나오면 창을 넓힌다.
 
     가로형 표('3Q22, 3Q23 / 40조 50조')에서 앞 시점을 떼고 자른 인용도 아니다 — 인용 앞
     config.EVIDENCE_CHART_PRIOR_WINDOW 글자 안에서 **같은 모양**(3Q22↔3Q23, 2022A↔2023)의 마지막 시점 표기와
@@ -452,10 +454,7 @@ def _verbatim(quote: str, source: str, unit: str = "", period: str = "", line_en
         return bool(marks) and not _unit_values(window[marks[-1].end():], unit, False)
     header = bool(_unit_header(quote, unit))
     def overrun(start: int, end: int) -> bool:
-        stops = [len(source)]
-        # 다음 줄이 단위 이어짐('52억' / '달러')으로 시작하면 그 줄 끝은 경계가 아니다.
-        cont = re.compile(config.EVIDENCE_CHART_UNIT_CONTINUATION)
-        stops += [x for x in line_ends or [] if x >= end and not cont.match(source, x)][:1]
+        stops = [next((x for x in line_ends or [] if x >= end + config.EVIDENCE_CHART_NEXT_WINDOW), len(source))]
         if stop := _SENTENCE_END_RE.search(source, end - 1):
             stops.append(stop.end())
         stops += [m.start() for m in _PRIOR_PERIOD_RE.finditer(source, end)

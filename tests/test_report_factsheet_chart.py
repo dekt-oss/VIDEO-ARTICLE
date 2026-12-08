@@ -69,7 +69,8 @@ def test_dedupe_keeps_the_graph_mark(graph_first):
 
 def test_prompt_and_edge_twin_ask_for_graph_values():
     edge = (ROOT / "supabase/functions/generate-report-draft/index.ts").read_text(encoding="utf-8")
-    for anchor in ("같은 그래프끼리 같은 chart id", "그래프·표에 실제로 찍힌 값만", '"chart":'):
+    for anchor in ("같은 그래프끼리 같은 chart id", "그래프·표에 실제로 찍힌 값만", "그래프 값은 metric 을 반드시 적는다",
+                   '"chart":'):
         assert anchor in report_factsheet.FACTSHEET_SYSTEM and anchor in edge, anchor
     assert f"시점 최대 {config.FACTSHEET_MAX_CHART_POINTS}개" in report_factsheet.FACTSHEET_SYSTEM
     assert "{MAX_" not in report_factsheet.FACTSHEET_SYSTEM
@@ -157,8 +158,20 @@ def test_non_chart_fact_validation_has_no_new_key():
     ("3Q23", 1, "조", "3Q23 영업이익 1조", "3Q23 영업이익 1조 5000억원", False),
     ("3Q23", 52, "억", "3Q23 영업이익 52억", "3Q23 영업이익 52억원을 기록", True),
     ("3Q23", 50, "조", "3Q23 영업이익 50조", "3Q23 영업이익 50조. 전년보다 10조 늘었다", True),
-    ("3Q23", 50, "조", "3Q23 영업이익 50조", "3Q23 영업이익 50조\n순이익 30조", True),
+    # 줄 끝은 경계가 아니다 — 다음 줄의 같은 단위 값은 접힌 문장일 수 있어 안전한 쪽(거절)
+    ("3Q23", 50, "조", "3Q23 영업이익 50조", "3Q23 영업이익 50조\n순이익 30조", False),
     ("3Q22", 40, "조", "3Q22 영업이익 40조", "3Q22 영업이익 40조, 3Q23 영업이익 50조", True),
+    # PDF 줄 접힘(코드 재리뷰 F1) · 독립된 다음 표 행
+    ("3Q23", 40, "조", "3Q23 영업이익은 전년 동기 40조",
+     "3Q22 영업이익 30조\n3Q23 영업이익은 전년 동기 40조\n에서 50조로 늘었다", False),
+    ("3Q23", 50, "조", "3Q23 영업이익 50조", "3Q23 영업이익 50조\n3Q24 영업이익 60조", True),
+    # 공백을 지우면 영문이 붙는 다음 행('4Q26VLCC')도 다음 시점이다
+    ("3Q26", 12, "조", "3Q26 VLCC 매출 12조", "3Q26 VLCC 매출 12조\n4Q26 VLCC 매출 56조", True),
+    # 뒷값이 창(40자)보다 멀어도 같은 줄·접힌 다음 줄 끝까지 본다
+    ("3Q23", 40, "조", "3Q23 영업이익은 전년 동기 40조",
+     "3Q23 영업이익은 전년 동기 40조에서 " + "반도체 업황 회복과 환율 효과 " * 4 + "50조로 늘었다", False),
+    ("3Q23", 40, "조", "3Q23 영업이익은 전년 동기 40조",
+     "3Q23 영업이익은 전년 동기 40조\n에서 " + "반도체 업황 회복과 환율 효과 " * 4 + "50조로 늘었다", False),
 ])
 def test_chart_value_pairing(period, value, unit, quote, source, expected):
     assert report_evidence.chart_value_in_source_quote(

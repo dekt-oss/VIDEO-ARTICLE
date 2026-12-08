@@ -545,9 +545,11 @@ def _cover_chart(raw: Any, fact_sheet: dict | None, line: str, warns: list[str])
             return drop(label or "?")
         used.append(fact)
     units = {str(f.get("unit") or "").strip() for f in used}
-    # 같은 chart id 라도 지표가 다르거나 시점이 겹치면 시계열이 아니다 — 첫 지표 제목 아래 세우면 거짓 배수가 된다.
+    # 같은 chart id 라도 지표(공란은 모름)·집계 범위·비교 기준이 다르거나 시점이 겹치면 시계열이 아니다 — 거짓 배수가 된다.
+    kinds = {("".join(str(f.get("metric") or "").split()), str(f.get("scope") or ""),
+              str((f.get("comparator") or {}).get("basis") or ""), str(f.get("basis") or "")) for f in used}
     if (len(used) < 2 or len(units) != 1 or len({str(f["chart"]).strip() for f in used}) != 1
-            or len({"".join(str(f.get("metric") or "").split()) for f in used}) != 1
+            or len(kinds) != 1 or not next(iter(kinds))[0]
             or len({_period_key(str(f["period"])) for f in used}) != len(used)):
         return drop("series")
     nums = [float(f["value"]) for f in used]

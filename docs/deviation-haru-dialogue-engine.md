@@ -32,7 +32,7 @@
 
 ## 2026-12-08 D1~D3 고유 기능 이식 (정본은 이 엔진, 운영자 결정)
 - **표지 그래프 카드:** `header.cover.chart.series[{label, fact_id}]` → `schema._cover_chart` 한 곳에서 검증
-  (원문 대조 `validation.chart_value_in_source_quote` 가 참인 같은 그래프의 값만, label=period, 연도 필수, 음수 불가).
+  (원문 대조 `validation.chart_value_in_source_quote` 가 참인 같은 그래프의 값만, metric 이 비지 않고 metric·scope·비교 기준이 같아야, label=period, 연도 필수, 음수 불가).
   하나라도 아니면 카드만 빠지고 `haru_cover_chart_dropped:*` 경고(리포트 라인은 그래프가 아예 없어도 경고).
 - **직관 단위 변환은 하지 않는다**(정본 "12.6만 달러"와 다름): 값 라벨은 Fact Sheet 의 값·단위에 천 단위 쉼표만
   넣는다("125,900달러"), 축 라벨은 period 그대로("3Q26"). 배수(×N)는 오르는 양수 막대 2개일 때만 코드가 계산(소수 1자리 반올림).

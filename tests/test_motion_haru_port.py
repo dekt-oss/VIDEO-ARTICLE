@@ -91,7 +91,7 @@ def test_unverified_or_missing_chart_leaves_the_cover_without_a_card(tmp_path, f
 
 
 def _validated(*points, unit="조"):
-    return {"number_facts": [{"fact_id": f"f{i}", "value": v, "unit": unit, "period": p, "chart": "g",
+    return {"number_facts": [{"fact_id": f"f{i}", "value": v, "unit": unit, "period": p, "chart": "g", "metric": "매출",
                               "validation": {"chart_value_in_source_quote": True}} for i, (p, v) in enumerate(points)]}
 
 
@@ -123,12 +123,35 @@ def test_negative_values_and_periods_without_a_year_drop_the_card(points, why):
     {"metric": "영업이익률"},                 # 다른 지표(코드 리뷰 F2)
     {"period": "2025년"},                     # 같은 시점
     {"unit": "억"},                           # 다른 단위
+    {"scope": "segment"},                     # company ↔ segment(코드 재리뷰 F2)
+    {"basis": "연결"},                        # 다른 비교 기준
+    {"comparator": {"basis": "consensus"}},
 ])
 def test_different_metric_unit_or_same_period_is_not_a_series(second):
     fs = _validated(("2025", 5), ("2026", 25), unit="%")
     for f in fs["number_facts"]:
-        f["metric"] = "매출 성장률"
+        f.update(metric="매출 성장률", scope="company")
     fs["number_facts"][1].update(second)
+    series = [{"label": f["period"], "fact_id": f["fact_id"]} for f in fs["number_facts"]]
+    warns: list[str] = []
+    assert schema._cover_chart({"series": series}, fs, "report", warns) is None
+    assert warns == ["haru_cover_chart_dropped:series"]
+
+
+def test_blank_metrics_are_not_a_series():
+    fs = _validated(("2025", 5), ("2026", 25), unit="%")
+    for f in fs["number_facts"]:
+        f["metric"] = ""                       # 무엇의 값인지 모른다(코드 재리뷰 F2)
+    series = [{"label": f["period"], "fact_id": f["fact_id"]} for f in fs["number_facts"]]
+    warns: list[str] = []
+    assert schema._cover_chart({"series": series}, fs, "report", warns) is None
+    assert warns == ["haru_cover_chart_dropped:series"]
+
+
+def test_same_comparator_does_not_hide_a_different_basis():
+    fs = _validated(("2025", 5), ("2026", 25), unit="%")
+    for f, basis in zip(fs["number_facts"], ("actual", "consensus")):
+        f.update(metric="매출 성장률", comparator={"basis": "전년 동기"}, basis=basis)
     series = [{"label": f["period"], "fact_id": f["fact_id"]} for f in fs["number_facts"]]
     warns: list[str] = []
     assert schema._cover_chart({"series": series}, fs, "report", warns) is None

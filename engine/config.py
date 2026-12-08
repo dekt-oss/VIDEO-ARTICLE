@@ -337,6 +337,8 @@ EVIDENCE_CHART_UNIT_ALIASES: dict[str, str] = {"십억원": "십억원", "십억
 EVIDENCE_CHART_UNIT_CONTINUATION: str = r"\s*(?:달러|불|엔|위안|유로|원|USD|[pP]|포인트)"
 # 표지 차트 인용 앞에서 '떼어 낸 앞 시점'을 찾는 범위(글자, 공백 지운 원문 기준).
 EVIDENCE_CHART_PRIOR_WINDOW: int = 40
+# 표지 차트 인용 뒤에서 '잘라 낸 뒷값'을 찾는 범위(글자, 같은 기준).
+EVIDENCE_CHART_NEXT_WINDOW: int = 40
 # 논문 Fact Sheet 의 claim 상한. ★ 같은 사고가 논문 라인에서 재현됐다(2026-08-29):
 #   원문 전문(34,835자)을 추출 프롬프트에 넣자 **16384 토큰에서 잘렸다** — 리포트 라인이
 #   2026-08-03 에 겪은 것과 같은 자리다. claim 하나가 20개 필드(population·sample_size·
