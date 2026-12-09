@@ -1,0 +1,79 @@
+"""썸네일(1080×1920) — 0원: 그림 API 없이 HTML+SVG, Edge 헤드리스로 찍는다.
+문구는 대본 v7 근거 그대로: 사케계의 스티브 잡스(닛케이 2020.10.28) · 빚더미 양조장(닛케이 「債務超過間近」) · 추첨(대사 10).
+병은 상표 없는 그림(실제 라벨·매장 사진 안 씀). 피드 4:5 가운데(y 285~1635) 안에 핵심이 다 들어간다.
+    python tools/cover.py → deliver/thumbnail.png · thumbnail.jpg · cover_feed_preview.png
+"""
+import subprocess
+from pathlib import Path
+from PIL import Image
+
+root = Path(__file__).resolve().parent.parent
+EDGE = r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
+
+BOTTLE = '''<svg viewBox="0 0 400 900" width="290" height="652" xmlns="http://www.w3.org/2000/svg">
+  <defs>
+    <linearGradient id="gl" x1="0" x2="1"><stop offset="0" stop-color="#0B2418"/><stop offset="0.28" stop-color="#2F6B4A"/>
+      <stop offset="0.5" stop-color="#174A33"/><stop offset="1" stop-color="#07170F"/></linearGradient>
+    <linearGradient id="cap" x1="0" x2="1"><stop offset="0" stop-color="#1a1a1a"/><stop offset="0.4" stop-color="#555"/><stop offset="1" stop-color="#111"/></linearGradient>
+  </defs>
+  <path d="M168 40 L232 40 L232 250 C232 330 330 360 330 470 L330 860 C330 880 316 892 296 892 L104 892 C84 892 70 880 70 860 L70 470 C70 360 168 330 168 250 Z" fill="url(#gl)" stroke="#0a0a0a" stroke-width="4"/>
+  <rect x="162" y="18" width="76" height="120" rx="10" fill="url(#cap)"/>
+  <path d="M108 500 L108 840" stroke="#fff" stroke-width="16" stroke-linecap="round" opacity="0.22"/>
+  <path d="M190 120 L190 240" stroke="#fff" stroke-width="8" stroke-linecap="round" opacity="0.18"/>
+  <rect x="92" y="560" width="216" height="250" rx="8" fill="#F6F1E6"/>
+  <text x="200" y="745" text-anchor="middle" font-family="Georgia, 'Times New Roman', serif" font-size="210" font-style="italic" fill="#C2410C">6</text>
+  <text x="200" y="600" text-anchor="middle" font-family="Georgia, serif" font-size="30" font-style="italic" fill="#3A2A1A">No.</text>
+</svg>'''
+
+html = f"""<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face {{ font-family: 'Wanted Sans'; src: url('../assets/fonts/WantedSans-ExtraBold.otf'); font-weight: 800; }}
+@font-face {{ font-family: 'Pretendard'; src: url('../assets/fonts/Pretendard-ExtraBold.woff2'); font-weight: 800; }}
+* {{ margin: 0; padding: 0; box-sizing: border-box; }}
+body {{ width: 1080px; height: 1920px; overflow: hidden; position: relative; font-family: 'Pretendard';
+  background: radial-gradient(ellipse 70% 45% at 50% 58%, #7A2E0C 0%, #3A1606 40%, #120804 75%, #070302 100%); }}
+.six {{ position: absolute; left: 0; right: 0; top: 470px; text-align: center; font-family: Georgia, serif; font-style: italic;
+  font-size: 1050px; line-height: 1; color: #F59E0B; opacity: 0.16; filter: blur(2px); }}
+.rays {{ position: absolute; left: 50%; top: 1080px; width: 1600px; height: 1600px; margin: -800px 0 0 -800px;
+  background: repeating-conic-gradient(rgba(253,224,71,0.07) 0deg 6deg, transparent 6deg 18deg);
+  -webkit-mask: radial-gradient(circle, #000 0%, transparent 62%); }}
+.badge {{ position: absolute; top: 300px; left: 0; right: 0; text-align: center; }}
+.badge span {{ display: inline-block; background: #FACC15; color: #1A0E05; font-family: 'Wanted Sans'; font-weight: 800; font-size: 40px;
+  border-radius: 12px; padding: 8px 26px; transform: rotate(-2deg); }}
+.t1 {{ position: absolute; top: 380px; left: 0; right: 0; text-align: center; font-family: 'Wanted Sans'; font-weight: 800;
+  font-size: 128px; line-height: 1.02; letter-spacing: -0.05em; color: #fff; text-shadow: 0 8px 0 rgba(0,0,0,0.45); }}
+.t1 b {{ display: block; font-size: 168px; color: #FDE047; -webkit-text-stroke: 4px #1A0E05; paint-order: stroke fill; }}
+.bottle {{ position: absolute; left: 395px; top: 705px; width: 290px; filter: drop-shadow(0 0 60px rgba(251,146,60,0.65)) drop-shadow(0 30px 30px rgba(0,0,0,0.6)); transform: rotate(6deg); }}
+.tag {{ position: absolute; font-family: 'Wanted Sans'; font-weight: 800; font-size: 50px; padding: 12px 26px; border-radius: 18px;
+  border: 5px solid #1A0E05; box-shadow: 0 10px 0 rgba(0,0,0,0.4); white-space: nowrap; }}
+.debt {{ left: 36px; top: 830px; background: #fff; color: #DC2626; transform: rotate(-7deg); }}
+.lot {{ right: 30px; top: 1170px; background: #DC2626; color: #fff; transform: rotate(6deg); }}
+.arrow {{ position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }}
+.t2 {{ position: absolute; top: 1395px; left: 0; right: 0; text-align: center; font-family: 'Wanted Sans'; font-weight: 800;
+  font-size: 92px; letter-spacing: -0.04em; color: #fff; text-shadow: 0 6px 0 rgba(0,0,0,0.5); }}
+.t2 .jp {{ font-family: 'Yu Gothic', 'YuGothic'; font-weight: 700; color: #FDBA74; font-size: 78px; margin-left: 14px; }}
+.handle {{ position: absolute; top: 1540px; left: 0; right: 0; text-align: center; font-weight: 800; font-size: 32px; color: #E7C9A9; opacity: 0.85; }}
+</style></head><body>
+<div class="rays"></div>
+<div class="six">6</div>
+<div class="badge"><span>사케 명가 EP.02</span></div>
+<div class="t1">사케계의<b>스티브 잡스</b></div>
+<svg class="arrow" viewBox="0 0 1080 1920"><defs><marker id="ah" markerWidth="44" markerHeight="44" refX="22" refY="22" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L44 22 L0 44 Z" fill="#FDE047"/></marker></defs><path d="M200 935 C200 1150 420 1290 640 1235" fill="none" stroke="#FDE047" stroke-width="12" stroke-dasharray="2 26" stroke-linecap="round" marker-end="url(#ah)"/></svg>
+<div class="bottle">{BOTTLE}</div>
+<div class="tag debt">빚더미 양조장</div>
+
+<div class="tag lot">추첨해야 사는 술</div>
+<div class="t2">아라마사<span class="jp">新政</span></div>
+<div class="handle">술째리고 @sooljjerigo</div>
+</body></html>"""
+
+(root / 'deliver').mkdir(exist_ok=True)
+page = root / 'deliver' / '_cover.html'
+page.write_text(html, encoding='utf-8')
+png = root / 'deliver' / 'thumbnail.png'
+subprocess.run([EDGE, '--headless=new', '--disable-gpu', '--hide-scrollbars', '--force-device-scale-factor=1',
+                '--window-size=1200,2100', '--virtual-time-budget=3000', f'--screenshot={png}', page.as_uri()], check=True)
+im = Image.open(png).convert('RGB').crop((0, 0, 1080, 1920))   # 창이 뷰포트보다 커야 잘림 없이 찍힌다
+assert im.size == (1080, 1920), im.size
+im.save(root / 'deliver' / 'thumbnail.jpg', quality=92)
+im.crop((0, 285, 1080, 1635)).save(root / 'deliver' / 'cover_feed_preview.png')
+print(png, im.size)
