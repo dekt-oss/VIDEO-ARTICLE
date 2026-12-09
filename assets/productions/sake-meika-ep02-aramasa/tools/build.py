@@ -31,7 +31,7 @@ ORDER = ['thumb', 'hook', 'no6', 'why', 'jobs', 'story', 'end']   # thumb = 맨 
 DY = 110
 # 앱 검색 녹화(에뮬 직접 촬영 2026-12-08)가 다 돌 때까지 CTA 대사 칸을 늘린다
 APP_VID, APP_VID_SEC, APP_FREEZE = 'assets/video/app_search.mp4', 3.73, 2.73   # 1.8배속(운영자 2026-12-09 "앱 화면 줄이거나 빨리")
-HOLD = {19: APP_VID_SEC + 0.3}   # 19 = 앱 안내 대사(대본 21줄)
+HOLD = {17: APP_VID_SEC + 0.3}   # 17 = 앱 안내 대사(대본 19줄)
 BT, CAP, SCN = {}, {}, {}
 for w in ORDER:
     t = LEAD.get(w, 0.05); BT[w] = []; CAP[w] = []
@@ -40,7 +40,7 @@ for w in ORDER:
             continue
         BT[w].append(round(t, 3)); CAP[w].append([text, round(t, 3), None, v, who])
         words = len(text.replace('\n', ' ').split())   # 읽기 바닥: 0.5초 + 단어당 0.3초
-        t += round(max(v['end'] - v['head'] + GAP, 0.5 + 0.3 * words, HOLD.get(v['k'], 0)), 3)
+        t += round(max(v['end'] - v['head'] + GAP, 0.3 + 0.22 * words, HOLD.get(v['k'], 0)), 3)   # 읽기 바닥 낮춤(운영자 2026-12-09 "전환에서 한 호흡 쉬지 말고 바로")
     for a, b in zip(CAP[w], CAP[w][1:]):
         a[2] = b[1]
     SCN[w] = round(t + TAIL.get(w, 0.0), 2)
