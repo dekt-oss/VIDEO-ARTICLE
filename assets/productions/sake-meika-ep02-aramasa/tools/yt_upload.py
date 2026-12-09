@@ -1,6 +1,6 @@
 """유튜브 쇼츠 업로드(술째리고 채널) — 다시와리 편 yt_upload.py 를 이 편에 맞춘 것. 저장소 루트에서:
     python assets/productions/sake-meika-ep02-aramasa/tools/yt_upload.py          # 채널 확인 + 제목·설명 미리보기(올리지 않음)
-    python assets/productions/sake-meika-ep02-aramasa/tools/yt_upload.py --go     # 바로 공개 업로드(운영자 2026-12-09 "바로 진행")
+    python assets/productions/sake-meika-ep02-aramasa/tools/yt_upload.py --go     # 예약 업로드: 2026-12-10 18:00 KST 공개(운영자 2026-12-09 지시)
 필요 환경변수: YOUTUBE_REFRESH_TOKEN_EN · YOUTUBE_CLIENT_ID · YOUTUBE_CLIENT_SECRET (클라우드 세션 비밀값)."""
 import os, sys, re
 from google.oauth2.credentials import Credentials
@@ -26,7 +26,7 @@ if os.path.exists(f"{D}/deliver/youtube_id.txt"):
 if len(sys.argv) < 2 or sys.argv[1] != "--go":
     sys.exit("guard ok, dry run")
 body = {"snippet": {"title": title, "description": desc, "categoryId": config.DRINKS_YT_CATEGORY_ID, "defaultLanguage": "ko", "defaultAudioLanguage": "ko"},
-        "status": {"privacyStatus": "public", "selfDeclaredMadeForKids": False}}
+        "status": {"privacyStatus": "private", "publishAt": "2026-12-10T09:00:00Z", "selfDeclaredMadeForKids": False}}   # = 12/10 18:00 KST
 req = yt.videos().insert(part="snippet,status", body=body,
                          media_body=MediaFileUpload(f"{D}/deliver/aramasa_ep02.mp4", mimetype="video/mp4", chunksize=-1, resumable=True))
 resp = None
@@ -34,7 +34,7 @@ while resp is None:
     _, resp = req.next_chunk()
 vid = resp["id"]
 open(f"{D}/deliver/youtube_id.txt", "w").write(vid + "\n")
-print("uploaded:", vid, resp["status"]["privacyStatus"])
+print("uploaded:", vid, resp["status"]["privacyStatus"], resp["status"].get("publishAt"))
 try:
     yt.thumbnails().set(videoId=vid, media_body=MediaFileUpload(f"{D}/deliver/thumbnail.jpg", mimetype="image/jpeg")).execute(); print("thumbnail set")
 except Exception as e:
