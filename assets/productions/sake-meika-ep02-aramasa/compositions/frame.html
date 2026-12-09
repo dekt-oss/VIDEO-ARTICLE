@@ -1,0 +1,12 @@
+<template>
+  <style>
+    #root { position: absolute; inset: 0; overflow: hidden; background: #120A05; }
+  </style>
+  <div id="root" data-composition-id="frame" data-width="1080" data-height="1920">
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.set({}, {}, 72.91);
+    window.__timelines["frame"] = tl;
+  </script>
+</template>

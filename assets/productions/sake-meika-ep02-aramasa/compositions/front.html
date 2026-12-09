@@ -1,0 +1,187 @@
+<template>
+  <style>
+    @font-face { font-family: 'Wanted Sans'; src: url('assets/fonts/WantedSans-ExtraBold.otf'); font-weight: 800; }
+    @font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-Bold.woff2'); font-weight: 700; }
+    @font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-SemiBold.woff2'); font-weight: 600; }
+    @font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-ExtraBold.woff2'); font-weight: 800; }
+    #root { position: absolute; inset: 0; overflow: hidden; font-family: 'Pretendard'; color: #1F2A44; }
+    .world { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; overflow: visible; }
+    .wwrap { position: absolute; inset: 0; transform: translateY(110px); }
+    .capbox { position: absolute; left: 234px; width: 606px; top: 1052px; height: 176px; }
+    .captext { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 800; font-size: 38px; line-height: 1.4; letter-spacing: -0.03em; color: #1F2A44; opacity: 0; }
+    .captext b { font-weight: 800; }
+    .boombox { position: absolute; width: 600px; height: 120px; display: flex; align-items: center; justify-content: center; }
+    .boom { display: inline-block; font-family: 'Wanted Sans'; font-weight: 800; letter-spacing: -0.03em; -webkit-text-stroke: 6px #0E1525; paint-order: stroke fill; opacity: 0; white-space: nowrap; }
+    .chip { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: 34px; padding: 6px 18px; border-radius: 14px; border: 3px solid #0E1525; background: #FFF8EE; color: #1F2A44; white-space: nowrap; opacity: 0; }
+
+    #root { color: #FFF8EE; }
+    #fr-top { position: absolute; left: 0; top: 0; width: 1080px; height: 640px; background: linear-gradient(180deg, rgba(10,6,3,0.55) 0%, rgba(10,6,3,0.35) 60%, rgba(10,6,3,0) 100%); }
+    #fr-badgebox { position: absolute; left: 0; right: 0; top: 330px; text-align: center; }
+    #fr-badge { display: inline-block; font-weight: 700; font-size: 30px; color: #fff; background: #C2410C; border-radius: 999px; padding: 6px 24px; }
+    .ch { position: absolute; left: 0; right: 0; top: 384px; text-align: center; font-family: 'Wanted Sans'; font-weight: 800; font-size: 76px; line-height: 1.1; letter-spacing: -0.035em; color: #FFF8EE; opacity: 0; }
+    #fr-jjeri { position: absolute; left: 14px; top: 1094px; width: 188px; }
+    #fr-bubble { position: absolute; left: 222px; top: 1040px; width: 630px; height: 200px; background: #FFF8EE; border: 5px solid #0E1525; border-radius: 30px; box-shadow: 0 8px 0 rgba(0,0,0,0.25); }
+    #fr-tailJ { position: absolute; left: 184px; top: 1114px; width: 44px; height: 52px; }
+    #fr-tailR { position: absolute; left: 846px; top: 1114px; width: 44px; height: 52px; }
+    #jr { position: absolute; left: 872px; top: 1044px; width: 146px; height: 190px; }
+    #jr-f { position: absolute; left: 3px; top: 0; width: 140px; height: 140px; border-radius: 50%; background: #FF8FB8; border: 4px solid #0E1525; }
+    #jr-f .e { position: absolute; top: 50px; width: 16px; height: 24px; border-radius: 8px; background: #0E1A2B; }
+    #jr-f .gl { position: absolute; top: 42px; width: 42px; height: 38px; border: 5px solid #0E1A2B; border-radius: 12px; }
+    #jr-m { position: absolute; left: 46px; top: 94px; width: 40px; height: 16px; border-radius: 0 0 20px 20px; background: #0E1A2B; }
+    #jr-n { position: absolute; left: 0; top: 146px; width: 146px; text-align: center; font-size: 28px; font-weight: 800; color: #FF8FB8; -webkit-text-stroke: 5px #0E1525; paint-order: stroke fill; }
+    #jr-bow { position: absolute; left: 92px; top: -6px; width: 62px; height: 40px; transform: rotate(18deg); }
+    #jr-f .bl { position: absolute; top: 88px; width: 22px; height: 12px; border-radius: 50%; background: #F43F5E; opacity: 0.45; }
+    #jr-crown { position: absolute; left: 33px; top: -62px; width: 80px; height: 64px; opacity: 0; }
+    #fr-jn { position: absolute; left: 14px; top: 1300px; width: 188px; text-align: center; font-size: 30px; font-weight: 800; color: #FDE68A; -webkit-text-stroke: 5px #0E1525; paint-order: stroke fill; }
+    #fr-counter { position: absolute; left: 0; top: 1330px; width: 1080px; height: 590px; }
+    #fr-handle { position: absolute; left: 0; right: 0; top: 1376px; text-align: center; font-family: 'Pretendard'; font-weight: 700; font-size: 32px; color: #F6D9B8; opacity: 0.85; }
+  </style>
+  <div id="root" data-composition-id="front" data-width="1080" data-height="1920">
+    <div id="fr-chrome">
+    <svg id="fr-counter" viewBox="0 0 1080 590" xmlns="http://www.w3.org/2000/svg">
+      <rect x="0" y="0" width="1080" height="590" fill="#8A4A26"/><rect x="0" y="0" width="1080" height="30" fill="#A8693A"/><rect x="0" y="30" width="1080" height="8" fill="#5A2E14"/><path d="M0 90 C300 80 700 102 1080 86" fill="none" stroke="#6E3A1C" stroke-width="5"/><path d="M0 170 C300 160 700 182 1080 166" fill="none" stroke="#6E3A1C" stroke-width="5"/><path d="M0 260 C300 250 700 272 1080 256" fill="none" stroke="#6E3A1C" stroke-width="5"/><path d="M0 360 C300 350 700 372 1080 356" fill="none" stroke="#6E3A1C" stroke-width="5"/><path d="M0 470 C300 460 700 482 1080 466" fill="none" stroke="#6E3A1C" stroke-width="5"/>
+    </svg>
+    <div id="fr-handle" data-layout-ignore>술째리고 &nbsp;@sooljjerigo</div>
+      <div id="fr-top"></div>
+      <div id="fr-badgebox"><span id="fr-badge">째리의 술 해부 · 사케 명가</span></div>
+      <div id="fr-ch0" class="ch">사케 삼대장?</div><div id="fr-ch1" class="ch">No.6가 뭐길래</div><div id="fr-ch2" class="ch">왜 열광할까</div><div id="fr-ch3" class="ch">사케계의 스티브 잡스</div><div id="fr-ch4" class="ch">망해 가던 양조장</div><div id="fr-ch5" class="ch"></div><div id="fr-ch6" class="ch">도움 됐다면?</div>
+      <img id="fr-jjeri" src="assets/img/jjeri.svg" alt="째리">
+      <div id="jr">
+        <div id="jr-f"><div class="e" style="left:40px"></div><div class="e" style="left:84px"></div><div class="gl" style="left:18px"></div><div class="gl" style="left:76px"></div><div class="bl" style="left:12px"></div><div class="bl" style="left:106px"></div><div id="jr-m"></div></div>
+        <svg id="jr-bow" viewBox="0 0 70 44" xmlns="http://www.w3.org/2000/svg"><path d="M35 22 L6 4 C0 14 0 30 6 40 Z M35 22 L64 4 C70 14 70 30 64 40 Z" fill="#E11D48" stroke="#0E1525" stroke-width="4" stroke-linejoin="round"/><circle cx="35" cy="22" r="8" fill="#FB7185" stroke="#0E1525" stroke-width="4"/></svg>
+        <svg id="jr-crown" viewBox="0 0 80 64" xmlns="http://www.w3.org/2000/svg"><path d="M6 58 L12 14 L28 34 L40 6 L52 34 L68 14 L74 58 Z" fill="#FACC15" stroke="#0E1525" stroke-width="5" stroke-linejoin="round"/><circle cx="40" cy="6" r="5" fill="#FDE68A" stroke="#0E1525" stroke-width="3"/></svg>
+        <div id="jr-n">주린이</div>
+      </div>
+      <div id="fr-bubble"></div>
+      <svg id="fr-tailJ" viewBox="0 0 44 52" xmlns="http://www.w3.org/2000/svg"><polygon points="44,4 4,26 44,48" fill="#FFF8EE"/><polyline points="40,6 4,26 40,46" fill="none" stroke="#0E1525" stroke-width="5" stroke-linejoin="round"/></svg>
+      <svg id="fr-tailR" viewBox="0 0 44 52" xmlns="http://www.w3.org/2000/svg"><polygon points="0,4 40,26 0,48" fill="#FFF8EE"/><polyline points="4,6 40,26 4,46" fill="none" stroke="#0E1525" stroke-width="5" stroke-linejoin="round"/></svg>
+    </div>
+    <div class="capbox"><div id="hook-cap0" class="captext" ><span>일본 사케 삼대장,<br><b style="color:#B45309">주욘다이</b> 말고 또 하나가<br><b style="color:#C2410C">아라마사</b> 맞아?</span></div><div id="hook-cap1" class="captext" ><span>공식 순위는 없지만,<br>일본 잡지가 꼽은 명주에<br><b style="color:#B45309">주욘다이</b>랑 나란히 있어.</span></div><div id="hook-cap2" class="captext" ><span>근데 왜 이렇게<br>매니아가 많아?</span></div></div><div class="capbox"><div id="no6-cap0" class="captext" ><span>대표작 <b style="color:#C2410C">No.6</b> 덕분이야.</span></div><div id="no6-cap1" class="captext" ><span><b style="color:#C2410C">No.6</b>? 그건 뭐야?</span></div><div id="no6-cap2" class="captext" ><span>이 집의 <b style="color:#1D4ED8">생주</b> 시리즈야.<br>이름의 6은 이 집에서 나온<br>가장 오래된  <b style="color:#B45309">6호</b> 효모고.</span></div><div id="no6-cap3" class="captext" ><span><b style="color:#1D4ED8">생주</b>는 또 뭔데?</span></div><div id="no6-cap4" class="captext" ><span>보통 사케는 열로<br><b style="color:#DC2626">두 번 살균</b>하는데,<br><b style="color:#1D4ED8">생주</b>는 <b style="color:#1D4ED8">한 번도 안 해</b>.</span></div><div id="no6-cap5" class="captext" ><span>그래서 갓 짠 것처럼<br>신선하고, <b style="color:#1D4ED8">냉장 보관 필수</b>.</span></div></div><div class="capbox"><div id="why-cap0" class="captext" ><span>맛은 톡 터지는 <b style="color:#B45309">기포</b>에<br><b style="color:#B45309">새콤달콤</b>, <b style="color:#7C3AED">와인 같대</b>.</span></div><div id="why-cap1" class="captext" ><span>게다가 <b style="color:#C2410C">추첨</b>해야 살 수 있고,<br>정가의 <b style="color:#DC2626">몇 배 웃돈</b>이 붙어.</span></div></div><div class="capbox"><div id="jobs-cap0" class="captext" ><span>와, 이 정도면<br>사케계의 <b style="color:#7C3AED">스티브 잡스</b>네!</span></div><div id="jobs-cap1" class="captext" ><span>실제 별명이야.<br>주인공은 따로 있지.</span></div></div><div class="capbox"><div id="story-cap0" class="captext" ><span>누군데?</span></div><div id="story-cap1" class="captext" ><span>8대째 <b style="color:#B45309">사토 유스케</b>.<br>2007년 <b style="color:#DC2626">빚더미</b> 양조장에<br>돌아온 도쿄 기자야.</span></div><div id="story-cap2" class="captext" ><span>사케 이미지를 깎는<br>주범이 <b style="color:#DC2626">알코올</b><br>섞은 술이라 봤대.</span></div><div id="story-cap3" class="captext" ><span>그래서 그런 술을 끊고,<br>단종될 뻔한 <b style="color:#B45309">6호</b>로 돌아갔어.</span></div><div id="story-cap4" class="captext" ><span>병도 일부러<br><b style="color:#7C3AED">사케 같지 않게</b> 바꿨고.</span></div><div id="story-cap5" class="captext" ><span>반응은 바로 왔어?</span></div><div id="story-cap6" class="captext" ><span>처음엔 <b style="color:#64748B">이상한 놈</b> 취급.<br>근데 젊은 층이 빠져들면서<br><b style="color:#15803D">흑자</b>로 돌아섰고,</span></div><div id="story-cap7" class="captext" ><span>지금은 업계가<br>따라 하는 <b style="color:#C2410C">기준</b>이 됐지.</span></div></div><div class="capbox"><div id="end-cap0" class="captext" ><span>가격은 <b style="color:#C2410C">술째리고</b> 앱에서<br>확인해 봐!</span></div><div id="end-cap1" class="captext" ><span>오 꿀팁! 도움 됐으면<br>좋아요랑 팔로우 꾹!</span></div></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#fr-chrome", { opacity: 0 }, { opacity: 1, duration: 0.2 }, -0.10);
+    tl.set("#fr-jjeri", { y: 0 }, 0);
+        tl.set("#fr-tailJ", { opacity: 1 }, 0); tl.set("#fr-tailR", { opacity: 0 }, 0); tl.set("#jr-m", { scaleY: 0.3, transformOrigin: "50% 0%" }, 0);
+    tl.set("#fr-tailJ", { opacity: 0 }, 0.25); tl.set("#fr-tailR", { opacity: 1 }, 0.25);
+    tl.to("#jr", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 0.25);
+    tl.to("#jr-m", { scaleY: 1, duration: 0.12, yoyo: true, repeat: 29, ease: "sine.inOut" }, 0.25);
+    tl.set("#fr-tailJ", { opacity: 1 }, 4.05); tl.set("#fr-tailR", { opacity: 0 }, 4.05);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 4.05);
+    tl.set("#fr-tailJ", { opacity: 0 }, 8.58); tl.set("#fr-tailR", { opacity: 1 }, 8.58);
+    tl.to("#jr", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 8.58);
+    tl.to("#jr-m", { scaleY: 1, duration: 0.12, yoyo: true, repeat: 13, ease: "sine.inOut" }, 8.58);
+    tl.set("#fr-tailJ", { opacity: 1 }, 10.86); tl.set("#fr-tailR", { opacity: 0 }, 10.86);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 10.86);
+    tl.set("#fr-tailJ", { opacity: 0 }, 12.74); tl.set("#fr-tailR", { opacity: 1 }, 12.74);
+    tl.to("#jr", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 12.74);
+    tl.to("#jr-m", { scaleY: 1, duration: 0.12, yoyo: true, repeat: 11, ease: "sine.inOut" }, 12.74);
+    tl.set("#fr-tailJ", { opacity: 1 }, 14.33); tl.set("#fr-tailR", { opacity: 0 }, 14.33);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 14.33);
+    tl.set("#fr-tailJ", { opacity: 0 }, 19.16); tl.set("#fr-tailR", { opacity: 1 }, 19.16);
+    tl.to("#jr", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 19.16);
+    tl.to("#jr-m", { scaleY: 1, duration: 0.12, yoyo: true, repeat: 7, ease: "sine.inOut" }, 19.16);
+    tl.set("#fr-tailJ", { opacity: 1 }, 20.56); tl.set("#fr-tailR", { opacity: 0 }, 20.56);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 20.56);
+    tl.set("#fr-tailJ", { opacity: 1 }, 24.36); tl.set("#fr-tailR", { opacity: 0 }, 24.36);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 24.36);
+    tl.set("#fr-tailJ", { opacity: 1 }, 27.67); tl.set("#fr-tailR", { opacity: 0 }, 27.67);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 27.67);
+    tl.set("#fr-tailJ", { opacity: 1 }, 30.58); tl.set("#fr-tailR", { opacity: 0 }, 30.58);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 30.58);
+    tl.set("#fr-tailJ", { opacity: 0 }, 34.33); tl.set("#fr-tailR", { opacity: 1 }, 34.33);
+    tl.to("#jr", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 34.33);
+    tl.to("#jr-m", { scaleY: 1, duration: 0.12, yoyo: true, repeat: 19, ease: "sine.inOut" }, 34.33);
+    tl.set("#fr-tailJ", { opacity: 1 }, 36.95); tl.set("#fr-tailR", { opacity: 0 }, 36.95);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 36.95);
+    tl.set("#fr-tailJ", { opacity: 0 }, 39.67); tl.set("#fr-tailR", { opacity: 1 }, 39.67);
+    tl.to("#jr", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 39.67);
+    tl.to("#jr-m", { scaleY: 1, duration: 0.12, yoyo: true, repeat: 5, ease: "sine.inOut" }, 39.67);
+    tl.set("#fr-tailJ", { opacity: 1 }, 40.59); tl.set("#fr-tailR", { opacity: 0 }, 40.59);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 40.59);
+    tl.set("#fr-tailJ", { opacity: 1 }, 45.12); tl.set("#fr-tailR", { opacity: 0 }, 45.12);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 45.12);
+    tl.set("#fr-tailJ", { opacity: 1 }, 48.48); tl.set("#fr-tailR", { opacity: 0 }, 48.48);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 48.48);
+    tl.set("#fr-tailJ", { opacity: 1 }, 51.98); tl.set("#fr-tailR", { opacity: 0 }, 51.98);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 51.98);
+    tl.set("#fr-tailJ", { opacity: 0 }, 54.31); tl.set("#fr-tailR", { opacity: 1 }, 54.31);
+    tl.to("#jr", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 54.31);
+    tl.to("#jr-m", { scaleY: 1, duration: 0.12, yoyo: true, repeat: 7, ease: "sine.inOut" }, 54.31);
+    tl.set("#fr-tailJ", { opacity: 1 }, 55.71); tl.set("#fr-tailR", { opacity: 0 }, 55.71);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 55.71);
+    tl.set("#fr-tailJ", { opacity: 1 }, 60.09); tl.set("#fr-tailR", { opacity: 0 }, 60.09);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 60.09);
+    tl.set("#fr-tailJ", { opacity: 1 }, 62.81); tl.set("#fr-tailR", { opacity: 0 }, 62.81);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 62.81);
+    tl.set("#fr-tailJ", { opacity: 0 }, 69.34); tl.set("#fr-tailR", { opacity: 1 }, 69.34);
+    tl.to("#jr", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 69.34);
+    tl.to("#jr-m", { scaleY: 1, duration: 0.12, yoyo: true, repeat: 21, ease: "sine.inOut" }, 69.34);
+    tl.to("#jr", { rotation: -10, duration: 0.2, yoyo: true, repeat: 1, transformOrigin: "50% 100%" }, 0.55);
+    tl.fromTo("#jr-crown", { opacity: 0, y: -60 }, { opacity: 1, y: 0, duration: 0.45, ease: "bounce.out" }, 34.63);
+    tl.to("#jr-crown", { opacity: 0, duration: 0.2 }, 39.52);
+        tl.fromTo("#fr-ch0", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.22, ease: "power4.out" }, 0.05);
+    tl.to("#fr-ch0", { opacity: 0, filter: "blur(6px)", duration: 0.14, ease: "power2.in" }, 10.57);
+    tl.fromTo("#fr-ch1", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.22, ease: "power4.out" }, 10.76);
+    tl.to("#fr-ch1", { opacity: 0, filter: "blur(6px)", duration: 0.14, ease: "power2.in" }, 27.38);
+    tl.fromTo("#fr-ch2", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.22, ease: "power4.out" }, 27.57);
+    tl.to("#fr-ch2", { opacity: 0, filter: "blur(6px)", duration: 0.14, ease: "power2.in" }, 34.04);
+    tl.fromTo("#fr-ch3", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.22, ease: "power4.out" }, 34.23);
+    tl.to("#fr-ch3", { opacity: 0, filter: "blur(6px)", duration: 0.14, ease: "power2.in" }, 39.38);
+    tl.fromTo("#fr-ch4", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.22, ease: "power4.out" }, 39.57);
+    tl.to("#fr-ch4", { opacity: 0, filter: "blur(6px)", duration: 0.14, ease: "power2.in" }, 62.52);
+    tl.fromTo("#fr-ch5", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.22, ease: "power4.out" }, 62.71);
+    tl.to("#fr-ch5", { opacity: 0, filter: "blur(6px)", duration: 0.14, ease: "power2.in" }, 69.20);
+    tl.fromTo("#fr-ch6", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.22, ease: "power4.out" }, 69.39);
+    tl.to(["#fr-badgebox", "#fr-top"], { opacity: 0, duration: 0.15 }, 62.66);
+    tl.to(["#fr-badgebox", "#fr-top"], { opacity: 1, duration: 0.2 }, 69.24);
+    tl.fromTo("#hook-cap0", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 0.25);
+    tl.to("#hook-cap0", { opacity: 0, duration: 0.06 }, 3.99);
+    tl.fromTo("#hook-cap1", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 4.05);
+    tl.to("#hook-cap1", { opacity: 0, duration: 0.06 }, 8.52);
+    tl.fromTo("#hook-cap2", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 8.58);
+    tl.to("#hook-cap2", { opacity: 0, duration: 0.06 }, 10.8);
+    tl.fromTo("#no6-cap0", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 10.86);
+    tl.to("#no6-cap0", { opacity: 0, duration: 0.06 }, 12.68);
+    tl.fromTo("#no6-cap1", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 12.74);
+    tl.to("#no6-cap1", { opacity: 0, duration: 0.06 }, 14.27);
+    tl.fromTo("#no6-cap2", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 14.33);
+    tl.to("#no6-cap2", { opacity: 0, duration: 0.06 }, 19.1);
+    tl.fromTo("#no6-cap3", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 19.16);
+    tl.to("#no6-cap3", { opacity: 0, duration: 0.06 }, 20.5);
+    tl.fromTo("#no6-cap4", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 20.56);
+    tl.to("#no6-cap4", { opacity: 0, duration: 0.06 }, 24.3);
+    tl.fromTo("#no6-cap5", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 24.36);
+    tl.to("#no6-cap5", { opacity: 0, duration: 0.06 }, 27.61);
+    tl.fromTo("#why-cap0", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 27.67);
+    tl.to("#why-cap0", { opacity: 0, duration: 0.06 }, 30.52);
+    tl.fromTo("#why-cap1", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 30.58);
+    tl.to("#why-cap1", { opacity: 0, duration: 0.06 }, 34.27);
+    tl.fromTo("#jobs-cap0", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 34.33);
+    tl.to("#jobs-cap0", { opacity: 0, duration: 0.06 }, 36.89);
+    tl.fromTo("#jobs-cap1", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 36.95);
+    tl.to("#jobs-cap1", { opacity: 0, duration: 0.06 }, 39.61);
+    tl.fromTo("#story-cap0", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 39.67);
+    tl.to("#story-cap0", { opacity: 0, duration: 0.06 }, 40.53);
+    tl.fromTo("#story-cap1", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 40.59);
+    tl.to("#story-cap1", { opacity: 0, duration: 0.06 }, 45.06);
+    tl.fromTo("#story-cap2", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 45.12);
+    tl.to("#story-cap2", { opacity: 0, duration: 0.06 }, 48.42);
+    tl.fromTo("#story-cap3", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 48.48);
+    tl.to("#story-cap3", { opacity: 0, duration: 0.06 }, 51.92);
+    tl.fromTo("#story-cap4", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 51.98);
+    tl.to("#story-cap4", { opacity: 0, duration: 0.06 }, 54.25);
+    tl.fromTo("#story-cap5", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 54.31);
+    tl.to("#story-cap5", { opacity: 0, duration: 0.06 }, 55.65);
+    tl.fromTo("#story-cap6", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 55.71);
+    tl.to("#story-cap6", { opacity: 0, duration: 0.06 }, 60.03);
+    tl.fromTo("#story-cap7", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 60.09);
+    tl.to("#story-cap7", { opacity: 0, duration: 0.06 }, 62.75);
+    tl.fromTo("#end-cap0", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 62.81);
+    tl.to("#end-cap0", { opacity: 0, duration: 0.06 }, 69.28);
+    tl.fromTo("#end-cap1", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 69.34);
+    tl.to("#end-cap1", { opacity: 0, duration: 0.06 }, 73.05);
+    tl.set({}, {}, 72.91);
+    window.__timelines["front"] = tl;
+  </script>
+</template>
