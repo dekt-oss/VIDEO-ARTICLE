@@ -25,8 +25,8 @@ VO = json.loads((root / 'assets' / 'vo' / 'vo.json').read_text(encoding='utf-8')
 assert len(VO) == len(BEATS), (len(VO), len(BEATS))
 GAP = 0.12   # 운영자 2026-12-08: 대사 사이를 더 붙여 템포를 올린다
 LEAD = {'hook': 0.25, 'thumb': 0.0}
-TAIL = {'end': 0.8}   # 끝 줄(+ 팔로우)이 2초 넘게 보이게 — 그 밖엔 빈 시간 없이 타이트하게
-ORDER = ['hook', 'no6', 'why', 'jobs', 'story', 'end']   # shortcut: 썸네일 장면 없음 — 표지 그림이 생기면 'thumb' 을 앞에 넣는다
+TAIL = {'thumb': 0.5, 'end': 0.8}   # 끝 줄(+ 팔로우)이 2초 넘게 보이게 — 그 밖엔 빈 시간 없이 타이트하게
+ORDER = ['thumb', 'hook', 'no6', 'why', 'jobs', 'story', 'end']   # thumb = 맨 앞 0.5초 썸네일(운영자 2026-12-09)
 DY = 110
 # 앱 검색 녹화(에뮬 직접 촬영 2026-12-08)가 다 돌 때까지 CTA 대사 칸을 늘린다
 APP_VID, APP_VID_SEC, APP_FREEZE = 'assets/video/app_search.mp4', 6.23, 4.93

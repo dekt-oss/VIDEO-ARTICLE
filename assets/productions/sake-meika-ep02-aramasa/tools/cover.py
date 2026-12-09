@@ -42,16 +42,16 @@ body {{ width: 1080px; height: 1920px; overflow: hidden; position: relative; fon
 .t1 {{ position: absolute; top: 380px; left: 0; right: 0; text-align: center; font-family: 'Wanted Sans'; font-weight: 800;
   font-size: 128px; line-height: 1.02; letter-spacing: -0.05em; color: #fff; text-shadow: 0 8px 0 rgba(0,0,0,0.45); }}
 .t1 b {{ display: block; font-size: 168px; color: #FDE047; -webkit-text-stroke: 4px #1A0E05; paint-order: stroke fill; }}
-.bottle {{ position: absolute; left: 395px; top: 705px; width: 290px; filter: drop-shadow(0 0 60px rgba(251,146,60,0.65)) drop-shadow(0 30px 30px rgba(0,0,0,0.6)); transform: rotate(6deg); }}
+.bottle {{ position: absolute; left: 395px; top: 690px; width: 290px; filter: drop-shadow(0 0 60px rgba(251,146,60,0.65)) drop-shadow(0 30px 30px rgba(0,0,0,0.6)); transform: rotate(6deg); }}
 .tag {{ position: absolute; font-family: 'Wanted Sans'; font-weight: 800; font-size: 50px; padding: 12px 26px; border-radius: 18px;
   border: 5px solid #1A0E05; box-shadow: 0 10px 0 rgba(0,0,0,0.4); white-space: nowrap; }}
 .debt {{ left: 36px; top: 830px; background: #fff; color: #DC2626; transform: rotate(-7deg); }}
 .lot {{ right: 30px; top: 1170px; background: #DC2626; color: #fff; transform: rotate(6deg); }}
 .arrow {{ position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }}
-.t2 {{ position: absolute; top: 1395px; left: 0; right: 0; text-align: center; font-family: 'Wanted Sans'; font-weight: 800;
-  font-size: 92px; letter-spacing: -0.04em; color: #fff; text-shadow: 0 6px 0 rgba(0,0,0,0.5); }}
-.t2 .jp {{ font-family: 'Yu Gothic', 'YuGothic'; font-weight: 700; color: #FDBA74; font-size: 78px; margin-left: 14px; }}
-.handle {{ position: absolute; top: 1540px; left: 0; right: 0; text-align: center; font-weight: 800; font-size: 32px; color: #E7C9A9; opacity: 0.85; }}
+.t2 {{ position: absolute; top: 1370px; left: 0; right: 0; text-align: center; font-family: 'Wanted Sans'; font-weight: 800;
+  font-size: 158px; line-height: 1; letter-spacing: -0.05em; color: #fff; -webkit-text-stroke: 5px #1A0E05; paint-order: stroke fill; text-shadow: 0 10px 0 rgba(0,0,0,0.55); }}
+.t2 .jp {{ font-family: 'Yu Gothic', 'YuGothic'; font-weight: 700; color: #FDBA74; font-size: 104px; margin-left: 18px; -webkit-text-stroke: 0; }}
+.handle {{ position: absolute; top: 1575px; left: 0; right: 0; text-align: center; font-weight: 800; font-size: 32px; color: #E7C9A9; opacity: 0.85; }}
 </style></head><body>
 <div class="rays"></div>
 <div class="six">6</div>
@@ -75,5 +75,6 @@ subprocess.run([EDGE, '--headless=new', '--disable-gpu', '--hide-scrollbars', '-
 im = Image.open(png).convert('RGB').crop((0, 0, 1080, 1920))   # 창이 뷰포트보다 커야 잘림 없이 찍힌다
 assert im.size == (1080, 1920), im.size
 im.save(root / 'deliver' / 'thumbnail.jpg', quality=92)
+im.save(root / 'assets' / 'img' / 'thumb_cover.jpg', quality=92)   # 영상 맨 앞 0.5초(scenes.py thumb)
 im.crop((0, 285, 1080, 1635)).save(root / 'deliver' / 'cover_feed_preview.png')
 print(png, im.size)

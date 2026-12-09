@@ -12,6 +12,10 @@ def wrap(w, p, html, js):
     out[w] = scene(w, f'<style>{ADD_CSS}</style><div id="{p}-world-wrap" class="wwrap">{world(p, SEED[w])}{html}</div>', '\n    '.join(js))
 
 
+# ===================== thumb — 맨 앞 0.5초: deliver/thumbnail.jpg 그대로(cover.py 가 복사) =====================
+out['thumb'] = scene('thumb', '<div style="position:absolute; inset:0; background:#120804;"><img id="th-p0" src="assets/img/thumb_cover.jpg" style="position:absolute; left:0; top:0; width:1080px; height:1920px; object-fit:cover;" alt=""></div>',
+                     'tl.set(["#th-p0"], { opacity: 1 }, 0);')
+
 SEED = {'hook': 3, 'no6': 5, 'why': 7, 'jobs': 9, 'story': 4, 'end': 3}
 GOLD_B = 'border-color:#B45309; color:#B45309;'
 
@@ -132,7 +136,7 @@ wrap('end', p, html, js)
 
 S = STARTS
 bh, bn, bw, bj, bs, be = BT['hook'], BT['no6'], BT['why'], BT['jobs'], BT['story'], BT['end']
-SFX = [('whisky/swish', S['hook']), ('pop', S['hook'] + bh[0] + 0.5), ('click-soft', S['hook'] + bh[1] + 0.1),
+SFX = [('whisky/stamp', S['thumb'] + 0.02), ('whisky/swish', S['hook']), ('pop', S['hook'] + bh[0] + 0.5), ('click-soft', S['hook'] + bh[1] + 0.1),
        ('whisky/swish', S['hook'] + bh[1] + dur('hook', 1) * 0.45), ('whisky/swish', S['hook'] + bh[1] + dur('hook', 1) * 0.6), ('pop', S['hook'] + bh[2] + 0.2),
        ('whisky/swish', S['no6']), *[('whisky/swish', S['no6'] + bn[0] + dur('no6', 0) * f) for f in (0.0, 0.2, 0.4)],
        ('pop', S['no6'] + bn[0] + dur('no6', 0) * 0.55), ('whisky/shine', S['no6'] + bn[2] + dur('no6', 2) * 0.4),
