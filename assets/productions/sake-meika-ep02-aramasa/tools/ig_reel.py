@@ -8,12 +8,30 @@ import os, sys, time, httpx
 D = "assets/productions/sake-meika-ep02-aramasa"
 if os.path.exists(f"{D}/deliver/ig_media_id.txt"):
     sys.exit("STOP: 이미 게시했다(deliver/ig_media_id.txt)")
-IG = os.environ["SOOLJJERIGO_IG_ID"]; TOK = os.environ["SOOLJJERIGO_FB_TOKEN"]
+TOK = os.environ["SOOLJJERIGO_FB_TOKEN"]
 B = "https://graph.facebook.com/v23.0"; H = {"Authorization": "Bearer " + TOK}
 c = httpx.Client(timeout=120)
 
 
+def ig_account():
+    """SOOLJJERIGO_IG_ID 가 없으면 토큰으로 찾는다(페이지 토큰 /me, 사용자 토큰 /me/accounts). 사용자명이 sooljjerigo 가 아니면 멈춘다."""
+    if os.environ.get("SOOLJJERIGO_IG_ID"):
+        return os.environ["SOOLJJERIGO_IG_ID"]
+    f = {"fields": "instagram_business_account{id,username}"}
+    cands = [c.get(f"{B}/me", headers=H, params=f).json()] + c.get(f"{B}/me/accounts", headers=H, params=f).json().get("data", [])
+    for x in cands:
+        a = x.get("instagram_business_account") or {}
+        if a.get("username") == "sooljjerigo":
+            print("ig account", a["id"], a["username"]); return a["id"]
+    sys.exit("STOP: 토큰에서 sooljjerigo 인스타 계정을 못 찾음")
+
+
+IG = ig_account()
+
+
 def stage():
+    if os.path.exists(f"{D}/deliver/ig_container.txt"):
+        sys.exit("STOP: 컨테이너가 이미 있다(deliver/ig_container.txt) — 두 번 만들지 않는다")
     cap = open(f"{D}/릴스_설명란.txt", encoding="utf-8").read().strip()
     r = c.post(f"{B}/{IG}/media", headers=H, data={"media_type": "REELS", "upload_type": "resumable", "caption": cap, "share_to_feed": "true"})
     j = r.json(); print("container", r.status_code, j.get("id"), (j.get("error") or {}).get("message"))
