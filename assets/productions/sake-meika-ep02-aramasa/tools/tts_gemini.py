@@ -1,6 +1,6 @@
 """제미나이 TTS 로 대사별 음성을 만들고 vo.json 을 쓴다(유료, 23대사). 째리 = 술째리고 묶음(Alnilam), 주린이 = Leda(여).
 다시: 저장소 루트에서 TTS_TIMEOUT_SEC=120 python assets/productions/sake-meika-ep02-aramasa/tools/tts_gemini.py [번호…]"""
-import json, subprocess, sys
+import json, os, subprocess, sys
 from pathlib import Path
 
 here = Path(__file__).resolve().parent
@@ -27,10 +27,10 @@ for k, (sid, who, text) in enumerate(BEATS):
         out.append(old[k]); continue
     f = vo / f'b{k:02d}.mp3'
     # 목소리 높이 고정(운영자 2026-12-05 "째리 목소리가 바뀐다"): 기준 높이에서 8% 넘게 벗어나면 다시 받는다(최대 4번).
-    for tries in range(4):
+    for tries in range(int(os.environ.get('PITCH_TRIES', '4'))):
         d = gemini_tts.synthesize(spoken(text), str(f), voice=VOICE[who], preset=PRESET[who])
         med = voice_qc.stats(str(f), 1)[0]
-        if who not in REF_HZ or abs(math.log(med / REF_HZ[who])) < 0.08:
+        if who not in REF_HZ or abs(math.log(med / REF_HZ[who])) < float(os.environ.get('PITCH_TOL', '0.08')):
             break
         print('  높이 벗어남', round(med), '→ 다시', flush=True)
     head, end = speech_span(f, d)

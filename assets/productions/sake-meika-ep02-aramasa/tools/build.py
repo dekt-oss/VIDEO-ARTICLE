@@ -21,15 +21,16 @@ FONTS = """@font-face { font-family: 'Wanted Sans'; src: url('assets/fonts/Wante
     @font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-ExtraBold.woff2'); font-weight: 800; }"""
 
 # ---------- 시간표: 음성이 시계 ----------
-VO = json.loads((root / 'assets' / 'vo' / 'vo.json').read_text(encoding='utf-8'))
+_slow = root / 'assets' / 'vo' / 'slow.json'   # tools/slow_vo.py 가 만든 느린 음성이 있으면 그것(운영자 2026-12-09)
+VO = json.loads((_slow if _slow.exists() else root / 'assets' / 'vo' / 'vo.json').read_text(encoding='utf-8'))
 assert len(VO) == len(BEATS), (len(VO), len(BEATS))
-GAP = 0.12   # 운영자 2026-12-08: 대사 사이를 더 붙여 템포를 올린다
+GAP = 0.3   # 운영자 2026-12-09: "말 속도 너무 빨라" — 대사 사이 숨 돌릴 틈
 LEAD = {'hook': 0.25, 'thumb': 0.0}
 TAIL = {'thumb': 0.5, 'end': 0.8}   # 끝 줄(+ 팔로우)이 2초 넘게 보이게 — 그 밖엔 빈 시간 없이 타이트하게
 ORDER = ['thumb', 'hook', 'no6', 'why', 'jobs', 'story', 'end']   # thumb = 맨 앞 0.5초 썸네일(운영자 2026-12-09)
 DY = 110
 # 앱 검색 녹화(에뮬 직접 촬영 2026-12-08)가 다 돌 때까지 CTA 대사 칸을 늘린다
-APP_VID, APP_VID_SEC, APP_FREEZE = 'assets/video/app_search.mp4', 6.23, 4.93
+APP_VID, APP_VID_SEC, APP_FREEZE = 'assets/video/app_search.mp4', 3.73, 2.73   # 1.8배속(운영자 2026-12-09 "앱 화면 줄이거나 빨리")
 HOLD = {21: APP_VID_SEC + 0.3}
 BT, CAP, SCN = {}, {}, {}
 for w in ORDER:
