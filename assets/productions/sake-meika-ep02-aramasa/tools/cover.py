@@ -1,6 +1,6 @@
 """썸네일(1080×1920) — 0원: 그림 API 없이 HTML+SVG, Edge 헤드리스로 찍는다.
 문구는 대본 v7 근거 그대로: 사케계의 스티브 잡스(닛케이 2020.10.28) · 빚더미 양조장(닛케이 「債務超過間近」) · 추첨(대사 10).
-병은 상표 없는 그림(실제 라벨·매장 사진 안 씀). 피드 4:5 가운데(y 285~1635) 안에 핵심이 다 들어간다.
+배경 실사: 아키타 밤거리 「清酒 新政 アラマサ」 간판(Wikimedia Commons, over hilowsee, CC BY-SA 2.0 — 출처 표기 필수). 피드 4:5 가운데(y 285~1635) 안에 핵심이 다 들어간다.
     python tools/cover.py → deliver/thumbnail.png · thumbnail.jpg · cover_feed_preview.png
 """
 import subprocess
@@ -36,6 +36,9 @@ body {{ width: 1080px; height: 1920px; overflow: hidden; position: relative; fon
 .rays {{ position: absolute; left: 50%; top: 1080px; width: 1600px; height: 1600px; margin: -800px 0 0 -800px;
   background: repeating-conic-gradient(rgba(253,224,71,0.07) 0deg 6deg, transparent 6deg 18deg);
   -webkit-mask: radial-gradient(circle, #000 0%, transparent 62%); }}
+.photo {{ position: absolute; left: -135px; top: 575px; width: 1600px; height: 1200px; }}   /* 원본 크기 그대로: 간판(원본 y 180~370)이 화면 y 700~890 */
+.shade {{ position: absolute; inset: 0; background: linear-gradient(180deg, #070302 0%, #070302 29%, rgba(7,3,2,0.5) 33%, rgba(7,3,2,0) 37%, rgba(7,3,2,0) 58%, rgba(7,3,2,0.6) 68%, rgba(7,3,2,0.92) 76%, #070302 90%); }}
+.credit {{ position: absolute; top: 1625px; left: 0; right: 0; text-align: center; font-size: 20px; color: #fff; opacity: 0.6; font-family: 'Pretendard'; }}
 .badge {{ position: absolute; top: 300px; left: 0; right: 0; text-align: center; }}
 .badge span {{ display: inline-block; background: #FACC15; color: #1A0E05; font-family: 'Wanted Sans'; font-weight: 800; font-size: 40px;
   border-radius: 12px; padding: 8px 26px; transform: rotate(-2deg); }}
@@ -45,24 +48,23 @@ body {{ width: 1080px; height: 1920px; overflow: hidden; position: relative; fon
 .bottle {{ position: absolute; left: 395px; top: 690px; width: 290px; filter: drop-shadow(0 0 60px rgba(251,146,60,0.65)) drop-shadow(0 30px 30px rgba(0,0,0,0.6)); transform: rotate(6deg); }}
 .tag {{ position: absolute; font-family: 'Wanted Sans'; font-weight: 800; font-size: 50px; padding: 12px 26px; border-radius: 18px;
   border: 5px solid #1A0E05; box-shadow: 0 10px 0 rgba(0,0,0,0.4); white-space: nowrap; }}
-.debt {{ left: 36px; top: 830px; background: #fff; color: #DC2626; transform: rotate(-7deg); }}
-.lot {{ right: 30px; top: 1170px; background: #DC2626; color: #fff; transform: rotate(6deg); }}
+.debt {{ left: 40px; top: 1030px; background: #fff; color: #DC2626; transform: rotate(-6deg); }}
+.lot {{ right: 40px; top: 1175px; background: #DC2626; color: #fff; transform: rotate(6deg); }}
 .arrow {{ position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }}
-.t2 {{ position: absolute; top: 1370px; left: 0; right: 0; text-align: center; font-family: 'Wanted Sans'; font-weight: 800;
+.t2 {{ position: absolute; top: 1345px; left: 0; right: 0; text-align: center; font-family: 'Wanted Sans'; font-weight: 800;
   font-size: 158px; line-height: 1; letter-spacing: -0.05em; color: #fff; -webkit-text-stroke: 5px #1A0E05; paint-order: stroke fill; text-shadow: 0 10px 0 rgba(0,0,0,0.55); }}
 .t2 .jp {{ font-family: 'Yu Gothic', 'YuGothic'; font-weight: 700; color: #FDBA74; font-size: 104px; margin-left: 18px; -webkit-text-stroke: 0; }}
 .handle {{ position: absolute; top: 1575px; left: 0; right: 0; text-align: center; font-weight: 800; font-size: 32px; color: #E7C9A9; opacity: 0.85; }}
 </style></head><body>
-<div class="rays"></div>
-<div class="six">6</div>
+<img class="photo" src="../assets/img/real/sign_night.jpg" alt="">
+<div class="shade"></div>
 <div class="badge"><span>사케 명가 EP.02</span></div>
 <div class="t1">사케계의<b>스티브 잡스</b></div>
-<svg class="arrow" viewBox="0 0 1080 1920"><defs><marker id="ah" markerWidth="44" markerHeight="44" refX="22" refY="22" orient="auto" markerUnits="userSpaceOnUse"><path d="M0 0 L44 22 L0 44 Z" fill="#FDE047"/></marker></defs><path d="M200 935 C200 1150 420 1290 640 1235" fill="none" stroke="#FDE047" stroke-width="12" stroke-dasharray="2 26" stroke-linecap="round" marker-end="url(#ah)"/></svg>
-<div class="bottle">{BOTTLE}</div>
-<div class="tag debt">빚더미 양조장</div>
+<div class="tag debt">빚더미 양조장 →</div>
 
 <div class="tag lot">추첨해야 사는 술</div>
 <div class="t2">아라마사<span class="jp">新政</span></div>
+<div class="credit">사진: over hilowsee · CC BY-SA 2.0 · Wikimedia Commons</div>
 <div class="handle">술째리고 @sooljjerigo</div>
 </body></html>"""
 
