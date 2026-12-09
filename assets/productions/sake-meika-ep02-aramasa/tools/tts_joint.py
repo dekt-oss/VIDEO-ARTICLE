@@ -2,7 +2,8 @@
 운영자 2026-12-09 "아직도 남자 목소리 톤이 달라진다": 줄마다 따로 받으면 호출마다 톤이 달라져 음높이 검사로는 못 막는다.
     저장소 루트에서: TTS_TIMEOUT_SEC=300 python assets/productions/sake-meika-ep02-aramasa/tools/tts_joint.py <작업 폴더> [기대길이.json]
 작업 폴더에 {화자}_all.wav 가 있으면 다시 사지 않고 자르기만 한다.
-기대길이.json = {대사 문장: 말한 초} — 예전 녹음에서 잰 길이. 없는 문장은 글자 수 × 아는 줄의 초/글자.
+기대길이.json = {대사 문장: 말한 초}(선택) — 없으면 글자 수 비례. 주의: 예전 녹음과 말 빠르기가 다르면 오히려 어긋난다
+(2026-12-09 v4: 긴 살균 줄이 다음 줄을 먹어 4~8번이 한 칸씩 밀림 → 글자 수로 다시 잘라 해결).
 자르기(동적 계획법): 무음 가운데 (줄수-1)개를, 줄 길이가 기대 길이 비례에 가장 가깝게 고른다.
 가장 긴 무음·글자 수만으로 고르면 쉼표 쉼 때문에 4줄이 어긋났다(2026-12-09 실측). 비율이 0.6~1.5 를 벗어나면 멈춘다(짧은 줄은 빨리 읽혀 0.66 까지 나왔다)."""
 import json, math, re, subprocess, sys
@@ -16,6 +17,7 @@ from script import BEATS, PRESET, VOICE, spoken
 from engine.providers import gemini_tts
 
 vo = root / 'assets' / 'vo'
+FAST = {0: 1.15}   # 줄별 빠르게(음높이 유지): 첫 주린이 대사(운영자 2026-12-09 "좀 더 빠르게")
 work = Path(sys.argv[1]); work.mkdir(parents=True, exist_ok=True)
 EXP = json.loads(Path(sys.argv[2]).read_text(encoding='utf-8')) if len(sys.argv) > 2 else {}
 src = (here / 'tts.py').read_text(encoding='utf-8')
@@ -72,7 +74,8 @@ out = []
 for k, (sid, who, text) in enumerate(BEATS):
     f = vo / f'b{k:02d}.mp3'
     whole, a, b = cut[k]
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', f'{a:.3f}', '-to', f'{b:.3f}', '-i', str(whole), str(f)], check=True)
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', f'{a:.3f}', '-to', f'{b:.3f}', '-i', str(whole)]
+                   + (['-af', f'atempo={FAST[k]}'] if k in FAST else []) + [str(f)], check=True)
     d = probe(f)
     head, end = speech_span(f, d)
     out.append({'k': k, 'sid': sid, 'who': who, 'file': f'assets/vo/b{k:02d}.mp3', 'sec': round(d, 3), 'head': head, 'end': end})
