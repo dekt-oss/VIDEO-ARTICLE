@@ -92,14 +92,11 @@ html = (''.join(bottle(f'n6-b{k}', n, cx, 860, h + 40, r) for k, (n, cx, h, r) i
           f'<div style="font-weight:800; font-size:40px; color:{CREAM}; -webkit-text-stroke:5px {INK}; paint-order:stroke fill;">6호 효모</div>'
           f'<div style="font-weight:800; font-size:28px; color:#F6D9B8;">이 양조장에서 나온<br>가장 오래된 효모</div></div>'
         + chip_at('n6-yl', '효모 현미경 사진', 360, 800, 'font-size:28px;')
-        + boom('n6-q', '생주?', 540, 620, 120, PINK)
         + step_row('n6-a', 400, [PRESS, HEAT, TANK, HEAT, BOT], '보통<br>사케', '#FCA5A5')
         + step_row('n6-g', 640, [PRESS, BOT], '생주', '#93C5FD')
         + f'<div id="n6-zero" style="position:absolute; left:560px; top:660px; opacity:0; font-family:\'Wanted Sans\'; font-weight:800; font-size:64px; color:#93C5FD; -webkit-text-stroke:6px {INK}; paint-order:stroke fill; transform:rotate(-4deg);">살균 0번!</div>'
-        + bottle('n6-cold', 's', 540, 870, 500, 0, 'rgba(147,197,253,0.85)')
-        + chip_at('n6-f', '갓 짠 듯 신선', 250, 520, f'font-size:42px; {GOLD_B}')
-        + chip_at('n6-c', '❄ 냉장 필수', 830, 620, f'font-size:42px; border-color:{COLD}; color:{COLD};'))
-d3, d7 = dur('no6', 0), dur('no6', 4)
+        + chip_at('n6-f', '그래서 갓 짠 듯 신선!', 540, 800, f'font-size:44px; {GOLD_B}'))
+d3, d7 = dur('no6', 0), dur('no6', 3)   # 대사 6(합친 줄): 보통 사케 두 번 살균 → 생주 0번 → 신선
 js = [BLUR_IN.format(p), fade_in('#n6-s', b[0] + 0.2),
       *[rise(f'#n6-b{k}', b[0] + k * 0.12, r) for k, (n, cx, h, r) in enumerate(FOUR)],
       pop('#n6-no', b[0] + d3 * 0.5, -3),
@@ -107,14 +104,13 @@ js = [BLUR_IN.format(p), fade_in('#n6-s', b[0] + 0.2),
       out_([f'#n6-b{k}' for k in range(4)] + ['#n6-no', '#n6-s'], b[2] - 0.1, 0.12),
       card_in('#n6-ye', b[2] + 0.05, 'x: -300', -2), kenburns('#n6-ye', b[2], dur('no6', 2) + 0.4, 1.15), pop('#n6-yl', b[2] + 0.3),
       f'tl.fromTo("#n6-six", {{ opacity: 0, scale: 0.4 }}, {{ opacity: 1, scale: 1, duration: 0.45, ease: "back.out(2)" }}, {round(b[2] + dur("no6", 2) * 0.35, 2)});',
-      out_(['#n6-ye', '#n6-yl', '#n6-six'], b[3] - 0.1, 0.12), pop('#n6-q', b[3] + 0.1, 4), out_(['#n6-q'], b[4] - 0.1, 0.12),
+      out_(['#n6-ye', '#n6-yl', '#n6-six'], b[3] - 0.1, 0.12),
       # "보통 사케는 열로 두 번 살균하는데," → 짜기 → 🔥 → 숙성 → 🔥 → 병 / "생주는 한 번도 안 해" → 짜기 → 병
-      fade_in('#n6-a-lb', b[4] + 0.05, 0.15),
-      *[pop(f'#n6-a-s{k}', b[4] + 0.15 + k * d7 * 0.1, 0) for k in range(5)], *[fade_in(f'#n6-a-r{k}', b[4] + 0.1 + k * d7 * 0.1, 0.1) for k in range(1, 5)],
-      *[f'tl.to("#n6-a-s{k}", {{ scale: 1.15, duration: 0.12, yoyo: true, repeat: 3 }}, {round(b[4] + d7 * 0.45, 2)});' for k in (1, 3)],
-      fade_in('#n6-g-lb', b[4] + d7 * 0.62, 0.15), pop('#n6-g-s0', b[4] + d7 * 0.66), pop('#n6-g-s1', b[4] + d7 * 0.74), fade_in('#n6-g-r1', b[4] + d7 * 0.7, 0.1), pop('#n6-zero', b[4] + d7 * 0.82, -4),
-      out_(['#n6-a-lb', '#n6-g-lb', '#n6-zero'] + [f'#n6-a-s{k}' for k in range(5)] + [f'#n6-a-r{k}' for k in range(1, 5)] + ['#n6-g-s0', '#n6-g-s1', '#n6-g-r1'], b[5] - 0.1, 0.12),
-      rise('#n6-cold', b[5] + 0.05), pop('#n6-f', b[5] + 0.3, -3), pop('#n6-c', b[5] + dur('no6', 5) * 0.5, 3)]
+      fade_in('#n6-a-lb', b[3] + 0.05, 0.15),
+      *[pop(f'#n6-a-s{k}', b[3] + 0.1 + k * d7 * 0.07, 0) for k in range(5)], *[fade_in(f'#n6-a-r{k}', b[3] + 0.05 + k * d7 * 0.07, 0.1) for k in range(1, 5)],
+      *[f'tl.to("#n6-a-s{k}", {{ scale: 1.15, duration: 0.12, yoyo: true, repeat: 3 }}, {round(b[3] + d7 * 0.33, 2)});' for k in (1, 3)],
+      fade_in('#n6-g-lb', b[3] + d7 * 0.42, 0.15), pop('#n6-g-s0', b[3] + d7 * 0.45), pop('#n6-g-s1', b[3] + d7 * 0.52), fade_in('#n6-g-r1', b[3] + d7 * 0.49, 0.1), pop('#n6-zero', b[3] + d7 * 0.6, -4),
+      pop('#n6-f', b[3] + d7 * 0.74, -2)]
 wrap('no6', p, html, js)
 
 # ===================== why — 병 + 올라오는 기포 + 맛 칩 → 추첨 공 → 앱 가격 화면(웃돈) (대사 9~10) =====================
@@ -204,7 +200,7 @@ js = [BLUR_IN.format(p), pop('#st-q', b[0] + 0.05, 3), out_(['#st-q'], b[1] - 0.
       out_(['#st-br', '#st-brl', '#st-who', '#st-debt'], b[2] - 0.1, 0.12),
       *[pop(f'#st-i{k}', b[2] + 0.05 + k * 0.12) for k in range(3)], pop('#st-plus', b[2] + dur('story', 2) * 0.45), pop('#st-alc', b[2] + dur('story', 2) * 0.55, 3),
       pop('#st-down', b[2] + dur('story', 2) * 0.7, -2), out_(['#st-down'], b[3] - 0.1, 0.1),
-      slam('#st-x', b[3] + 0.2), pop('#st-jm', b[3] + 0.5, -2), pop('#st-6', b[3] + d16 * 0.55, 2),
+      slam('#st-x', b[3] + 0.2), pop('#st-jm', b[3] + 0.5, -2), pop('#st-6', b[3] + d16 * 0.25, 2),
       out_(['#st-i0', '#st-i1', '#st-i2', '#st-plus', '#st-alc', '#st-x', '#st-jm', '#st-6'], b[4] - 0.1, 0.12),
       card_in('#st-old', b[4] + 0.05, 'x: -300', -3), pop('#st-oldl', b[4] + 0.3), rise('#st-new', b[4] + dur('story', 4) * 0.4, 5), pop('#st-newl', b[4] + dur('story', 4) * 0.55),
       out_(['#st-old', '#st-oldl', '#st-new', '#st-newl'], b[5] - 0.1, 0.12), pop('#st-r', b[5] + 0.1, -3), out_(['#st-r'], b[6] - 0.1, 0.12),
@@ -245,9 +241,8 @@ SFX = [('whisky/stamp', S['thumb'] + 0.02), ('whisky/swish', S['hook']), ('pop',
        ('whisky/swish', S['hook'] + bh[1] + 0.05), ('pop', S['hook'] + bh[1] + dur('hook', 1) * 0.3), ('whisky/swish', S['hook'] + bh[1] + dur('hook', 1) * 0.55),
        *[('whisky/tap', S['hook'] + bh[2] + 0.05 + k * 0.1) for k in range(4)], ('pop', S['hook'] + bh[2] + 0.3),
        ('whisky/swish', S['no6']), ('pop', S['no6'] + bn[0] + dur('no6', 0) * 0.5), ('whisky/swish', S['no6'] + bn[2] + 0.05),
-       ('whisky/shine', S['no6'] + bn[2] + dur('no6', 2) * 0.35), ('pop', S['no6'] + bn[3] + 0.1),
-       *[('click-soft', S['no6'] + bn[4] + 0.15 + k * dur('no6', 4) * 0.1) for k in range(5)], ('sake/steam', S['no6'] + bn[4] + dur('no6', 4) * 0.45),
-       ('pop', S['no6'] + bn[4] + dur('no6', 4) * 0.82), ('sake/ice', S['no6'] + bn[5] + dur('no6', 5) * 0.5),
+       ('whisky/shine', S['no6'] + bn[2] + dur('no6', 2) * 0.35),        *[('click-soft', S['no6'] + bn[3] + 0.1 + k * dur('no6', 3) * 0.07) for k in range(5)], ('sake/steam', S['no6'] + bn[3] + dur('no6', 3) * 0.33),
+       ('pop', S['no6'] + bn[3] + dur('no6', 3) * 0.6), ('whisky/shine', S['no6'] + bn[3] + dur('no6', 3) * 0.74),
        ('sake/fizz', S['why'] + bw[0] + 0.1), ('pop', S['why'] + bw[1] + 0.05), *[('whisky/tap', S['why'] + bw[1] + 0.3 + k * 0.08) for k in range(0, 6, 2)],
        ('whisky/coin', S['why'] + bw[1] + dur('why', 1) * 0.6),
        ('whisky/swish', S['jobs']), ('pop', S['jobs'] + bj[0] + dur('jobs', 0) * 0.5), ('whisky/shine', S['jobs'] + bj[1] + 0.1),
