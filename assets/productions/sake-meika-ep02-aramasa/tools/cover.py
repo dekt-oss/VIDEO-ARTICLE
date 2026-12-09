@@ -1,6 +1,6 @@
 """썸네일(1080×1920) — 0원: 그림 API 없이 HTML+SVG, Edge 헤드리스로 찍는다.
 문구는 대본 v7 근거 그대로: 사케계의 스티브 잡스(닛케이 2020.10.28) · 빚더미 양조장(닛케이 「債務超過間近」) · 추첨(대사 10).
-배경 실사: 아키타 밤거리 「清酒 新政 アラマサ」 간판(Wikimedia Commons, over hilowsee, CC BY-SA 2.0 — 출처 표기 필수). 피드 4:5 가운데(y 285~1635) 안에 핵심이 다 들어간다.
+병 사진: 술째리고 앱 상품 이미지(오사케다 · 사케상자 제공, 앱 DB image_license=REVIEW_REQUIRED) 배경을 오려 씀. 배경 실사: 아키타 밤거리 「清酒 新政 アラマサ」 간판(Wikimedia Commons, over hilowsee, CC BY-SA 2.0 — 출처 표기 필수). 피드 4:5 가운데(y 285~1635) 안에 핵심이 다 들어간다.
     python tools/cover.py → deliver/thumbnail.png · thumbnail.jpg · cover_feed_preview.png
 """
 import subprocess
@@ -36,9 +36,12 @@ body {{ width: 1080px; height: 1920px; overflow: hidden; position: relative; fon
 .rays {{ position: absolute; left: 50%; top: 1080px; width: 1600px; height: 1600px; margin: -800px 0 0 -800px;
   background: repeating-conic-gradient(rgba(253,224,71,0.07) 0deg 6deg, transparent 6deg 18deg);
   -webkit-mask: radial-gradient(circle, #000 0%, transparent 62%); }}
-.photo {{ position: absolute; left: -135px; top: 575px; width: 1600px; height: 1200px; }}   /* 원본 크기 그대로: 간판(원본 y 180~370)이 화면 y 700~890 */
-.shade {{ position: absolute; inset: 0; background: linear-gradient(180deg, #070302 0%, #070302 29%, rgba(7,3,2,0.5) 33%, rgba(7,3,2,0) 37%, rgba(7,3,2,0) 58%, rgba(7,3,2,0.6) 68%, rgba(7,3,2,0.92) 76%, #070302 90%); }}
-.credit {{ position: absolute; top: 1625px; left: 0; right: 0; text-align: center; font-size: 20px; color: #fff; opacity: 0.6; font-family: 'Pretendard'; }}
+.photo {{ position: absolute; left: -135px; top: 505px; width: 1600px; height: 1200px; }}   /* 원본 크기 그대로: 간판(원본 y 180~370)이 화면 y 700~890 */
+.shade {{ position: absolute; inset: 0; background: linear-gradient(180deg, #070302 0%, #070302 25%, rgba(7,3,2,0.4) 30%, rgba(7,3,2,0) 34%, rgba(7,3,2,0) 50%, rgba(7,3,2,0.55) 62%, rgba(7,3,2,0.9) 74%, #070302 88%); }}
+.credit {{ position: absolute; top: 1708px; left: 0; right: 0; text-align: center; font-size: 20px; color: #fff; opacity: 0.6; font-family: 'Pretendard'; }}
+.glow {{ position: absolute; left: 140px; top: 800px; width: 800px; height: 800px; border-radius: 50%; background: radial-gradient(circle, rgba(251,191,36,0.55) 0%, rgba(234,88,12,0.25) 40%, transparent 70%); }}
+.bs {{ position: absolute; left: 360px; top: 870px; height: 625px; filter: drop-shadow(0 0 28px rgba(253,224,71,0.55)) drop-shadow(0 30px 30px rgba(0,0,0,0.7)); transform: rotate(-4deg); }}
+.bx {{ position: absolute; left: 545px; top: 950px; height: 530px; filter: drop-shadow(0 0 22px rgba(244,114,182,0.5)) drop-shadow(0 24px 24px rgba(0,0,0,0.7)); transform: rotate(9deg); }}
 .badge {{ position: absolute; top: 300px; left: 0; right: 0; text-align: center; }}
 .badge span {{ display: inline-block; background: #FACC15; color: #1A0E05; font-family: 'Wanted Sans'; font-weight: 800; font-size: 40px;
   border-radius: 12px; padding: 8px 26px; transform: rotate(-2deg); }}
@@ -48,16 +51,19 @@ body {{ width: 1080px; height: 1920px; overflow: hidden; position: relative; fon
 .bottle {{ position: absolute; left: 395px; top: 690px; width: 290px; filter: drop-shadow(0 0 60px rgba(251,146,60,0.65)) drop-shadow(0 30px 30px rgba(0,0,0,0.6)); transform: rotate(6deg); }}
 .tag {{ position: absolute; font-family: 'Wanted Sans'; font-weight: 800; font-size: 50px; padding: 12px 26px; border-radius: 18px;
   border: 5px solid #1A0E05; box-shadow: 0 10px 0 rgba(0,0,0,0.4); white-space: nowrap; }}
-.debt {{ left: 40px; top: 1030px; background: #fff; color: #DC2626; transform: rotate(-6deg); }}
-.lot {{ right: 40px; top: 1175px; background: #DC2626; color: #fff; transform: rotate(6deg); }}
+.debt {{ left: 26px; top: 1040px; background: #fff; color: #DC2626; transform: rotate(-7deg); z-index: 2; }}
+.lot {{ right: 20px; top: 1210px; z-index: 2; background: #DC2626; color: #fff; transform: rotate(6deg); }}
 .arrow {{ position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; }}
-.t2 {{ position: absolute; top: 1345px; left: 0; right: 0; text-align: center; font-family: 'Wanted Sans'; font-weight: 800;
+.t2 {{ position: absolute; top: 1470px; z-index: 3; left: 0; right: 0; text-align: center; font-family: 'Wanted Sans'; font-weight: 800;
   font-size: 158px; line-height: 1; letter-spacing: -0.05em; color: #fff; -webkit-text-stroke: 5px #1A0E05; paint-order: stroke fill; text-shadow: 0 10px 0 rgba(0,0,0,0.55); }}
 .t2 .jp {{ font-family: 'Yu Gothic', 'YuGothic'; font-weight: 700; color: #FDBA74; font-size: 104px; margin-left: 18px; -webkit-text-stroke: 0; }}
-.handle {{ position: absolute; top: 1575px; left: 0; right: 0; text-align: center; font-weight: 800; font-size: 32px; color: #E7C9A9; opacity: 0.85; }}
+.handle {{ position: absolute; top: 1660px; left: 0; right: 0; text-align: center; font-weight: 800; font-size: 32px; color: #E7C9A9; opacity: 0.85; }}
 </style></head><body>
 <img class="photo" src="../assets/img/real/sign_night.jpg" alt="">
 <div class="shade"></div>
+<div class="glow"></div>
+<img class="bx" src="../assets/img/real/no6x_cut.png" alt="">
+<img class="bs" src="../assets/img/real/no6s_cut.png" alt="">
 <div class="badge"><span>사케 명가 EP.02</span></div>
 <div class="t1">사케계의<b>스티브 잡스</b></div>
 <div class="tag debt">빚더미 양조장 →</div>

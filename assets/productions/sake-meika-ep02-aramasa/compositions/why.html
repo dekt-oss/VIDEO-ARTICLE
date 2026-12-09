@@ -57,13 +57,13 @@
     const tl = gsap.timeline({ paused: true });
     tl.fromTo("#wy-world-wrap", { filter: "blur(10px)" }, { filter: "blur(0px)", duration: 0.25, ease: "power3.out" }, 0);
     tl.fromTo("#wy-s", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 0.35);
-    tl.fromTo("#wy-t0", { scale: 0.5, opacity: 0, rotation: -10 }, { scale: 1, opacity: 1, rotation: -4, duration: 0.38, ease: "back.out(1.7)", transformOrigin: "50% 50%" }, 0.57);
-    tl.fromTo("#wy-t1", { scale: 0.5, opacity: 0, rotation: -2 }, { scale: 1, opacity: 1, rotation: 4, duration: 0.38, ease: "back.out(1.7)", transformOrigin: "50% 50%" }, 1.54);
-    tl.fromTo("#wy-t2", { scale: 0.5, opacity: 0, rotation: -8 }, { scale: 1, opacity: 1, rotation: -2, duration: 0.38, ease: "back.out(1.7)", transformOrigin: "50% 50%" }, 2.24);
-    tl.to(["#wy-t0", "#wy-t1", "#wy-t2", "#wy-s"], { opacity: 0, duration: 0.12 }, 2.96);
-    tl.fromTo("#wy-lot", { opacity: 0, x: 300, rotation: -1 }, { opacity: 1, x: 0, y: 0, rotation: 3, duration: 0.4, ease: "back.out(1.4)" }, 3.16);
-    tl.fromTo("#wy-pr", { opacity: 0, x: -300, rotation: -7 }, { opacity: 1, x: 0, y: 0, rotation: -3, duration: 0.4, ease: "back.out(1.4)" }, 4.75);
-    tl.fromTo("#wy-s2", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 4.75);
+    tl.fromTo("#wy-t0", { scale: 0.5, opacity: 0, rotation: -10 }, { scale: 1, opacity: 1, rotation: -4, duration: 0.38, ease: "back.out(1.7)", transformOrigin: "50% 50%" }, 0.56);
+    tl.fromTo("#wy-t1", { scale: 0.5, opacity: 0, rotation: -2 }, { scale: 1, opacity: 1, rotation: 4, duration: 0.38, ease: "back.out(1.7)", transformOrigin: "50% 50%" }, 1.51);
+    tl.fromTo("#wy-t2", { scale: 0.5, opacity: 0, rotation: -8 }, { scale: 1, opacity: 1, rotation: -2, duration: 0.38, ease: "back.out(1.7)", transformOrigin: "50% 50%" }, 2.19);
+    tl.to(["#wy-t0", "#wy-t1", "#wy-t2", "#wy-s"], { opacity: 0, duration: 0.12 }, 2.89);
+    tl.fromTo("#wy-lot", { opacity: 0, x: 300, rotation: -1 }, { opacity: 1, x: 0, y: 0, rotation: 3, duration: 0.4, ease: "back.out(1.4)" }, 3.09);
+    tl.fromTo("#wy-pr", { opacity: 0, x: -300, rotation: -7 }, { opacity: 1, x: 0, y: 0, rotation: -3, duration: 0.4, ease: "back.out(1.4)" }, 4.55);
+    tl.fromTo("#wy-s2", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 4.55);
     window.__timelines["why"] = tl;
   </script>
 </template>
