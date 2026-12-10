@@ -1,0 +1,25 @@
+<!doctype html><html><head><meta charset="utf-8"><style>
+@font-face{font-family:PB;src:url(assets/fonts/Pretendard-Bold.woff2)}
+@font-face{font-family:PXB;src:url(assets/fonts/Pretendard-ExtraBold.woff2)}
+@font-face{font-family:WS;src:url(assets/fonts/WantedSans-ExtraBold.otf)}
+html,body{margin:0;width:1080px;height:1920px;overflow:hidden;background:#120b05}
+#bg{position:absolute;left:-20px;top:150px;width:1120px;height:1960px;object-fit:cover;filter:brightness(1.05) contrast(1.08) saturate(1.1)}
+#shade{position:absolute;inset:0;background:linear-gradient(180deg,#0b0603 0%,#0b0603 14%,rgba(11,6,3,.85) 28%,rgba(11,6,3,0) 42%,rgba(11,6,3,0) 75%,rgba(11,6,3,.7) 100%)}
+.band{position:absolute;left:80px;top:215px;padding:10px 26px;background:#f5b72e;color:#1a0f05;font:44px PXB;letter-spacing:-1px;border-radius:6px}
+.l1,.l2{position:absolute;left:72px;font-family:WS;letter-spacing:-6px;line-height:1}
+.l1{top:300px;font-size:168px;color:#fff;text-shadow:0 6px 24px rgba(0,0,0,.6)}
+.l2{top:478px;font-size:168px;color:#ffd257;text-shadow:0 6px 24px rgba(0,0,0,.6)}
+.chip{position:absolute;font:46px PXB;color:#fff;padding:12px 24px;border-radius:40px;letter-spacing:-1px;box-shadow:0 6px 18px rgba(0,0,0,.5)}
+.cheap{left:70px;top:790px;background:rgba(40,40,40,.85);border:3px solid #ddd}
+.pricey{left:600px;top:790px;background:#b8860b;border:3px solid #ffe08a}
+.vs{position:absolute;left:452px;top:1080px;font:96px WS;color:#fff;text-shadow:0 0 30px #000,0 4px 12px #000}
+</style></head><body>
+<img id="bg" src="assets/img/gen/a_two_glasses.png" alt="">
+<div id="shade"></div>
+<div class="band">하이볼 위스키</div>
+<div class="l1">비싼 만큼</div>
+<div class="l2">더 맛있나?</div>
+<div class="chip cheap">싼 위스키</div>
+<div class="chip pricey">비싼 위스키</div>
+<div class="vs">VS</div>
+</body></html>
