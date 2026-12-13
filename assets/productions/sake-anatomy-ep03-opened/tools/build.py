@@ -1,5 +1,5 @@
 """째리의 술 해부 · 사케 3편 「오픈한 다음 날이 더 맛있다?」 — 세계 6개(병·달력·온도계·냉장고·퀴즈·끝인사), 2판 그림(디테일 상향). 배경음악 없음(운영자 2026-12-13).
-근거 표시: 문장 1~3 = 💬 체험담 배지, 4~10 = 📄 공식 배지(script.ANECDOTE / OFFICIAL). 기획 정본: docs/기획_째리의술해부_사케_따고남겨두면_2026-12-13.md
+근거 표시: 문장 1~4 = 💬 체험담 배지(1 = 와인 사례), 5~11 = 📄 공식 배지(script.ANECDOTE / OFFICIAL). 기획 정본: docs/기획_째리의술해부_사케_따고남겨두면_2026-12-13.md
 다시: python tools/tts.py (대본 바꿀 때) → python tools/build.py → npx hyperframes@0.9.72 check --safe-zone reels
 그림 좌표는 화면 좌표(1080×1920) 그대로. 카메라는 각 세계의 #<id>-cam 묶음에 x·y·scale 로 건다(기준점 0,0)."""
 import json, math, re, sys
@@ -22,7 +22,7 @@ FONTS = """@font-face { font-family: 'Wanted Sans'; src: url('assets/fonts/Wante
 VO = json.loads((root / 'assets' / 'vo' / 'vo.json').read_text(encoding='utf-8'))
 GAP, LEAD, TAIL = 0.27, {'bottle': 0.3}, {'quiz': 1.6, 'outro': 1.8}
 MIN = {'calendar': 3.4}
-EXTRA = {('bottle', 0): 0.4, ('bottle', 1): 0.3, ('bottle', 6): 0.4, ('outro', 1): 0.4, ('thermo', 1): 0.5, ('thermo', 2): 0.3}   # 뚜껑 따기·색 변화·온도 상승·히네카 설명은 볼 시간을 조금 더
+EXTRA = {('bottle', 0): 0.4, ('bottle', 1): 0.3, ('bottle', 6): 0.4, ('outro', 1): 0.4, ('thermo', 1): 0.5, ('thermo', 2): 0.3}   # 뚜껑 따기·와인 향·색 변화·앱 화면·온도 상승·히네카 설명은 볼 시간을 조금 더
 ORDER = ['bottle', 'calendar', 'thermo', 'fridge', 'quiz', 'outro']
 BT, CAP, SCN = {}, {}, {}
 for w in ORDER:
