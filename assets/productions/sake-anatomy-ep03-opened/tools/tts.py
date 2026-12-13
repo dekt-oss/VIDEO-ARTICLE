@@ -2,7 +2,7 @@
 2판(2026-12-13): 문장마다 따로 부르면 호출마다 목소리가 달라져서(소유자 지적) **대본 전체를 한 번에** 읽히고
 문장 경계의 쉼에서 잘라 b00..bNN.mp3 로 나눈다. 읽기 지시는 한국어(영어 지시는 억양이 어색해질 수 있다). 1.40배는 받침이 뭉개져(소유자 지적) 1.30배로 늦췄다.
 자를 곳은 받아쓰기(시각 포함, tools/transcribe.py)로 찾은 문장 경계에 가장 가까운 쉼 — '가장 긴 쉼'은 문장 안 쉼('퀴즈!' 뒤 등) 때문에 두 번 잘못 잘렸다.
-통째 음성은 assets/vo/all.wav 로 남겨, 자르기만 다시 할 때는 돈을 다시 쓰지 않는다(--resplit). 발음 확인: python tools/verify_vo.py"""
+통째 음성은 assets/vo/all.wav 로 남겨, 자르기만 다시 할 때는 TTS 를 다시 사지 않는다(--resplit, 받아쓰기 1회 약 1센트는 든다). 발음 확인: python tools/verify_vo.py"""
 import difflib, json, re, subprocess, sys
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
