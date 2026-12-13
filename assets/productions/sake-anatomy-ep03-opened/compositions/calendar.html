@@ -81,7 +81,7 @@
   <script>
     const tl = gsap.timeline({ paused: true });
     tl.set("#cl-cam", { x: 0, y: 0, scale: 1, svgOrigin: "0 0" }, 0);
-    tl.fromTo("#calendar-wrap", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 0);
+    tl.fromTo("#calendar-wrap", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.12, ease: "power4.out" }, 0);
     tl.to("#cl-src", { opacity: 1, duration: 0.25 }, 0.1);
     tl.set("#cl-cap", { y: -60, opacity: 0 }, 0);
     tl.to("#cl-cap", { y: 0, opacity: 1, duration: 0.35, ease: "power2.out" }, 0.2);
@@ -122,8 +122,8 @@
     tl.to("#cl-f29", { opacity: 0.9, duration: 0.08 }, 2.305);
     tl.fromTo("#cl-flag", { scale: 0.5, opacity: 0, rotation: -6 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.38, ease: "back.out(1.7)", transformOrigin: "50% 50%" }, 2.4);
     tl.fromTo("#cl-c2", { scale: 0.5, opacity: 0, rotation: -6 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.38, ease: "back.out(1.7)", transformOrigin: "50% 50%" }, 2.4);
-    tl.to("#calendar-wrap", { opacity: 0, filter: "blur(8px)", duration: 0.15, ease: "power2.in" }, 3.25);
-    tl.fromTo("#calendar-cap0", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 0.15);
+    tl.to("#calendar-wrap", { opacity: 0, filter: "blur(8px)", duration: 0.1, ease: "power2.in" }, 2.9);
+    tl.fromTo("#calendar-cap0", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 0.06);
     window.__timelines["calendar"] = tl;
   </script>
 </template>

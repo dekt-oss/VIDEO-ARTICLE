@@ -20,13 +20,14 @@ FONTS = """@font-face { font-family: 'Wanted Sans'; src: url('assets/fonts/Wante
 
 # ---------- 시간표: 내레이션이 시계 ----------
 VO = json.loads((root / 'assets' / 'vo' / 'vo.json').read_text(encoding='utf-8'))
-GAP, LEAD, TAIL = 0.27, {'bottle': 0.3}, {'quiz': 1.6, 'outro': 1.8}
-MIN = {'calendar': 3.4}
-EXTRA = {('bottle', 0): 0.4, ('bottle', 1): 0.3, ('bottle', 6): 0.4, ('outro', 1): 0.4, ('thermo', 1): 0.5, ('thermo', 2): 0.3}   # 뚜껑 따기·와인 향·색 변화·앱 화면·온도 상승·히네카 설명은 볼 시간을 조금 더
+# 4판(소유자 2026-12-13 "컷 전환을 더 빠르게, 호흡이 정적"): 문장 사이 0.27→0.1초, 장면 앞뒤 여백·퀴즈/끝 꼬리·덤 시간을 줄였다.
+GAP, LEAD, TAIL = 0.1, {'bottle': 0.15}, {'quiz': 1.0, 'outro': 1.0}
+MIN = {'calendar': 3.0}
+EXTRA = {('bottle', 0): 0.25, ('bottle', 1): 0.15, ('bottle', 6): 0.25, ('outro', 1): 0.4, ('thermo', 1): 0.3, ('thermo', 2): 0.15}   # 뚜껑 따기·와인 향·색 변화·앱 화면·온도 상승·히네카 설명은 볼 시간을 조금 더
 ORDER = ['bottle', 'calendar', 'thermo', 'fridge', 'quiz', 'outro']
 BT, CAP, SCN = {}, {}, {}
 for w in ORDER:
-    t = LEAD.get(w, 0.15); BT[w] = []; CAP[w] = []; i = 0
+    t = LEAD.get(w, 0.06); BT[w] = []; CAP[w] = []; i = 0
     for v, (bw, text) in zip(VO, BEATS):
         if bw != w:
             continue
@@ -34,7 +35,7 @@ for w in ORDER:
         BT[w].append(round(t, 3)); CAP[w].append([text, round(t, 3), None, v]); t += slot; i += 1
     for a, b in zip(CAP[w], CAP[w][1:]):
         a[2] = b[1]
-    SCN[w] = round(max(MIN.get(w, 0), t + TAIL.get(w, 0.1)), 2)
+    SCN[w] = round(max(MIN.get(w, 0), t + TAIL.get(w, 0.04)), 2)
 STARTS, _t = {}, 0.0
 for w in ORDER:
     STARTS[w] = round(_t, 2); _t += SCN[w]
@@ -153,11 +154,11 @@ def show(sel, t0, t1=None, dur=0.25):
 
 
 def wipe_in(w):
-    return f'tl.fromTo("#{w}-wrap", {{ opacity: 0, filter: "blur(8px)" }}, {{ opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }}, 0);'
+    return f'tl.fromTo("#{w}-wrap", {{ opacity: 0, filter: "blur(8px)" }}, {{ opacity: 1, filter: "blur(0px)", duration: 0.12, ease: "power4.out" }}, 0);'
 
 
 def wipe_out(w, D):
-    return f'tl.to("#{w}-wrap", {{ opacity: 0, filter: "blur(8px)", duration: 0.15, ease: "power2.in" }}, {round(D - 0.15, 2)});'
+    return f'tl.to("#{w}-wrap", {{ opacity: 0, filter: "blur(8px)", duration: 0.1, ease: "power2.in" }}, {round(D - 0.1, 2)});'
 
 
 def world_svg(p, inner):
@@ -407,15 +408,16 @@ card = (f'<rect x="150" y="520" width="780" height="420" rx="40" fill="#000" opa
 # 3판: 앱 홍보 — 술째리고 앱 실제 녹화(아라마사 편 2026-12-08 에뮬 직접 촬영, 1.8배속 3.73초, 판매처별 가격 화면에서 끝남).
 # 소유자 2026-12-13: "앱은 실제 화면이나 이전에 만든 화면 영상으로". 화면 숫자·문구는 손대지 않고 자르기·축소만.
 APP_VID, APP_VID_SEC, APP_FREEZE = 'assets/video/app_search.mp4', 3.73, 2.73
-PH = 500; PW, PT = round(PH * 1040 / 1444), 528
+PH = 612; PW, PT = round(PH * 1040 / 1444), 420   # 4판: 더 크게(창 위 남색 띠까지 씀)
 app_html = (f'<div id="ot-ph" style="position:absolute; left:{540 - PW // 2}px; top:{PT}px; width:{PW}px; height:{PH}px; border:6px solid {INK}; border-radius:30px; overflow:hidden; '
             f'background:#fff url(assets/img/app_last.jpg) center/cover no-repeat; box-shadow:0 14px 0 rgba(0,0,0,0.35); opacity:0;">'
             f'<video id="ot-vid" class="clip" src="{APP_VID}" data-start="{{T_APP}}" data-duration="{APP_VID_SEC}" data-track-index="0" muted playsinline style="width:100%; height:100%; object-fit:cover; display:block;"></video>'
             f'<div style="position:absolute; left:0; right:0; bottom:10px; display:flex; justify-content:center;"><span id="ot-lb" class="src" data-layout-ignore style="position:static; background:rgba(14,26,43,0.78); color:#fff; opacity:0;">술째리고 앱 실제 화면</span></div>'
+            f'<div style="position:absolute; left:0; right:0; top:10px; display:flex; justify-content:center;"><span id="ot-c1" class="chip" style="position:static; background:#DBEAFE; opacity:0;">앱은 프로필 링크에서</span></div>'
             f'<div id="ot-hl" style="position:absolute; left:{round(PW * 0.03)}px; top:{round(PH * 0.55)}px; width:{round(PW * 0.94)}px; height:{round(PH * 0.41)}px; border:6px solid {TOMATO}; border-radius:16px; opacity:0;"></div></div>')
 ot_inner = f'<g id="ot-card">{card}</g>' + burst + hand
 cm = ('<div class="chiprow" style="top:470px;"><span id="ot-c0" class="chip" style="background:' + YEL + ';">정답은 댓글로!</span>'
-      '<span id="ot-c1" class="chip" style="background:#DBEAFE;">앱은 프로필 링크에서</span></div>')
+      '</div>')
 js = [wipe_in('outro'),
       'tl.set("#ot-cam", { x: 0, y: 0, scale: 1, svgOrigin: "0 0" }, 0);',
       'tl.fromTo("#ot-cam", { y: 60, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: "back.out(1.4)" }, 0.05);',

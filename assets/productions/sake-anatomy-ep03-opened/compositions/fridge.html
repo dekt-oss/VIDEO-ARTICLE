@@ -81,7 +81,7 @@
   <script>
     const tl = gsap.timeline({ paused: true });
     tl.set("#fr-cam", { x: 0, y: 0, scale: 1, svgOrigin: "0 0" }, 0);
-    tl.fromTo("#fridge-wrap", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 0);
+    tl.fromTo("#fridge-wrap", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.12, ease: "power4.out" }, 0);
     tl.to("#fr-src", { opacity: 1, duration: 0.25 }, 0.1);
     tl.fromTo("#fr-door", { scaleX: 0.12, svgOrigin: "380 740" }, { scaleX: 1, duration: 0.5, ease: "power2.out", svgOrigin: "380 740" }, 0.2);
     tl.fromTo("#fr-c0", { scale: 0.5, opacity: 0, rotation: -6 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.38, ease: "back.out(1.7)", transformOrigin: "50% 50%" }, 0.5);
@@ -90,8 +90,8 @@
     tl.to("#fr-sun", { opacity: 1, duration: 0.25 }, 1.6);
     tl.fromTo("#fr-no", { scale: 0.5, opacity: 0, rotation: -6 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.38, ease: "back.out(1.7)", transformOrigin: "50% 50%" }, 2.1);
     tl.fromTo("#fr-c2", { scale: 0.5, opacity: 0, rotation: -6 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.38, ease: "back.out(1.7)", transformOrigin: "50% 50%" }, 2.1);
-    tl.to("#fridge-wrap", { opacity: 0, filter: "blur(8px)", duration: 0.15, ease: "power2.in" }, 3.47);
-    tl.fromTo("#fridge-cap0", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 0.15);
+    tl.to("#fridge-wrap", { opacity: 0, filter: "blur(8px)", duration: 0.1, ease: "power2.in" }, 3.2);
+    tl.fromTo("#fridge-cap0", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 0.06);
     window.__timelines["fridge"] = tl;
   </script>
 </template>
