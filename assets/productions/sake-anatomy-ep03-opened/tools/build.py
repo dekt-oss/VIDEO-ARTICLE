@@ -1,5 +1,5 @@
-"""째리의 술 해부 · 사케 3편 「딴 다음 날이 더 맛있다?」 — 세계 5개(병·달력·온도계·냉장고·퀴즈). 배경음악 없음(운영자 2026-12-13).
-근거 표시: 문장 1~3 = 💬 체험담 배지, 4~9 = 📄 공식 배지(script.ANECDOTE / OFFICIAL). 기획 정본: docs/기획_째리의술해부_사케_따고남겨두면_2026-12-13.md
+"""째리의 술 해부 · 사케 3편 「딴 다음 날이 더 맛있다?」 — 세계 6개(병·달력·온도계·냉장고·퀴즈·끝인사), 2판 그림(디테일 상향). 배경음악 없음(운영자 2026-12-13).
+근거 표시: 문장 1~3 = 💬 체험담 배지, 4~10 = 📄 공식 배지(script.ANECDOTE / OFFICIAL). 기획 정본: docs/기획_째리의술해부_사케_따고남겨두면_2026-12-13.md
 다시: python tools/tts.py (대본 바꿀 때) → python tools/build.py → npx hyperframes@0.9.72 check --safe-zone reels
 그림 좌표는 화면 좌표(1080×1920) 그대로. 카메라는 각 세계의 #<id>-cam 묶음에 x·y·scale 로 건다(기준점 0,0)."""
 import json, math, re, sys
@@ -20,10 +20,10 @@ FONTS = """@font-face { font-family: 'Wanted Sans'; src: url('assets/fonts/Wante
 
 # ---------- 시간표: 내레이션이 시계 ----------
 VO = json.loads((root / 'assets' / 'vo' / 'vo.json').read_text(encoding='utf-8'))
-GAP, LEAD, TAIL = 0.27, {'bottle': 0.3}, {'quiz': 2.4}
+GAP, LEAD, TAIL = 0.27, {'bottle': 0.3}, {'quiz': 1.6, 'outro': 1.8}
 MIN = {'calendar': 3.4}
-EXTRA = {('bottle', 0): 0.4, ('bottle', 5): 0.4, ('thermo', 1): 0.5}   # 뚜껑 따기·색 변화·온도 상승은 볼 시간을 조금 더
-ORDER = ['bottle', 'calendar', 'thermo', 'fridge', 'quiz']
+EXTRA = {('bottle', 0): 0.4, ('bottle', 5): 0.4, ('thermo', 1): 0.5, ('thermo', 2): 0.3}   # 뚜껑 따기·색 변화·온도 상승·히네카 설명은 볼 시간을 조금 더
+ORDER = ['bottle', 'calendar', 'thermo', 'fridge', 'quiz', 'outro']
 BT, CAP, SCN = {}, {}, {}
 for w in ORDER:
     t = LEAD.get(w, 0.15); BT[w] = []; CAP[w] = []; i = 0
@@ -40,7 +40,7 @@ for w in ORDER:
     STARTS[w] = round(_t, 2); _t += SCN[w]
 TOTAL = round(_t, 2)
 
-KW = [('체험담', '#7C3AED'), ('공식', '#0F766E'), ('산소', '#2563EB'), ('온도', '#C2410C'), ('히네카', '#8A5A35'), ('한 달', '#B45309'), ('4℃', '#2563EB')]
+KW = [('체험담', '#7C3AED'), ('전문가', '#7C3AED'), ('술째리고', '#C2410C'), ('공식', '#0F766E'), ('산소', '#2563EB'), ('온도', '#C2410C'), ('히네카', '#8A5A35'), ('한 달', '#B45309'), ('4℃', '#2563EB')]
 
 
 def color_kw(text):
@@ -161,7 +161,15 @@ def wipe_out(w, D):
 
 
 def world_svg(p, inner):
-    return f'<svg class="world" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg">{A.defs(p)}<g id="{p}-cam">{inner}</g></svg>'
+    """배경(고정) + 카메라 묶음. 2.5D 공용 defs(art25) + 사케 defs(art_sake)."""
+    return (f'<svg class="world" viewBox="0 0 1080 1920" xmlns="http://www.w3.org/2000/svg">{A.defs(p)}{S.sake_defs(p)}'
+            f'{S.backdrop(p)}<g id="{p}-cam">{inner}</g></svg>')
+
+
+def badge_for(w, k_local):
+    """대본 번호(전역) 로 배지 종류: script.ANECDOTE / OFFICIAL 을 그대로 따른다."""
+    k = [c[3]['k'] for c in CAP[w]][k_local]
+    return 'anec' if k in ANECDOTE else ('off' if k in OFFICIAL else None)
 
 
 out = {}
@@ -169,60 +177,60 @@ NECK_Y = 962 - 440          # 병 입구 높이(522)
 
 # ===================== 세계 1: 병 (문장 0~5) =====================
 w = 'bottle'; b = BT[w]; D = SCN[w]
+assert [badge_for(w, i) for i in range(6)] == [None, 'anec', 'anec', 'anec', 'off', 'off']
 o2_wine = [(150 + (k * 47) % 170, 560 + (k * 61) % 300) for k in range(8)]
 o2_sake = [(430 + (k * 53) % 220, 560 + (k * 71) % 300) for k in range(8)]
-aromas = ''.join(S.aroma(f'bt-ar{k}', 540 + dx, NECK_Y - 40, False, '#FDE68A', 170 + k * 20) for k, dx in enumerate((-36, 0, 36)))
-sharps = ''.join(S.aroma(f'bt-sh{k}', 540 + dx, NECK_Y - 40, True, '#FCA5A5', 150) for k, dx in enumerate((-60, 60)))
-softs = ''.join(S.aroma(f'bt-so{k}', 540 + dx, NECK_Y - 40, False, '#FFF3C4', 130, 8) for k, dx in enumerate((-18, 18)))
-people = (f'<g id="bt-ppl" opacity="0">{S.person(190, 960)}{S.person(890, 960, "#4A3A78")}</g>'
-          + S.bubble_say('bt-q0', 270, 790, '다음 날이 더 맛있다!', 340)
-          + S.bubble_say('bt-q1', 860, 790, '나도 그래!', 200))
+aromas = ''.join(S.aroma('bt', f'bt-ar{k}', 540 + dx, NECK_Y - 30, False, '#FDE68A', 170 + k * 20) for k, dx in enumerate((-36, 0, 36)))
+sharps = ''.join(S.aroma('bt', f'bt-sh{k}', 540 + dx, NECK_Y - 30, True, '#FCA5A5', 150) for k, dx in enumerate((-60, 60)))
+softs = ''.join(S.aroma('bt', f'bt-so{k}', 540 + dx, NECK_Y - 30, False, '#FFF3C4', 130, 8) for k, dx in enumerate((-18, 18)))
+hearts = ''.join(f'<path id="bt-hz{k}" opacity="0" d="M{x} {y + 14} C{x - 30} {y - 8} {x - 18} {y - 30} {x} {y - 14} C{x + 18} {y - 30} {x + 30} {y - 8} {x} {y + 14} Z" fill="#F472B6" stroke="{INK}" stroke-width="3"/>'
+                 for k, (x, y) in enumerate([(880, 610), (950, 700), (820, 760)]))
 dossier = (f'<g id="bt-dos" opacity="0"><rect x="736" y="560" width="230" height="170" rx="12" fill="#E2B04A" stroke="{INK}" stroke-width="5"/>'
            f'<path d="M736 572 l0 -22 a8 8 0 0 1 8 -8 h70 l14 18" fill="#E2B04A" stroke="{INK}" stroke-width="5"/>'
            f'<rect x="760" y="590" width="182" height="116" rx="6" fill="#FFF8EE" stroke="#B9B2A3" stroke-width="3" stroke-dasharray="10 8"/>'
            f'<text x="851" y="658" text-anchor="middle" font-family="Pretendard" font-weight="800" font-size="28" fill="#8A7F68">공식 연구</text>'
            f'<path id="bt-dosx" d="M800 612 L902 690 M902 612 L800 690" stroke="{TOMATO}" stroke-width="8" stroke-linecap="round" opacity="0"/></g>')
-shop = (f'<g id="bt-shop" opacity="0"><g transform="translate(40 0)"><rect x="96" y="640" width="220" height="200" fill="#2E3D62" stroke="{INK}" stroke-width="5"/>'
-        + ''.join(f'<path d="M{96 + k * 44} 600 h44 v46 a22 22 0 0 1 -44 0 z" fill="{"#FFF8EE" if k % 2 else TOMATO}" stroke="{INK}" stroke-width="4"/>' for k in range(5))
-        + f'<rect x="130" y="700" width="70" height="140" fill="#1A2440" stroke="{INK}" stroke-width="4"/>'
-        + f'<text x="206" y="572" text-anchor="middle" font-family="Pretendard" font-weight="800" font-size="34" fill="{CREAM}">판매점</text></g></g>')
-bt_inner = (A.plate('bt') + f'<g id="bt-wine" opacity="0">{S.wine_bottle(250, 962, 0.95)}</g>'
-            + S.bottle('bt') + aromas + sharps + softs
-            + ''.join(S.o2(f'bt-ow{k}', x, y - 160, 20) for k, (x, y) in enumerate(o2_wine))
-            + ''.join(S.o2(f'bt-os{k}', x, y - 160, 20) for k, (x, y) in enumerate(o2_sake))
-            + ''.join(S.o2(f'bt-oz{k}', 470 + k * 45, 560, 20) for k in range(4))
-            + S.shield('bt-shw', 250, 700, 0.55, '#CBD5E1') + S.shield('bt-shs', 540, 700, 1.0)
-            + people + dossier + shop
+experts = (f'<g id="bt-exp" opacity="0">{S.expert("bt", 150, 1040, "brewer", 0.95)}{S.expert("bt", 935, 1040, "somm", 0.95)}</g>')
+bt_inner = (A.plate('bt') + f'<g id="bt-wine" opacity="0">{S.wine_bottle("bt", 250, 962, 0.95)}</g>'
+            + S.bottle('bt') + S.ochoko('bt', 770, 978, 1.0, 'bt-cup')
+            + aromas + sharps + softs
+            + ''.join(S.o2('bt', f'bt-ow{k}', x, y - 160, 20) for k, (x, y) in enumerate(o2_wine))
+            + ''.join(S.o2('bt', f'bt-os{k}', x, y - 160, 20) for k, (x, y) in enumerate(o2_sake))
+            + ''.join(S.o2('bt', f'bt-oz{k}', 470 + k * 45, 560, 20) for k in range(4))
+            + S.shield('bt', 'bt-shw', 250, 700, 0.55, dull=True) + S.shield('bt', 'bt-shs', 540, 700, 1.0)
+            + dossier + S.bubble_say('bt-q0', 250, 790, '다음 날이 더 맛있다!', 340) + hearts + experts
             + label('bt-lw', '와인', 84, 560, 250, 640) + label('bt-ls', '사케', 996, 560, 600, 640, 'end')
             + label('bt-lc', '색이 짙어진다', 996, 640, 600, 820, 'end'))
-chips_bt = ('<div class="chiprow" style="top:470px;">'
-            '<span id="bt-c0" class="chip" style="background:#EDE4FF;">판매점의 설명</span>'
+chips_bt = ('<div class="chiprow" style="top:530px;">'
+            '<span id="bt-c0" class="chip" style="background:#EDE4FF;">사케 전문가의 설명</span>'
             '<span id="bt-c1" class="chip" style="background:#FFE4D6;">강한 향 ↓ 순해짐?</span></div>')
 note_bt = '<div id="bt-n0" class="note">출처: 일본 주류총합연구소(NRIB)</div>'
 D_TINT = 0.55          # 색 변화는 은은하게(기획 §4: 상한 경고처럼 보이지 않게)
 js = ['tl.set("#bt-cam", { x: 0, y: 0, scale: 1, svgOrigin: "0 0" }, 0);',
-      # 0 훅: 뚜껑이 톡 하고 날아간다
-      cam('#bt-cam', 0, 1.25, 540, 700, 0.01),
-      'tl.to("#bt-cap", { y: -170, x: 120, rotation: 40, opacity: 0, duration: 0.6, ease: "power3.out", transformOrigin: "50% 50%" }, 0.7);',
+      # 0 훅: 뚜껑이 톡 하고 날아간다(오픈)
+      cam('#bt-cam', 0, 1.3, 540, 640, 0.01),
+      'tl.to("#bt-cap", { y: -170, x: 120, rotation: 40, opacity: 0, duration: 0.6, ease: "power3.out", svgOrigin: "540 440" }, 0.7);',
       pop('#bt-boom0', 0.7, -6), 'tl.to("#bt-boom0", { opacity: 0, duration: 0.2 }, 1.7);',
-      cam('#bt-cam', 1.2, 1, 0, 0, 0.7, 0, 0),
-      # 1 체험담: 배지 + 실루엣 말풍선 + 빈 서류철(공식 연구)
+      cam('#bt-cam', 1.3, 1, 0, 0, 0.7, 0, 0),
+      # 1 체험담: 배지 + 빈 서류철(공식 연구) + 말풍선 하나와 하트
       show('#bt-src0', b[1], b[4]),
       show('#bt-dos', b[1] + 0.1, b[1] + 1.5), show('#bt-dosx', b[1] + 0.7, b[1] + 1.5),
-      show('#bt-ppl', b[1] + 1.2, b[4]), pop('#bt-q0', b[1] + 1.4), pop('#bt-q1', b[1] + 1.9),
-      f'tl.to(["#bt-q0", "#bt-q1"], {{ opacity: 0, duration: 0.2 }}, {b[2] - 0.2});',
-      # 2 판매점: 향이 '열린다' — 병 입구 클로즈업 + 향 줄기 피어남
-      show('#bt-shop', b[2], b[4]), pop('#bt-c0', b[2] + 0.2),
-      cam('#bt-cam', b[2] + 0.3, 1.35, 540, 600, 0.8),
-      *[f'tl.fromTo("#bt-ar{k}", {{ opacity: 0, scale: 0.4, transformOrigin: "50% 100%" }}, {{ opacity: 1, scale: 1, duration: 0.9, ease: "power2.out" }}, {round(b[2] + 0.8 + k * 0.2, 2)});' for k in range(3)],
+      'tl.to("#bt-cup", { opacity: 0, duration: 0.2 }, ' + str(round(b[1] + 1.2, 2)) + ');',
+      pop('#bt-q0', b[1] + 1.4), *[pop(f'#bt-hz{k}', round(b[1] + 1.6 + k * 0.2, 2)) for k in range(3)],
+      f'tl.to(["#bt-q0", "#bt-hz0", "#bt-hz1", "#bt-hz2"], {{ opacity: 0, duration: 0.2 }}, {b[2] - 0.2});',
+      # 2 사케 전문가: 두 사람 등장 → 병 입구 클로즈업 + 향 줄기 피어남
+      f'tl.fromTo("#bt-exp", {{ opacity: 0, y: 40 }}, {{ opacity: 1, y: 0, duration: 0.35, ease: "power2.out" }}, {b[2]});',
+      pop('#bt-c0', b[2] + 0.2),
+      cam('#bt-cam', b[2] + 1.0, 1.35, 540, 600, 0.8),
+      *[f'tl.fromTo("#bt-ar{k}", {{ opacity: 0, scale: 0.4, transformOrigin: "50% 100%" }}, {{ opacity: 1, scale: 1, duration: 0.9, ease: "power2.out" }}, {round(b[2] + 1.3 + k * 0.2, 2)});' for k in range(3)],
       f'tl.to(["#bt-ar0", "#bt-ar1", "#bt-ar2", "#bt-c0"], {{ opacity: 0, duration: 0.25 }}, {b[3] - 0.15});',
       # 3 강한 향(뾰족)이 날아가고 부드러운 향만 남는다
       *[f'tl.fromTo("#bt-sh{k}", {{ opacity: 0 }}, {{ opacity: 1, duration: 0.25 }}, {round(b[3] + 0.1, 2)}); tl.to("#bt-sh{k}", {{ y: -160, x: {(-1) ** (k + 1) * 80}, opacity: 0, duration: 0.9, ease: "power2.in" }}, {round(b[3] + 0.8, 2)});' for k in range(2)],
       *[f'tl.to("#bt-so{k}", {{ opacity: 1, duration: 0.4 }}, {round(b[3] + 1.3, 2)});' for k in range(2)],
       pop('#bt-c1', b[3] + 1.3),
-      f'tl.to(["#bt-so0", "#bt-so1", "#bt-c1"], {{ opacity: 0, duration: 0.2 }}, {b[4] - 0.2});',
+      f'tl.to(["#bt-so0", "#bt-so1", "#bt-c1", "#bt-exp"], {{ opacity: 0, duration: 0.2 }}, {b[4] - 0.2});',
       cam('#bt-cam', b[4] - 0.2, 1, 0, 0, 0.6, 0, 0),
-      # 4 공식: 와인 vs 사케 — 산소 토큰, 사케 쪽 방패가 더 두껍다
+      # 4 공식: 와인 vs 사케 — 산소 토큰, 사케 쪽 방패가 더 단단하다
       show('#bt-src1', b[4], D), show('#bt-n0', b[4] + 0.1, b[5]),
       f'tl.fromTo("#bt-wine", {{ opacity: 0, x: -60 }}, {{ opacity: 1, x: 0, duration: 0.4, ease: "power2.out" }}, {b[4] + 0.1});',
       show('#bt-lw', b[4] + 0.4, b[5]), show('#bt-ls', b[4] + 0.5, b[5]),
@@ -236,48 +244,71 @@ js = ['tl.set("#bt-cam", { x: 0, y: 0, scale: 1, svgOrigin: "0 0" }, 0);',
       f'tl.to("#bt-tint", {{ opacity: {D_TINT}, duration: 1.6, ease: "power1.inOut" }}, {b[5] + 0.8});',
       show('#bt-lc', b[5] + 1.4),
       wipe_out(w, D)]
-out[w] = scene(w, f'<div id="bottle-wrap">{world_svg("bt", bt_inner)}{chips_bt}{note_bt}{src_badge("bt-src0", "anec")}{src_badge("bt-src1", "off")}{boom("bt-boom0", "톡!", 760, 520, 80)}</div>', '\n    '.join(js))
+out[w] = scene(w, f'<div id="bottle-wrap">{world_svg("bt", bt_inner)}{chips_bt}{note_bt}{src_badge("bt-src0", "anec")}{src_badge("bt-src1", "off")}{boom("bt-boom0", "뽕!", 760, 520, 80)}</div>', '\n    '.join(js))
 
 # ===================== 세계 2: 달력 (문장 6) =====================
 w = 'calendar'; b = BT[w]; D = SCN[w]
-cells = ''.join(f'<rect id="cl-d{k}" x="{560 + (k % 7) * 56}" y="{640 + (k // 7) * 56}" width="48" height="48" rx="8" fill="#2E3D62" stroke="{INK}" stroke-width="3"/>' for k in range(30))
-cal = (f'<rect x="540" y="560" width="432" height="380" rx="20" fill="#FFF8EE" stroke="{INK}" stroke-width="6"/>'
-       f'<rect x="540" y="560" width="432" height="66" rx="20" fill="#0F766E" stroke="{INK}" stroke-width="6"/>'
-       f'<text x="756" y="606" text-anchor="middle" font-family="Pretendard" font-weight="800" font-size="34" fill="#fff">딴 날부터</text>{cells}'
-       f'<g id="cl-flag" opacity="0"><path d="M690 912 L690 830" stroke="{INK}" stroke-width="6"/><path d="M690 830 L750 848 L690 866 Z" fill="{YEL}" stroke="{INK}" stroke-width="4"/></g>')
-cl_inner = (A.plate('cl', 290, 980, 200) + S.bottle('cl', 290, 962, 0.85)
-            + f'<g id="cl-twist" opacity="0"><path d="M226 {962 - 440 * 0.85 - 30:.0f} a64 18 0 1 0 128 0" fill="none" stroke="{YEL}" stroke-width="7" stroke-linecap="round"/><path d="M348 {962 - 440 * 0.85 - 38:.0f} l12 10 l-16 6" fill="none" stroke="{YEL}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></g>'
-            + f'<g id="cl-up" opacity="0"><path d="M440 900 L440 620" stroke="{CREAM}" stroke-width="8" stroke-linecap="round"/><path d="M420 645 L440 615 L460 645" fill="none" stroke="{CREAM}" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></g>'
+CX0, CY0, CW, CH = 548, 560, 432, 400
+cells = ''.join(f'<g id="cl-d{k}"><rect x="{CX0 + 24 + (k % 7) * 56}" y="{CY0 + 104 + (k // 7) * 52}" width="48" height="44" rx="8" fill="#E8E1D2" stroke="#B9B2A3" stroke-width="2"/>'
+                f'<text data-layout-ignore x="{CX0 + 48 + (k % 7) * 56}" y="{CY0 + 133 + (k // 7) * 52}" text-anchor="middle" font-family="Pretendard" font-weight="700" font-size="20" fill="#6B6253">{k + 1}</text></g>'
+                for k in range(30))
+fills = ''.join(f'<rect id="cl-f{k}" x="{CX0 + 24 + (k % 7) * 56}" y="{CY0 + 104 + (k // 7) * 52}" width="48" height="44" rx="8" fill="#F5C542" opacity="0"/>' for k in range(30))
+rings = ''.join(f'<rect x="{CX0 + 50 + k * 66}" y="{CY0 - 18}" width="14" height="44" rx="7" fill="url(#cl-steel)" stroke="{INK}" stroke-width="3"/>' for k in range(6))
+last_x, last_y = CX0 + 24 + (29 % 7) * 56, CY0 + 104 + (29 // 7) * 52
+cal = (f'<rect x="{CX0 + 10}" y="{CY0 + 14}" width="{CW}" height="{CH}" rx="20" fill="#000" opacity="0.35" filter="url(#cl-soft)"/>'
+       f'<rect x="{CX0 + 6}" y="{CY0 + 8}" width="{CW}" height="{CH}" rx="20" fill="#D9D0BE" stroke="{INK}" stroke-width="4"/>'
+       f'<rect x="{CX0}" y="{CY0}" width="{CW}" height="{CH}" rx="20" fill="url(#cl-paper)" stroke="{INK}" stroke-width="5"/>'
+       f'<path d="M{CX0} {CY0 + 20} a20 20 0 0 1 20 -20 h{CW - 40} a20 20 0 0 1 20 20 v56 h-{CW} Z" fill="#0F766E" stroke="{INK}" stroke-width="5"/>'
+       f'<text x="{CX0 + CW / 2}" y="{CY0 + 54}" text-anchor="middle" font-family="Pretendard" font-weight="800" font-size="34" fill="#fff">오픈한 날부터</text>'
+       f'{cells}{fills}{rings}'
+       f'<g id="cl-flag" opacity="0"><path d="M{last_x + 24} {last_y + 44} L{last_x + 24} {last_y - 40}" stroke="{INK}" stroke-width="6" stroke-linecap="round"/>'
+       f'<path d="M{last_x + 24} {last_y - 40} L{last_x + 96} {last_y - 22} L{last_x + 24} {last_y - 4} Z" fill="{YEL}" stroke="{INK}" stroke-width="4" stroke-linejoin="round"/>'
+       f'<text x="{last_x + 52}" y="{last_y - 15}" text-anchor="middle" font-family="Pretendard" font-weight="800" font-size="20" fill="{NAVY}" data-layout-ignore>30</text></g>')
+cl_inner = (A.plate('cl', 290, 980, 200) + S.bottle('cl', 290, 962, 0.82)
+            + f'<g id="cl-twist" opacity="0"><path d="M222 {962 - 478 * 0.82 - 10:.0f} a68 18 0 1 0 136 0" fill="none" stroke="{YEL}" stroke-width="7" stroke-linecap="round"/><path d="M352 {962 - 478 * 0.82 - 18:.0f} l12 10 l-16 6" fill="none" stroke="{YEL}" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/></g>'
+            + f'<g id="cl-up" opacity="0"><path d="M450 900 L450 620" stroke="{CREAM}" stroke-width="8" stroke-linecap="round"/><path d="M430 645 L450 615 L470 645" fill="none" stroke="{CREAM}" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></g>'
             + cal)
-chips_cl = ('<div class="chiprow" style="top:470px;"><span id="cl-c0" class="chip">꽉 닫기</span><span id="cl-c1" class="chip">세워 두기</span>'
+chips_cl = ('<div class="chiprow" style="top:530px;"><span id="cl-c0" class="chip">꽉 닫기</span><span id="cl-c1" class="chip">세워 두기</span>'
             f'<span id="cl-c2" class="chip" style="background:{YEL};">늦어도 1개월</span></div>')
 js = ['tl.set("#cl-cam", { x: 0, y: 0, scale: 1, svgOrigin: "0 0" }, 0);', wipe_in('calendar'),
       show('#cl-src', 0.1),
       'tl.set("#cl-cap", { y: -60, opacity: 0 }, 0);',
       'tl.to("#cl-cap", { y: 0, opacity: 1, duration: 0.35, ease: "power2.out" }, 0.2);',
-      show('#cl-twist', 0.4), 'tl.fromTo("#cl-twist", { rotation: 0, svgOrigin: "290 595" }, { rotation: 10, yoyo: true, repeat: 3, duration: 0.15 }, 0.45);',
+      show('#cl-twist', 0.4), 'tl.fromTo("#cl-twist", { rotation: 0, svgOrigin: "290 560" }, { rotation: 10, yoyo: true, repeat: 3, duration: 0.15 }, 0.45);',
       pop('#cl-c0', 0.4), show('#cl-up', 1.0), pop('#cl-c1', 1.0),
-      *[f'tl.to("#cl-d{k}", {{ fill: "#E2B04A", duration: 0.08 }}, {round(1.0 + k * 0.045, 3)});' for k in range(30)],
+      *[f'tl.to("#cl-f{k}", {{ opacity: 0.9, duration: 0.08 }}, {round(1.0 + k * 0.045, 3)});' for k in range(30)],
       pop('#cl-flag', 2.4), pop('#cl-c2', 2.4),
       wipe_out(w, D)]
 out[w] = scene(w, f'<div id="calendar-wrap">{world_svg("cl", cl_inner)}{chips_cl}{src_badge("cl-src", "off")}</div>', '\n    '.join(js))
 
-# ===================== 세계 3: 온도계 (문장 7~8) =====================
+# ===================== 세계 3: 온도계 (문장 7~9) =====================
 w = 'thermo'; b = BT[w]; D = SCN[w]
-TX, TT, TB = 260, 560, 900               # 온도계 x · 관 위 · 관 아래
-fruits = [(620 + (k * 41) % 130, 760 + (k * 37) % 150) for k in range(8)]
-hinekas = [(615 + (k * 47) % 140, 900 - (k * 29) % 140) for k in range(7)]
-th_inner = (A.plate('th', 690, 980, 220) + S.bottle('th', 690, 962, 0.95, cap=True)
+TX, TT, TB = 250, 560, 880               # 온도계 x · 관 위 · 관 아래
+fruits = [(640 + (k * 41) % 120, 770 + (k * 37) % 140) for k in range(8)]
+hinekas = [(635 + (k * 47) % 130, 900 - (k * 29) % 130) for k in range(7)]
+ticks = ''.join(f'<path d="M{TX + 30} {y} h{22 if n % 2 == 0 else 12}" stroke="{INK}" stroke-width="3"/>'
+                + (f'<text data-layout-ignore x="{TX + 60}" y="{y + 8}" font-family="Pretendard" font-weight="700" font-size="22" fill="{CREAM}">{40 - n * 5}</text>' if n % 2 == 0 else '')
+                for n, y in enumerate(range(TT + 10, TB - 10, 40)))
+therm = (f'<g id="th-ther" opacity="0"><rect x="{TX - 46}" y="{TT - 36}" width="92" height="{TB - TT + 70}" rx="46" fill="#000" opacity="0.3" filter="url(#th-soft)" transform="translate(8 8)"/>'
+         f'<rect x="{TX - 40}" y="{TT - 40}" width="80" height="{TB - TT + 70}" rx="40" fill="#2B3A5C" stroke="{INK}" stroke-width="5"/>'
+         f'<rect x="{TX - 18}" y="{TT - 20}" width="36" height="{TB - TT + 40}" rx="18" fill="url(#th-tube)" stroke="{INK}" stroke-width="3"/>'
+         f'<rect id="th-merc" x="{TX - 9}" y="{TT}" width="18" height="{TB - TT + 30}" rx="9" fill="url(#th-red)"/>'
+         f'<circle cx="{TX}" cy="{TB + 42}" r="46" fill="url(#th-tube)" stroke="{INK}" stroke-width="5"/>'
+         f'<circle cx="{TX}" cy="{TB + 42}" r="34" fill="url(#th-bulb)"/>'
+         f'<ellipse cx="{TX - 12}" cy="{TB + 30}" rx="10" ry="6" fill="#fff" opacity="0.7"/>'
+         f'<path d="M{TX - 10} {TT - 10} L{TX - 10} {TB - 10}" stroke="#fff" stroke-opacity="0.7" stroke-width="5" stroke-linecap="round"/>'
+         f'{ticks}<text x="{TX}" y="{TT - 54}" text-anchor="middle" font-family="Wanted Sans" font-weight="800" font-size="30" fill="{CREAM}" data-layout-ignore>℃</text></g>')
+th_inner = (A.plate('th', 700, 980, 220) + S.bottle('th', 700, 962, 0.95)
             + ''.join(S.fruit(f'th-f{k}', x, y) for k, (x, y) in enumerate(fruits))
             + ''.join(S.hineka(f'th-h{k}', x, y) for k, (x, y) in enumerate(hinekas))
-            + f'<g id="th-ther" opacity="0"><rect x="{TX - 34}" y="{TT - 30}" width="68" height="{TB - TT + 60}" rx="34" fill="#FFF8EE" stroke="{INK}" stroke-width="6"/>'
-            f'<circle cx="{TX}" cy="{TB + 40}" r="52" fill="#FFF8EE" stroke="{INK}" stroke-width="6"/>'
-            f'<rect id="th-merc" x="{TX - 14}" y="{TT}" width="28" height="{TB - TT + 20}" rx="14" fill="{TOMATO}"/>'
-            f'<circle cx="{TX}" cy="{TB + 40}" r="38" fill="{TOMATO}"/>'
-            + ''.join(f'<path d="M{TX + 34} {y} h18" stroke="{INK}" stroke-width="4"/>' for y in range(TT + 20, TB, 60)) + '</g>')
+            + therm
+            + S.smoke_icon('th-ism', 470, 760) + S.sulfur_icon('th-isu', 940, 760))
 chips_th = ('<div class="chiprow"><span id="th-c0" class="chip" style="background:#E3F3CF;">과일 향 ↓</span>'
-            '<span id="th-c1" class="chip" style="background:#F1DFC9;">히네카 ↑</span></div>')
-note_th = '<div id="th-n0" class="note">히네카(老香) = 산화·열화된 냄새</div>'
+            '<span id="th-c1" class="chip" style="background:#F1DFC9;">히네카 ↑</span></div>'
+            '<div class="chiprow" style="top:530px;"><span id="th-c2" class="chip" style="background:#E5E7EB;">탄 듯한 냄새</span>'
+            '<span id="th-c3" class="chip" style="background:#FEF3C7;">유황 같은 냄새</span></div>')
+note_th = ('<div id="th-n0" class="note">히네카(老香) = 산화·열화된 냄새</div>'
+           '<div id="th-n1" class="note">출처: 일본 주류총합연구소(NRIB)</div>')
 js = ['tl.set("#th-cam", { x: 0, y: 0, scale: 1, svgOrigin: "0 0" }, 0);', wipe_in('thermo'),
       show('#th-src', 0.1),
       f'tl.set("#th-merc", {{ scaleY: 0.25, transformOrigin: "50% 100%" }}, 0);',
@@ -285,59 +316,109 @@ js = ['tl.set("#th-cam", { x: 0, y: 0, scale: 1, svgOrigin: "0 0" }, 0);', wipe_
       pop('#th-boom0', b[0] + 1.4, -5), f'tl.to("#th-boom0", {{ opacity: 0, duration: 0.2 }}, {b[1] - 0.2});',
       # 8 온도가 오르면 과일 향 방울은 줄고 히네카 방울이 올라온다(온도가 오를 때만)
       f'tl.to("#th-merc", {{ scaleY: 0.95, duration: 1.8, ease: "power1.inOut" }}, {b[1] + 0.2});',
-      cam('#th-cam', b[1] + 0.2, 1.06, 600, 780, 0.9),
       *[f'tl.to("#th-f{k}", {{ opacity: 0, scale: 0.4, transformOrigin: "50% 50%", duration: 0.3 }}, {round(b[1] + 0.6 + k * 0.18, 2)});' for k in range(6)],
       *[f'tl.fromTo("#th-h{k}", {{ opacity: 0, y: 30 }}, {{ opacity: 1, y: 0, duration: 0.4, ease: "power2.out" }}, {round(b[1] + 0.8 + k * 0.2, 2)});' for k in range(7)],
-      pop('#th-c0', b[1] + 0.9), pop('#th-c1', b[1] + 1.6), show('#th-n0', b[1] + 0.6),
+      pop('#th-c0', b[1] + 0.9), pop('#th-c1', b[1] + 1.6), show('#th-n0', b[1] + 0.6, b[2] + 0.1),
+      # 9 히네카란? 병 속 히네카 방울로 다가가며 '탄 듯한 냄새'·'유황 같은 냄새' 그림 칩
+      f'tl.to("#th-ther", {{ opacity: 0.25, duration: 0.3 }}, {b[2]});',
+      cam('#th-cam', b[2] + 0.1, 1.12, 700, 800, 0.8),
+      f'tl.fromTo("#th-ism", {{ opacity: 0, x: 40 }}, {{ opacity: 1, x: 0, duration: 0.4, ease: "power2.out" }}, {b[2] + 0.5});', pop('#th-c2', b[2] + 0.5),
+      f'tl.fromTo("#th-isu", {{ opacity: 0, x: -40 }}, {{ opacity: 1, x: 0, duration: 0.4, ease: "power2.out" }}, {b[2] + 1.5});', pop('#th-c3', b[2] + 1.5),
+      show('#th-n1', b[2] + 0.3),
       wipe_out(w, D)]
 out[w] = scene(w, f'<div id="thermo-wrap">{world_svg("th", th_inner)}{chips_th}{note_th}{src_badge("th-src", "off")}{boom("th-boom0", "온도!", 700, 520, 84, TOMATO)}</div>', '\n    '.join(js))
 
-# ===================== 세계 4: 냉장고 (문장 9) =====================
+# ===================== 세계 4: 냉장고 (문장 10) =====================
 w = 'fridge'; b = BT[w]; D = SCN[w]
-FX0, FX1, FY0, FY1 = 360, 720, 540, 960
-fr_inner = (f'<ellipse cx="540" cy="{FY1 + 14}" rx="260" ry="34" fill="url(#fr-shadow)"/>'
-            f'<rect x="{FX0}" y="{FY0}" width="{FX1 - FX0}" height="{FY1 - FY0}" rx="22" fill="#DDE6F0" stroke="{INK}" stroke-width="6"/>'
-            f'<rect x="{FX0 + 22}" y="{FY0 + 22}" width="{FX1 - FX0 - 44}" height="{FY1 - FY0 - 44}" rx="10" fill="#BFD8EE" stroke="{INK}" stroke-width="4"/>'
-            f'<path d="M{FX0 + 22} 740 H{FX1 - 22}" stroke="#F4F8FC" stroke-width="10"/>'
-            + S.bottle('fr', 470, 734, 0.42) + S.bottle('fr2', 610, 734, 0.42, ids=False)
-            + f'<rect x="{FX0 + 70}" y="800" width="{FX1 - FX0 - 140}" height="120" rx="10" fill="#A9C9E6"/>'
-            f'<g id="fr-door"><path d="M{FX1} {FY0} L{FX1 + 170} {FY0 + 40} L{FX1 + 170} {FY1 - 40} L{FX1} {FY1} Z" fill="#EEF3F8" stroke="{INK}" stroke-width="6" stroke-linejoin="round"/>'
-            f'<rect x="{FX1 + 140}" y="{FY0 + 160}" width="12" height="110" rx="6" fill="#8FA3B8" stroke="{INK}" stroke-width="3"/></g>'
-            f'<g id="fr-temp" opacity="0"><rect x="{FX0 + 90}" y="{FY0 - 60}" width="180" height="74" rx="14" fill="{INK}" stroke="{CREAM}" stroke-width="4"/>'
-            f'<text x="{FX0 + 180}" y="{FY0 - 9}" text-anchor="middle" font-family="Wanted Sans" font-weight="800" font-size="48" fill="#7DD3FC">4℃↓</text></g>'
-            f'<g id="fr-sun" opacity="0"><circle cx="150" cy="560" r="46" fill="{YEL}" stroke="{INK}" stroke-width="5"/>'
-            + ''.join(f'<path d="M{150 + 62 * math.cos(a):.0f} {560 + 62 * math.sin(a):.0f} L{150 + 84 * math.cos(a):.0f} {560 + 84 * math.sin(a):.0f}" stroke="{YEL}" stroke-width="7" stroke-linecap="round"/>' for a in [k * math.pi / 4 for k in range(8)])
-            + f'<path id="fr-ray" d="M200 600 L330 700" stroke="{YEL}" stroke-width="10" stroke-dasharray="18 12" stroke-linecap="round"/>'
-            f'<g id="fr-no" opacity="0"><circle cx="265" cy="650" r="40" fill="none" stroke="{TOMATO}" stroke-width="9"/><path d="M237 622 L293 678" stroke="{TOMATO}" stroke-width="9"/></g></g>')
+FX0, FX1, FY0, FY1, DEP = 380, 700, 520, 960, 70      # 앞면 좌우·위아래, 옆면 깊이(오른쪽 위로)
+fr_inner = (f'<ellipse cx="560" cy="{FY1 + 12}" rx="280" ry="30" fill="#000" opacity="0.4" filter="url(#fr-soft)"/>'
+            f'<path d="M{FX1} {FY0} L{FX1 + DEP} {FY0 - 30} L{FX1 + DEP} {FY1 - 30} L{FX1} {FY1} Z" fill="url(#fr-steelside)" stroke="{INK}" stroke-width="5" stroke-linejoin="round"/>'
+            f'<path d="M{FX0} {FY0} L{FX0 + DEP} {FY0 - 30} L{FX1 + DEP} {FY0 - 30} L{FX1} {FY0} Z" fill="#E6ECF2" stroke="{INK}" stroke-width="5" stroke-linejoin="round"/>'
+            f'<rect x="{FX0}" y="{FY0}" width="{FX1 - FX0}" height="{FY1 - FY0}" rx="10" fill="url(#fr-steel)" stroke="{INK}" stroke-width="5"/>'
+            f'<rect x="{FX0 + 20}" y="{FY0 + 20}" width="{FX1 - FX0 - 40}" height="{FY1 - FY0 - 40}" rx="8" fill="url(#fr-fridgein)" stroke="{INK}" stroke-width="4"/>'
+            f'<ellipse cx="540" cy="{FY0 + 40}" rx="120" ry="18" fill="#fff" opacity="0.8" filter="url(#fr-soft)"/>'
+            f'<path d="M{FX0 + 20} 742 H{FX1 - 20}" stroke="#F4FAFF" stroke-width="10"/><path d="M{FX0 + 20} 748 H{FX1 - 20}" stroke="#7FA8CC" stroke-width="3"/>'
+            + S.bottle('fr', 480, 738, 0.43) + S.bottle('fr2', 600, 738, 0.43, ids=False)
+            + f'<rect x="{FX0 + 50}" y="800" width="{FX1 - FX0 - 100}" height="124" rx="12" fill="#A9C9E6" stroke="#6E93B6" stroke-width="3"/>'
+            f'<path d="M{FX0 + 60} 812 H{FX1 - 60}" stroke="#fff" stroke-opacity="0.6" stroke-width="5"/>'
+            f'<g id="fr-door"><path d="M{FX0} {FY0} L{FX0 - 170} {FY0 + 50} L{FX0 - 170} {FY1 - 50} L{FX0} {FY1} Z" fill="url(#fr-steel)" stroke="{INK}" stroke-width="5" stroke-linejoin="round"/>'
+            f'<path d="M{FX0 - 20} {FY0 + 40} L{FX0 - 150} {FY0 + 80} L{FX0 - 150} {FY1 - 80} L{FX0 - 20} {FY1 - 40} Z" fill="#D6E2EE" stroke="#8FA3B8" stroke-width="3"/>'
+            f'<path d="M{FX0 - 30} 700 L{FX0 - 140} 724 M{FX0 - 30} 820 L{FX0 - 140} 836" stroke="#8FA3B8" stroke-width="6"/>'
+            f'<rect x="{FX0 - 160}" y="{FY0 + 170}" width="12" height="110" rx="6" fill="#8FA3B8" stroke="{INK}" stroke-width="3"/></g>'
+            f'<g id="fr-temp" opacity="0"><rect x="790" y="850" width="180" height="74" rx="14" fill="{INK}" stroke="{CREAM}" stroke-width="4"/>'
+            f'<path d="M790 887 L{FX1 + 30} 830" stroke="{CREAM}" stroke-width="4" stroke-dasharray="8 6"/>'
+            f'<text x="880" y="901" text-anchor="middle" font-family="Wanted Sans" font-weight="800" font-size="48" fill="#7DD3FC">4℃↓</text></g>'
+            f'<g id="fr-sun" opacity="0"><circle cx="905" cy="560" r="90" fill="url(#fr-glow)"/><circle cx="905" cy="560" r="44" fill="url(#fr-sun)" stroke="{INK}" stroke-width="4"/>'
+            + ''.join(f'<path d="M{905 + 60 * math.cos(a):.0f} {560 + 60 * math.sin(a):.0f} L{905 + 84 * math.cos(a):.0f} {560 + 84 * math.sin(a):.0f}" stroke="#F59E0B" stroke-width="7" stroke-linecap="round"/>' for a in [k * math.pi / 4 for k in range(8)])
+            + f'<path d="M860 610 L790 690" stroke="{YEL}" stroke-width="10" stroke-dasharray="18 12" stroke-linecap="round"/>'
+            f'<g id="fr-no" opacity="0"><circle cx="820" cy="655" r="40" fill="#fff" fill-opacity="0.9" stroke="{TOMATO}" stroke-width="9"/><path d="M792 627 L848 683" stroke="{TOMATO}" stroke-width="9"/></g></g>')
 chips_fr = ('<div class="chiprow"><span id="fr-c0" class="chip">생주</span><span id="fr-c1" class="chip">긴조</span>'
             '<span id="fr-c2" class="chip" style="background:#DBEAFE;">빛 차단</span></div>')
 js = ['tl.set("#fr-cam", { x: 0, y: 0, scale: 1, svgOrigin: "0 0" }, 0);', wipe_in('fridge'),
       show('#fr-src', 0.1),
-      'tl.fromTo("#fr-door", { scaleX: 0.15, svgOrigin: "720 750" }, { scaleX: 1, duration: 0.5, ease: "power2.out", svgOrigin: "720 750" }, 0.2);',
+      f'tl.fromTo("#fr-door", {{ scaleX: 0.12, svgOrigin: "{FX0} 740" }}, {{ scaleX: 1, duration: 0.5, ease: "power2.out", svgOrigin: "{FX0} 740" }}, 0.2);',
       pop('#fr-c0', 0.5), pop('#fr-c1', 0.8), pop('#fr-temp', 1.1),
       show('#fr-sun', 1.6), pop('#fr-no', 2.1), pop('#fr-c2', 2.1),
       wipe_out(w, D)]
 out[w] = scene(w, f'<div id="fridge-wrap">{world_svg("fr", fr_inner)}{chips_fr}{src_badge("fr-src", "off")}</div>', '\n    '.join(js))
 
-# ===================== 세계 5: 퀴즈 → 첫 장면(뚜껑 닫힌 병)으로 돌아와 반복 재생 =====================
+# ===================== 세계 5: 퀴즈 =====================
 w = 'quiz'; b = BT[w]; D = SCN[w]
-qz_inner = A.plate('qz') + S.bottle('qz')
+qz_inner = A.plate('qz') + S.bottle('qz') + S.ochoko('qz', 770, 978, 1.0)
 quiz = ('<div class="chiprow" style="top:470px;"><span id="qz-q" class="chip" style="font-size:38px; background:' + YEL + ';">퀴즈! 늦어도 언제까지?</span></div>'
         '<div class="chiprow" style="top:550px;">'
         + ''.join(f'<span id="qz-o{k}" class="chip">{t}</span>' for k, t in enumerate(['1 일주일', '2 한 달', '3 일 년'])) + '</div>')
 js = [wipe_in('quiz'),
       'tl.set("#qz-cam", { x: 92, y: 200, scale: 0.83, svgOrigin: "0 0" }, 0);',
-      cam('#qz-cam', round(D - 0.9, 2), 1.25, 540, 700, 0.7),
       pop('#qz-q', 0.3), *[pop(f'#qz-o{k}', round(0.8 + k * 0.25, 2)) for k in range(3)],
-      f'tl.to(["#qz-q", "#qz-o0", "#qz-o1", "#qz-o2"], {{ opacity: 0, duration: 0.25 }}, {round(D - 0.9, 2)});']
+      wipe_out(w, D)]
 out[w] = scene(w, f'<div id="quiz-wrap">{world_svg("qz", qz_inner)}{quiz}</div>', '\n    '.join(js))
+
+# ===================== 세계 6: 끝인사 — 술째리고 채널 카드 + 좋아요·팔로우 =====================
+w = 'outro'; b = BT[w]; D = SCN[w]
+burst = ''.join(f'<path id="ot-hb{k}" opacity="0" d="M{x} {y + 10} C{x - 20} {y - 6} {x - 12} {y - 22} {x} {y - 10} C{x + 12} {y - 22} {x + 20} {y - 6} {x} {y + 10} Z" fill="#F472B6"/>'
+                for k, (x, y) in enumerate([(380, 800), (440, 770), (330, 760), (410, 840)]))
+hand = (f'<g id="ot-hand" opacity="0"><path d="M0 0 C-6 -30 -2 -60 10 -62 C22 -64 22 -40 22 -30 L22 -6 C30 -14 44 -12 46 0 C54 -6 66 -2 66 10 C74 6 84 12 82 26 '
+        f'L78 60 C74 84 54 96 30 96 C6 96 -14 82 -22 60 L-34 26 C-38 14 -26 6 -16 14 Z" fill="#FFE2C6" stroke="{INK}" stroke-width="4" stroke-linejoin="round"/></g>')
+card = (f'<rect x="150" y="520" width="780" height="420" rx="40" fill="#000" opacity="0.35" filter="url(#ot-soft)" transform="translate(10 12)"/>'
+        f'<rect x="150" y="520" width="780" height="420" rx="40" fill="url(#ot-paper)" stroke="{INK}" stroke-width="6"/>'
+        f'<circle cx="300" cy="650" r="88" fill="{NAVY}" stroke="{INK}" stroke-width="6"/>'
+        f'<image href="assets/img/jjeri.svg" x="226" y="574" width="148" height="148"/>'
+        f'<text x="420" y="640" font-family="Wanted Sans" font-weight="800" font-size="64" fill="{NAVY}">술째리고</text>'
+        f'<text x="422" y="694" font-family="Pretendard" font-weight="700" font-size="34" fill="#6B6253">@sooljjerigo · 술 이야기</text>'
+        f'<g id="ot-like"><rect x="200" y="780" width="320" height="104" rx="52" fill="#F472B6" stroke="{INK}" stroke-width="5"/>'
+        f'<path d="M262 852 C232 830 240 804 262 812 C284 804 292 830 262 852 Z" fill="#fff"/>'
+        f'<text x="400" y="848" text-anchor="middle" font-family="Pretendard" font-weight="800" font-size="40" fill="#fff">좋아요</text></g>'
+        f'<g id="ot-follow"><rect x="560" y="780" width="320" height="104" rx="52" fill="#2563EB" stroke="{INK}" stroke-width="5"/>'
+        f'<path d="M612 832 h40 M632 812 v40" stroke="#fff" stroke-width="9" stroke-linecap="round"/>'
+        f'<text x="752" y="848" text-anchor="middle" font-family="Pretendard" font-weight="800" font-size="40" fill="#fff">팔로우</text></g>'
+        f'<g id="ot-done" opacity="0"><rect x="560" y="780" width="320" height="104" rx="52" fill="#16A34A" stroke="{INK}" stroke-width="5"/>'
+        f'<path d="M612 832 l14 14 l26 -28" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>'
+        f'<text x="752" y="848" text-anchor="middle" font-family="Pretendard" font-weight="800" font-size="40" fill="#fff">팔로잉</text></g>')
+ot_inner = card + burst + hand
+cm = ('<div class="chiprow" style="top:470px;"><span id="ot-c0" class="chip" style="background:' + YEL + ';">정답은 댓글로!</span></div>')
+js = [wipe_in('outro'),
+      'tl.set("#ot-cam", { x: 0, y: 0, scale: 1, svgOrigin: "0 0" }, 0);',
+      'tl.fromTo("#ot-cam", { y: 60, opacity: 0 }, { y: 0, opacity: 1, duration: 0.45, ease: "back.out(1.4)" }, 0.05);',
+      pop('#ot-c0', 0.2),
+      'tl.set("#ot-hand", { x: 420, y: 860 }, 0);',
+      'tl.to("#ot-hand", { opacity: 1, duration: 0.2 }, 1.2);',
+      'tl.to("#ot-hand", { x: 360, y: 830, duration: 0.35, ease: "power2.out" }, 1.2);',
+      'tl.to("#ot-like", { scale: 0.92, svgOrigin: "360 832", yoyo: true, repeat: 1, duration: 0.12 }, 1.6);',
+      *[f'tl.fromTo("#ot-hb{k}", {{ opacity: 0, y: 0 }}, {{ opacity: 1, y: -90, duration: 0.6, ease: "power2.out" }}, {round(1.65 + k * 0.06, 2)}); tl.to("#ot-hb{k}", {{ opacity: 0, duration: 0.25 }}, {round(2.3 + k * 0.06, 2)});' for k in range(4)],
+      'tl.to("#ot-hand", { x: 720, y: 830, duration: 0.45, ease: "power2.inOut" }, 2.2);',
+      'tl.to("#ot-follow", { scale: 0.92, svgOrigin: "720 832", yoyo: true, repeat: 1, duration: 0.12 }, 2.7);',
+      'tl.set("#ot-done", { opacity: 1 }, 2.82); tl.set("#ot-follow", { opacity: 0 }, 2.82);',
+      'tl.to("#ot-hand", { opacity: 0, duration: 0.3 }, 3.4);']
+out[w] = scene(w, f'<div id="outro-wrap">{world_svg("ot", ot_inner)}{cm}</div>', '\n    '.join(js))
 
 for w, html in out.items():
     (comp / f'{w}.html').write_text(html, encoding='utf-8')
 
 # ---------- 고정 틀: 1교시와 같은 바·째리·말풍선, 장 제목은 세계마다 ----------
-CHAPTERS = [(0.0, '딴 사케 해부'), (STARTS['bottle'] + BT['bottle'][1], '체험담'), (STARTS['bottle'] + BT['bottle'][4], '공식 자료'),
-            (STARTS['calendar'], '딴 뒤 보관법'), (STARTS['thermo'], '진짜 적은?'), (STARTS['fridge'], '차갑게, 어둡게'), (STARTS['quiz'], '퀴즈 타임')]
+CHAPTERS = [(0.0, '오픈한 사케 해부'), (STARTS['bottle'] + BT['bottle'][1], '체험담'), (STARTS['bottle'] + BT['bottle'][4], '공식 자료'),
+            (STARTS['calendar'], '오픈 후 보관법'), (STARTS['thermo'], '진짜 적은?'), (STARTS['thermo'] + BT['thermo'][2], '히네카란?'),
+            (STARTS['fridge'], '차갑게, 어둡게'), (STARTS['quiz'], '퀴즈 타임'), (STARTS['outro'], '술째리고')]
 ch_html = ''.join(f'<div id="fr-ch{k}" class="ch">{t}</div>' for k, (s, t) in enumerate(CHAPTERS))
 ch_js = []
 for k, (s, t) in enumerate(CHAPTERS):
@@ -392,7 +473,9 @@ SFX = [('pop', ST['bottle'] + 0.7), ('click-soft', ST['bottle'] + B0[1] + 1.4), 
        ('sparkle', ST['bottle'] + B0[2] + 0.8), ('whoosh-short', ST['bottle'] + B0[3] + 0.8), ('click-soft', ST['bottle'] + B0[4] + 1.2),
        ('whoosh', ST['calendar']), ('click', ST['calendar'] + 0.45), ('pop', ST['calendar'] + 2.4),
        ('whoosh', ST['thermo']), ('impact-bass-1', ST['thermo'] + 1.4 + BT['thermo'][0]), ('riser', ST['thermo'] + BT['thermo'][1] + 0.2),
-       ('whoosh', ST['fridge']), ('sparkle', ST['fridge'] + 1.1), ('pop', ST['quiz'] + 0.3), ('click-soft', ST['quiz'] + 0.8)]
+       ('whoosh-short', ST['thermo'] + BT['thermo'][2]), ('click-soft', ST['thermo'] + BT['thermo'][2] + 0.5), ('click-soft', ST['thermo'] + BT['thermo'][2] + 1.5),
+       ('whoosh', ST['fridge']), ('sparkle', ST['fridge'] + 1.1), ('pop', ST['quiz'] + 0.3), ('click-soft', ST['quiz'] + 0.8),
+       ('whoosh', ST['outro']), ('pop', ST['outro'] + 1.6), ('sparkle', ST['outro'] + 1.65), ('click', ST['outro'] + 2.7)]
 PEAK = {'pop': 0.12, 'click-soft': 0.073, 'click': 0.05, 'impact-bass-1': 0.073, 'whoosh': 0.162, 'whoosh-short': 0.162, 'riser': 1.0, 'sparkle': 0.05}
 LEN = {'pop': 0.72, 'click-soft': 0.36, 'click': 0.3, 'impact-bass-1': 2.1, 'whoosh': 0.57, 'whoosh-short': 0.57, 'riser': 1.5, 'sparkle': 1.0}
 VOL = {'pop': 0.45, 'click-soft': 0.5, 'click': 0.4, 'impact-bass-1': 0.3, 'whoosh': 0.4, 'whoosh-short': 0.4, 'riser': 0.3, 'sparkle': 0.35}

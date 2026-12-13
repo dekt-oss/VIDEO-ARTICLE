@@ -1,0 +1,51 @@
+"""썸네일(1080×1920, 쇼츠·릴스 표지) — 영상과 같은 그림 부품으로 그린다. 그림 API 0원.
+다시: python tools/thumbnail.py → thumbnail.html → renders/thumbnail.png (playwright 로 캡처)
+배치: 제목은 위 1/3(릴스 1:1 미리보기에도 핵심어 '더 맛있다?' 가 들어오게 y 420~1500 안), 병은 가운데 아래."""
+import subprocess, sys
+from pathlib import Path
+sys.path.insert(0, str(Path(__file__).parent))
+import art25 as A
+import art_sake as S
+
+root = Path(__file__).resolve().parent.parent
+NAVY, INK, CREAM, YEL = '#1F2A44', '#0E1525', '#FFF8EE', '#FDE68A'
+p = 'tn'
+rng = [(60, 300), (170, 360), (280, 250), (800, 330), (910, 380), (1020, 270)]
+shelf = ''.join(f'<rect x="{x - 40}" y="{1180 - h}" width="80" height="{h}" rx="30" fill="{["#2F4A3E", "#5A3A22", "#3A3F5E"][k % 3]}"/>' for k, (x, h) in enumerate(rng))
+svg = f'''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1080 1920" width="1080" height="1920">{A.defs(p)}{S.sake_defs(p)}
+  <defs><radialGradient id="bg" cx="0.5" cy="0.62" r="0.75"><stop offset="0" stop-color="#3B4D7A"/><stop offset="0.55" stop-color="{NAVY}"/><stop offset="1" stop-color="#0B111F"/></radialGradient>
+  <radialGradient id="warm" cx="0.5" cy="0.5"><stop offset="0" stop-color="#FFC978" stop-opacity="0.45"/><stop offset="1" stop-color="#FFC978" stop-opacity="0"/></radialGradient>
+  <linearGradient id="wood" x1="0" x2="0" y1="0" y2="1"><stop offset="0" stop-color="#A8693A"/><stop offset="1" stop-color="#5A2E14"/></linearGradient></defs>
+  <rect width="1080" height="1920" fill="url(#bg)"/>
+  <g opacity="0.45" filter="url(#{p}-blur6)">{shelf}<rect x="0" y="1180" width="1080" height="18" fill="#3B2A1C"/></g>
+  <ellipse cx="540" cy="1300" rx="560" ry="520" fill="url(#warm)"/>
+  <rect x="0" y="1700" width="1080" height="220" fill="url(#wood)"/><rect x="0" y="1700" width="1080" height="14" fill="#C08250"/>
+  <g transform="rotate(-5 540 1720)">{S.bottle(p, 540, 1720, 2.0, cap=False, ids=False)}</g>
+  {S.ochoko(p, 850, 1760, 1.7)}
+  <g transform="translate(940 1060) rotate(28)" opacity="0.95"><rect x="-40" y="-26" width="80" height="44" rx="5" fill="url(#{p}-metal)" stroke="{INK}" stroke-width="4"/>
+    <ellipse cx="0" cy="-26" rx="40" ry="7" fill="#F6E3A0" stroke="{INK}" stroke-width="3"/></g>
+</svg>'''
+html = f'''<!doctype html><html lang="ko"><head><meta charset="UTF-8"><style>
+@font-face {{ font-family: 'Wanted Sans'; src: url('assets/fonts/WantedSans-ExtraBold.otf'); font-weight: 800; }}
+@font-face {{ font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-ExtraBold.woff2'); font-weight: 800; }}
+html, body {{ margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: {NAVY}; }}
+#t {{ position: absolute; left: 0; right: 0; top: 250px; text-align: center; font-family: 'Wanted Sans'; color: {CREAM}; letter-spacing: -0.04em; }}
+.pill {{ display: inline-block; font-family: 'Pretendard'; font-weight: 800; font-size: 40px; color: #fff; background: #C2410C; border-radius: 999px; padding: 10px 34px; letter-spacing: -0.01em; }}
+.l1 {{ font-size: 112px; line-height: 1.1; margin-top: 34px; text-shadow: 0 8px 0 rgba(0,0,0,0.35); }}
+.l2 {{ font-size: 168px; line-height: 1.05; color: {YEL}; -webkit-text-stroke: 10px {INK}; paint-order: stroke fill; margin-top: 6px; position: relative; display: inline-block; }}
+.l2::after {{ content: ''; position: absolute; left: 4%; right: 4%; bottom: 14px; height: 30px; background: #C2410C; z-index: -1; border-radius: 8px; transform: rotate(-1.5deg); }}
+.chips {{ margin-top: 30px; font-family: 'Pretendard'; font-weight: 800; font-size: 40px; }}
+.chips span {{ display: inline-block; padding: 8px 24px; border-radius: 16px; border: 4px solid {INK}; margin: 0 8px; }}
+#jj {{ position: absolute; left: 30px; top: 1540px; width: 300px; transform: rotate(-8deg); }}
+</style></head><body>{svg.replace('<svg ', '<svg style="position:absolute;left:0;top:0" ', 1)}
+<div id="t"><span class="pill">째리의 술 해부 · 사케</span>
+  <div class="l1">사케, 오픈한<br>다음 날이</div>
+  <div class="l2">더 맛있다?</div>
+  <div class="chips"><span style="background:#EDE4FF;color:#4C1D95">체험담</span><span style="background:#D6F5EE;color:#0F4F47">공식 자료</span></div></div>
+<img id="jj" src="assets/img/jjeri.svg" alt=""></body></html>'''
+(root / 'thumbnail.html').write_text(html, encoding='utf-8')
+(root / 'renders').mkdir(exist_ok=True)
+js = ("const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1080,height:1920}});"
+      f"await p.goto('file://{root}/thumbnail.html');await p.waitForTimeout(500);await p.screenshot({{path:'{root}/renders/thumbnail.png'}});await b.close()}})()")
+subprocess.run(['node', '-e', js], check=True)
+print(root / 'renders' / 'thumbnail.png')

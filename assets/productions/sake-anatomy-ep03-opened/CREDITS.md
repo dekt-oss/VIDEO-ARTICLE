@@ -4,5 +4,5 @@
 - 체험담: 地酒の店 かじや 블로그(2020) · Tengu Sake 블로그(2018) · 개인 블로그(2019) — 화면에 「체험담」 배지로 구분
 - 연출 틀: 「째리의 술 해부」 막걸리 정답 샘플(`assets/templates/jjeri-anatomy/`)
 - 배경음악: 없음(운영자 결정 2026-12-13)
-- 효과음: HyperFrames 내장(Pixabay Content License) · 내레이션: 제미나이 TTS 술째리고 프리셋(Alnilam)
-- 그림: 전부 SVG 직접 그림(AI 이미지 없음, 병에 라벨 없음). 째리: 술째리고 자체 자산
+- 효과음: HyperFrames 내장(Pixabay Content License) · 내레이션: 제미나이 TTS 술째리고 프리셋(Alnilam) — 전체를 한 번에 읽힌 뒤 문장별로 자름, 1.30배
+- 그림·썸네일: 전부 SVG 직접 그림(AI 이미지 없음, 병 라벨은 상표 없는 붓글씨 장식). 째리: 술째리고 자체 자산
