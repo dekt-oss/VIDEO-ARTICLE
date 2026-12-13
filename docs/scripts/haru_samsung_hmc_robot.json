@@ -1,0 +1,350 @@
+{
+ "_note": "삼성증권 「자동차(NEUTRAL) — 현대차그룹 로봇, 기대와 경계 사이」(2026.12.3) 대화형 대본 v4(2026-12-13) — 운영자 지시: 일정은 화면으로만, 말은 짧게, 배경 정지. 80/48/0% 는 현대차 로봇이 아니라 오픈AI 아스트라의 시험 성적이다(p8) — 현대차 성적처럼 쓰지 않는다. fact_sheet source_page = PDF 쪽.",
+ "version_type": "haru",
+ "fact_sheet": {
+  "number_facts": [
+   {
+    "fact_id": "h_cover",
+    "source_page": 1,
+    "claim": "자동차 (NEUTRAL). 현대차 (005380 KS, 273,500) 목표주가 380,000원 38.9% BUY. 기아 (000270 KS, 98,200) 목표주가 130,000원 32.4% BUY. 현대모비스 (012330 KS, 336,000) 목표주가 500,000원 48.8% BUY. 현대오토에버 (307950 KS, 391,000) 목표주가 500,000원 27.9% BUY"
+   },
+   {
+    "fact_id": "h_summary",
+    "source_page": 1,
+    "claim": "2027 CES에 BD와 현대모비스의 액추에이터, 핸드 전시 예정으로, 로봇 모멘텀 재개 예상. 다만 하반기에 실적 부진과 로봇 사업의 지배구조에 대한 실망과 함께 주가 급락을 경험했던 바, 올해 상반기와 같은 주가 랠리를 기대하기는 어려울 전망. 기대 유효 포인트 2, 제3자 유증: BD는 매해 연말에 증자. 올해는 1조원 이상의 증자 필요하며, 제 3자 유증 기대. 기대 유효 포인트 3, 생산공장 착공과 Value Chain: 2027년 초에 생산공장 착공 및 Value Chain 가시화. 현대모비스는 11월부터 액추에이터 시제품 생산."
+   },
+   {
+    "fact_id": "h_soon",
+    "source_page": 3,
+    "claim": "9월에 오픈AI의 아스트라가 로봇 범용 지능으로 확장 가능성이 확인되면서, 로봇의 상용화가 '10년 이상 남았다'에서 '1~3년 내에 가능하다'로 급격하게 좁혀졌다."
+   },
+   {
+    "fact_id": "h_deploy",
+    "source_page": 8,
+    "claim": "LLM이 로봇 액션모델에 결합되면서, 단순한 작업을 하는 로봇은 상용화가 가능해졌다. 정해진 몇 개 작업을 사람 백업과 함께 돌리는 형태라면 2027년에 상업 배치가 가능하다."
+   },
+   {
+    "fact_id": "h_future",
+    "source_page": 2,
+    "claim": "BD는 2027년 말까지 아틀라스 1만 대 수준의 양산에 필요한 생태계를 구성하겠다고 밝혔다."
+   },
+   {
+    "fact_id": "h_prod",
+    "source_page": 11,
+    "claim": "2028년 이후 연간 3만 대 아틀라스 생산에 따른 현대모비스의 매출은 연간 약 1조원으로 예상된다."
+   },
+   {
+    "fact_id": "h_progress",
+    "source_page": 2,
+    "claim": "올해 CES의 주인공은 단연 현대차 그룹이었다. BD는 9월에 로봇 훈련센터를 개소하였고, BD는 10월에는 양산형 그리퍼를 공개하였다. 현대모비스는 11월에 바디 액추에이터 시제품 생산을 시작하였다. 현대차그룹은 8월에 소프트뱅크로부터 BD의 잔여 지분을 인수하였고, 현재는 100% 지분을 보유하고 있다."
+   },
+   {
+    "fact_id": "h_bench",
+    "source_page": 8,
+    "claim": "실물 평가(LLM4Robot-Bench)에서 아스트라는 접촉 선택과 정렬이 필요한 단순 과제에서 80%, 힘 조절이 필요한 과제에서 48%, 두 손 협응과 힘 조절이 겹치는 과제에서 0%의 성공률을 기록하였다."
+   },
+   {
+    "fact_id": "h_brain",
+    "source_page": 5,
+    "claim": "로봇 지능을 두 층으로 나누면 이해가 쉽다. System 2에서는 인간의 대뇌와 같이 장면을 이해하고 무엇을 어떤 순서로 할지 계획한다. System 1에서는 인간의 소뇌와 같이 손과 팔을 실제로 움직여 물체를 다룬다. 대뇌가 범용 모델로 대체되기 시작했다는 뜻이고, '조작에서 실수한다'는 말은 System 1은 여전히 미흡하다는 뜻이다."
+   },
+   {
+    "fact_id": "h_astra",
+    "source_page": 6,
+    "claim": "아스트라는 로봇을 움직이지 못한다. 초당 수백 번 필요한 관절 제어를 초당 한 번도 못 돌린다."
+   },
+   {
+    "fact_id": "h_contact",
+    "source_page": 8,
+    "claim": "정교 작업(조립, 케이블, 빨래, 공구)의 병목: 손 + 아래층 정책 + 접촉 데이터. 정교한 작업을 하기 위해서는 마찰과 압력, 관절 각도 등의 데이터를 가지고 학습을 해야 한다. 인간 영상은 동작의 모양은 보여주지만 얼마나 세게 쥐고 언제 미끄러지는지는 보여주지 않고, 시뮬레이션과 월드 모델은 접촉 물리에 약하다. 이 접촉 데이터는 실제 로봇 손의 센서로만 쌓을 수 있다."
+   },
+   {
+    "fact_id": "h_grip",
+    "source_page": 9,
+    "claim": "손의 수준이 얼마나 많은 인간 데이터를 활용할 수 있는지를 결정한다. BD의 손을 개발하는 것은 현대모비스이다. BD는 2026년 10월에 아틀라스용 그리퍼를 공개하였다. 손가락은 네 개(엄지 + 세 손가락)이며, 자유도는 13(엄지 4 + 손가락 3×3 = 13)으로, 이전 손 대비 거의 두 배이다. 현대모비스는 로봇 손 개발을 담당하면서, 조작 데이터를 축적하는 역할에도 참여가 예상된다. 생산 물량 증가에 따라 가장 큰 수혜 종목은 '현대모비스'와 '현대오토에버'이다."
+   },
+   {
+    "fact_id": "h_stock",
+    "source_page": 2,
+    "claim": "이후 현대차/기아의 실적 부진과 로봇 사업의 지배구조에 대한 실망이 겹치면서, 주가는 빠르게 식어갔다. 이제 로봇 거품은 모두 빠진 것이다. 연초 대비 주가상승률(12월 2일 기준): 현대오토에버 17.6%, 현대차 -8.8%, 현대모비스 -9.3%, 기아 -18.8%"
+   },
+   {
+    "fact_id": "h_bd",
+    "source_page": 14,
+    "claim": "현대차그룹은 2020년 1.1조원에 보스턴 다이내믹스 지분 80%를 인수한 후, 매해 연말에 증자를 해왔다. 2026년부터 매해 증자 금액은 1조원이 넘어설 전망이다. 2026년 3분기 누적으로 BD의 영업손실은 6,300억원 수준이다. BD의 가치는 3.3조원에 불과하다. 올해 상반기 주식시장에서 기대했던 50조원~100조원에 한참 못 미친다. 올해 연말에는 미국 빅테크 등 제 3자가 증자에 참여할지 여부가 큰 관심사이다."
+   }
+  ]
+ },
+ "header": {
+  "title_lines": [
+   "현대차 로봇,",
+   "출시 임박?"
+  ],
+  "tag": "증권사 리포트 · 현대차그룹 로봇",
+  "disclaimer": "※ 리포트를 쉽게 푼 것 · 투자 권유 아님",
+  "cover": {
+   "tag": "증권사 리포트 해부",
+   "lines": [
+    "로봇 상용화",
+    "10년 → 1~3년",
+    "현대차는?"
+   ],
+   "highlight": "1~3년",
+   "sticker": "승부처는 로봇 손"
+  },
+  "backgrounds": [
+   {
+    "key": "factory",
+    "prompt_en": "Several humanoid robots working beside a car assembly line in a bright modern automobile factory, robotic arms and car bodies in the background."
+   },
+   {
+    "key": "expo",
+    "prompt_en": "A huge tech expo stage with a humanoid robot standing under spotlights, a large crowd of silhouettes holding up phones, blue and white lighting, no readable text."
+   },
+   {
+    "key": "hand",
+    "prompt_en": "Close-up of a sleek humanoid robot hand trying to pick up a paper cup on a white lab table, soft studio light, shallow depth of field."
+   },
+   {
+    "key": "lab",
+    "prompt_en": "A robotics research lab with engineers in casual clothes testing a humanoid robot standing on a test platform, cables and monitors around, no readable text."
+   },
+   {
+    "key": "market",
+    "prompt_en": "A stock market wall of screens glowing red and blue with falling and rising lines, a lone person looking at a phone in the foreground, no readable digits."
+   }
+  ]
+ },
+ "cuts": [
+  {
+   "bg": "factory",
+   "source_facts": [
+    "h_soon"
+   ],
+   "lines": [
+    {
+     "who": "guest",
+     "text": "현대차 로봇, 진짜 곧 나와요?"
+    },
+    {
+     "who": "host",
+     "text": "분위기가 확 바뀌었어요. 로봇 상용화가 '10년 이상'에서 '1~3년 내'로 당겨졌대요."
+    }
+   ],
+   "motion": {
+    "template": "strike_vs_fact",
+    "cue_words": [
+     "10년 이상",
+     "1~3년 내"
+    ],
+    "slots": {
+     "chip": "로봇 상용화 전망",
+     "wrong": "10년 이상",
+     "right": "1~3년 내",
+     "wrong_label": "예전",
+     "right_label": "지금"
+    }
+   }
+  },
+  {
+   "bg": "factory",
+   "source_facts": [
+    "h_summary",
+    "h_future",
+    "h_prod"
+   ],
+   "lines": [
+    {
+     "who": "host",
+     "text": "현대차그룹도 내년 초 공장을 짓기 시작해서, 대량 생산까지 내다봐요."
+    }
+   ],
+   "motion": {
+    "template": "flow_chain",
+    "cue_words": [
+     "공장을",
+     "대량 생산까지"
+    ],
+    "slots": {
+     "title": "현대차그룹 로봇 시간표",
+     "steps": [
+      "2027년 초 공장 착공",
+      "2027년 말 1만 대 채비",
+      "2028년~ 연 3만 대"
+     ],
+     "tag": "리포트 예상"
+    }
+   }
+  },
+  {
+   "bg": "lab",
+   "source_facts": [
+    "h_bench"
+   ],
+   "lines": [
+    {
+     "who": "guest",
+     "text": "그럼 로봇이 다 할 수 있어요?"
+    },
+    {
+     "who": "host",
+     "text": "아직은요. 오픈AI의 최신 AI도 쉬운 일은 잘하는데, 두 손으로 힘 조절하는 일은 다 실패했어요."
+    }
+   ],
+   "motion": {
+    "template": "bar_compare",
+    "cue_words": [
+     "쉬운 일은",
+     "두 손으로"
+    ],
+    "slots": {
+     "title": "오픈AI '아스트라' 성공률",
+     "subtitle": "현대차 로봇 점수가 아님",
+     "items": [
+      {
+       "label": "단순 작업",
+       "value": "80%"
+      },
+      {
+       "label": "힘 조절",
+       "value": "48%"
+      },
+      {
+       "label": "두 손+힘",
+       "value": "0%"
+      }
+     ],
+     "highlight": 0,
+     "badge": "두 손은 아직 숙제"
+    }
+   }
+  },
+  {
+   "bg": "expo",
+   "source_facts": [
+    "h_deploy",
+    "h_contact"
+   ],
+   "lines": [
+    {
+     "who": "guest",
+     "text": "그럼 전망이 나쁜 거 아니에요?"
+    },
+    {
+     "who": "host",
+     "text": "당장은 단순 작업부터 쓰일 거래요. 어려운 일은 로봇 손이 좋아져야 풀리고요."
+    }
+   ],
+   "motion": {
+    "template": "vs_split",
+    "cue_words": [
+     "단순 작업부터",
+     "로봇 손이"
+    ],
+    "slots": {
+     "title": "전망이 나쁜 걸까?",
+     "left": {
+      "label": "2027년 가능",
+      "value": "단순 작업",
+      "sub": "사람 백업과 함께"
+     },
+     "right": {
+      "label": "남은 숙제",
+      "value": "정교한 손",
+      "sub": "접촉 데이터 필요"
+     }
+    }
+   }
+  },
+  {
+   "bg": "hand",
+   "source_facts": [
+    "h_grip",
+    "h_summary"
+   ],
+   "lines": [
+    {
+     "who": "host",
+     "text": "그 손을 현대모비스가 만들어요. 새 로봇 손은 움직임이 거의 두 배로 늘었어요."
+    }
+   ],
+   "motion": {
+    "template": "hook_number",
+    "cue_words": [
+     "새 로봇 손은",
+     "두 배로"
+    ],
+    "slots": {
+     "chip": "새 로봇 손 자유도",
+     "number": "13",
+     "unit": "",
+     "stamp_title": "이전의 거의 두 배",
+     "stamp_sub": "2027 CES 전시 예정"
+    }
+   }
+  },
+  {
+   "bg": "factory",
+   "source_facts": [
+    "h_grip",
+    "h_cover"
+   ],
+   "lines": [
+    {
+     "who": "guest",
+     "text": "그래서 누가 웃어요?"
+    },
+    {
+     "who": "host",
+     "text": "리포트는 현대모비스와 현대오토에버를 최대 수혜로 꼽았어요."
+    }
+   ],
+   "motion": {
+    "template": "card_stack",
+    "cue_words": [
+     "리포트는",
+     "현대오토에버를",
+     "최대 수혜로",
+     "꼽았어요"
+    ],
+    "slots": {
+     "title": "목표주가 · 모두 BUY",
+     "items": [
+      "현대모비스 500,000원",
+      "현대오토에버 500,000원",
+      "현대차 380,000원",
+      "기아 130,000원"
+     ],
+     "note": "업종 의견은 NEUTRAL"
+    }
+   }
+  },
+  {
+   "bg": "market",
+   "source_facts": [
+    "h_summary",
+    "h_stock"
+   ],
+   "lines": [
+    {
+     "who": "host",
+     "text": "다만 실적이 부진해서, 올해 상반기 같은 급등은 어렵대요."
+    },
+    {
+     "who": "guest",
+     "text": "승부처는 로봇 손! 좋아요랑 팔로우 꼭 눌러 주세요!"
+    }
+   ],
+   "motion": {
+    "template": "text_card",
+    "cue_words": [
+     "다만"
+    ],
+    "slots": {
+     "title": "다만",
+     "body": "올해 상반기 같은 급등은 어려울 전망"
+    }
+   }
+  }
+ ]
+}

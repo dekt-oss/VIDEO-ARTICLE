@@ -1,0 +1,354 @@
+{
+ "_note": "삼성증권 「2027년 한국 주식시장 전망과 전략」(2026.11.30) 대화형 대본 v4(2026-12-13) — 운영자 지시: 숫자는 화면으로만, 말은 짧게, 배경 정지. 목표주가는 운영자 지시(2026-12-10)로 넣었다. fact_sheet source_page = PDF 쪽.",
+ "version_type": "haru",
+ "fact_sheet": {
+  "number_facts": [
+   {
+    "fact_id": "k_band",
+    "source_page": 2,
+    "claim": "2027년 KOSPI 밴드 5,000~8,500pt 전망. 상반기 5,000~7,000pt, 하반기 6,000~8,500pt를 전망하며 전반적으로 상저하고의 흐름을 보일 것으로 예상"
+   },
+   {
+    "fact_id": "k_roe",
+    "source_page": 5,
+    "claim": "과거 평균 ROE로 회귀한다는 가정. KOSPI 밴드 5,000~8,500pt는 12개월 예상 P/B 1~1.6배 적용한 수치. 20년 평균 12개월 예상 ROE 10.9%에 ± 표준편차 0.5를 적용하여 ROE가 9.4~12.5% 수준의 장기평균으로 회귀한다고 가정. 현재 KOSPI 기준 12개월 예상 ROE 26.8%가 절반 이하로 하락하고, 유럽의 대부분 국가보다 낮아진다는 보수적인 가정"
+   },
+   {
+    "fact_id": "k_eps",
+    "source_page": 19,
+    "claim": "상저의 업사이드 리스크. 상향 조정된 이익 전망치를 전혀 반영하지 않았다는 것. 밸류에이션이 너무 낮아 약한 자극에도 주가가 상승할 가능성은 높음. 반도체 기업의 2028년 이익 전망치는 지수 고점 이후 38% 상향 조정. 2028년 영업이익 추정치(KOSPI 200): 지수 고점 1,227조원, 지수 고점 이후 27% 상향 조정 1,563조원"
+   },
+   {
+    "fact_id": "k_semi",
+    "source_page": 2,
+    "claim": "2027년 2분기 경으로 예정된 반도체 증설 물량 출회에 대한 우려에 대해서는 1) 상반기는 투자자들이 반도체 증설 물량 출회에 대한 불확실성을 우려할 수 있는 국면이라고 판단되는 반면, 하반기는 반도체 가격 상승세의 둔화가 글로벌 빅테크 기업들의 현금흐름을 개선시키면서 투자 지속 가능성을 높일 것이라는 점에 주목할 것으로 예상"
+   },
+   {
+    "fact_id": "k_oil",
+    "source_page": 2,
+    "claim": "2027년에는 2026년 하반기 증시의 발목을 잡았던 유가가 글로벌 매크로 환경에 오히려 긍정적으로 작용할 전망. 3월부터 시작된 전쟁으로 인한 기저 효과로 인해 에너지 가격은 2027년 하반기에는 물가의 전년 대비 하락 압력으로 작용할 것"
+   },
+   {
+    "fact_id": "k_risk",
+    "source_page": 2,
+    "claim": "전쟁 종료 지연 및 정책 불확실성 등 지정학적 요인은 2027년에도 리스크 요인으로 작용하겠으나, 그 영향력은 점차 감소 전망"
+   },
+   {
+    "fact_id": "k_2h26",
+    "source_page": 2,
+    "claim": "과거 KOSPI 추이는 반기 기준 수익률이 기저 효과(전년 동기)의 영향을 받는다는 사실을 보여주는데, 2026년 하반기 수익률이 부진했기 때문에 2027년 하반기는 양호할 가능성이 높음을 시사"
+   },
+   {
+    "fact_id": "k_floor",
+    "source_page": 7,
+    "claim": "KOSPI 4,300pt 수준은 단단한 바닥으로 작용할 전망. 지난 20년 평균 12개월 예상 P/B 1.1배. -1표준편차 적용 시 0.86배 = KOSPI 4,300"
+   },
+   {
+    "fact_id": "k_half",
+    "source_page": 21,
+    "claim": "과거 수익률 패턴은 2027년 하반기 수익률이 특히 양호할 가능성이 높음을 시사. 2001년 이후 26년 동안, 반기 수익률이 플러스 였던 구간 33개, 마이너스 였던 구간 19개 (전체 52개 반기 中). 19개 구간 중 다음 해 수익률도 마이너스 였던 것은 3번 뿐이고, 16번은 플러스 수익률. 16번 플러스 수익률의 평균은 12.1%"
+   },
+   {
+    "fact_id": "k_sector",
+    "source_page": 25,
+    "claim": "상반기에는 유가 하락(혹은 기저 효과)의 직접 수혜 업종, 하반기에는 상반기에 증설 관련 우려가 있는 AI 밸류체인의 랠리 재개 가능성 높다고 판단. 유가 하락 수혜 업종: 1) 항공/육운, 2) 유통, 3) 필수소비재, 4) 자동차(타이어나 렌탈), 5) 화학. 금리 안정 수혜 업종: 1) 반도체, 2) 제약/바이오, 3) 인터넷/소프트웨어, 4) 건설 및 기계, 5) 친환경 관련 업종"
+   },
+   {
+    "fact_id": "k_pick_top",
+    "source_page": 34,
+    "claim": "Premium Picks - 한국 ('26년 11월 17일 종가 기준). 삼성전자 현재 주가 225,000원 목표주가 400,000원. SK하이닉스 현재 주가 1,418,000원 목표주가 3,000,000원. 총 10개 종목"
+   },
+   {
+    "fact_id": "k_pick_a",
+    "source_page": 34,
+    "claim": "Premium Picks 목표주가: 하나금융지주 165,000원, LG화학 340,000원, 삼성E&A 83,000원, 대한항공 32,000원 ('26년 11월 17일 종가 기준)"
+   },
+   {
+    "fact_id": "k_pick_b",
+    "source_page": 34,
+    "claim": "Premium Picks 목표주가: 한국타이어앤테크놀로지 90,000원, BGF리테일 200,000원, F&F 91,000원, CJ대한통운 100,000원 ('26년 11월 17일 종가 기준). 총 10개 종목"
+   }
+  ]
+ },
+ "header": {
+  "title_lines": [
+   "내년 코스피,",
+   "5,000~8,500?"
+  ],
+  "tag": "증권사 리포트 · 2027 증시 전망",
+  "disclaimer": "※ 리포트를 쉽게 푼 것 · 투자 권유 아님",
+  "cover": {
+   "tag": "증권사 리포트 해부",
+   "lines": [
+    "삼성증권이 본",
+    "내년 코스피",
+    "5,000~8,500"
+   ],
+   "highlight": "5,000~8,500",
+   "sticker": "앞은 낮고, 뒤는 높다?"
+  },
+  "backgrounds": [
+   {
+    "key": "trading",
+    "prompt_en": "A stock market trading room at dusk with large wall screens showing red and blue market lines going up and down, a few traders as silhouettes, no readable digits or text."
+   },
+   {
+    "key": "calendar",
+    "prompt_en": "A desk calendar with pages flipping in the wind beside a cup of coffee and a notebook, soft morning window light, no readable text."
+   },
+   {
+    "key": "oil",
+    "prompt_en": "Oil pump jacks silhouetted against an orange sunset sky, a distant highway with car lights, calm cinematic mood."
+   },
+   {
+    "key": "chipfab",
+    "prompt_en": "Inside a clean semiconductor fab with workers in white cleanroom suits under yellow light, long rows of wafer machines, shallow depth of field."
+   },
+   {
+    "key": "street",
+    "prompt_en": "A busy Seoul shopping street at night with glowing shop signs, people walking with shopping bags, an airplane crossing the sky, bokeh lights, no readable text."
+   }
+  ]
+ },
+ "cuts": [
+  {
+   "bg": "trading",
+   "source_facts": [
+    "k_band"
+   ],
+   "lines": [
+    {
+     "who": "guest",
+     "text": "내년 코스피, 얼마까지 봐요?"
+    },
+    {
+     "who": "host",
+     "text": "최고 8,500이요. 상반기는 낮고, 하반기가 높대요."
+    }
+   ],
+   "motion": {
+    "template": "vs_split",
+    "cue_words": [
+     "상반기는",
+     "하반기가"
+    ],
+    "slots": {
+     "title": "2027 코스피 전망",
+     "left": {
+      "label": "상반기",
+      "value": "5,000~7,000",
+      "sub": ""
+     },
+     "right": {
+      "label": "하반기",
+      "value": "6,000~8,500",
+      "sub": ""
+     }
+    }
+   }
+  },
+  {
+   "bg": "chipfab",
+   "source_facts": [
+    "k_eps"
+   ],
+   "lines": [
+    {
+     "who": "guest",
+     "text": "근거가 뭐예요?"
+    },
+    {
+     "who": "host",
+     "text": "이익 전망이요. 지수가 꺾인 뒤에도 이익 전망은 올랐는데, 주가엔 아직 반영이 안 됐대요."
+    }
+   ],
+   "motion": {
+    "template": "bar_compare",
+    "cue_words": [
+     "이익 전망이요",
+     "아직 반영이"
+    ],
+    "slots": {
+     "title": "코스피200 2028년 영업이익",
+     "subtitle": "증권사 추정치",
+     "items": [
+      {
+       "label": "지수 고점 때",
+       "value": "1,227조원"
+      },
+      {
+       "label": "지금",
+       "value": "1,563조원"
+      }
+     ],
+     "highlight": 1,
+     "badge": "27% 상향"
+    }
+   }
+  },
+  {
+   "bg": "oil",
+   "source_facts": [
+    "k_semi",
+    "k_oil"
+   ],
+   "lines": [
+    {
+     "who": "guest",
+     "text": "그럼 상반기는 왜 낮아요?"
+    },
+    {
+     "who": "host",
+     "text": "반도체 공급이 쏟아질까 봐서요. 하반기엔 기름값 부담이 풀리고, 빅테크 투자도 이어질 걸로 봐요."
+    }
+   ],
+   "motion": {
+    "template": "flow_chain",
+    "cue_words": [
+     "반도체 공급이",
+     "하반기엔"
+    ],
+    "slots": {
+     "title": "왜 상저하고?",
+     "steps": [
+      "상반기: 반도체 증설 우려",
+      "하반기: 유가 부담 완화",
+      "하반기: 빅테크 투자 지속"
+     ],
+     "tag": "리포트 판단"
+    }
+   }
+  },
+  {
+   "bg": "calendar",
+   "source_facts": [
+    "k_half"
+   ],
+   "lines": [
+    {
+     "who": "host",
+     "text": "과거에도 부진했던 반기는, 다음 해에 대부분 올랐어요."
+    }
+   ],
+   "motion": {
+    "template": "hook_number",
+    "cue_words": [
+     "부진했던",
+     "대부분"
+    ],
+    "slots": {
+     "chip": "마이너스 반기 19개 중",
+     "number": "16",
+     "unit": "번",
+     "stamp_title": "다음 해 같은 반기 플러스",
+     "stamp_sub": "평균 12.1%"
+    }
+   }
+  },
+  {
+   "bg": "chipfab",
+   "source_facts": [
+    "k_pick_top"
+   ],
+   "lines": [
+    {
+     "who": "guest",
+     "text": "그래서 뭘 골랐어요?"
+    },
+    {
+     "who": "host",
+     "text": "먼저 반도체, 삼성전자와 SK하이닉스요."
+    }
+   ],
+   "motion": {
+    "template": "vs_split",
+    "cue_words": [
+     "삼성전자와",
+     "SK하이닉스요"
+    ],
+    "slots": {
+     "title": "목표주가",
+     "left": {
+      "label": "삼성전자",
+      "value": "400,000원",
+      "sub": "당시 225,000원"
+     },
+     "right": {
+      "label": "SK하이닉스",
+      "value": "3,000,000원",
+      "sub": "당시 1,418,000원"
+     }
+    }
+   }
+  },
+  {
+   "bg": "street",
+   "source_facts": [
+    "k_pick_a",
+    "k_pick_b"
+   ],
+   "lines": [
+    {
+     "who": "host",
+     "text": "나머지는 금융·화학, 항공·물류, 유통, 타이어까지 골고루예요."
+    }
+   ],
+   "motion": {
+    "template": "card_stack",
+    "cue_words": [
+     "나머지는",
+     "항공",
+     "유통",
+     "타이어까지",
+     "골고루"
+    ],
+    "slots": {
+     "title": "나머지 픽 · 목표주가",
+     "items": [
+      "하나금융지주 165,000원 LG화학 340,000원",
+      "대한항공 32,000원 CJ대한통운 100,000원",
+      "BGF리테일 200,000원 F&F 91,000원",
+      "한국타이어 90,000원 삼성E&A 83,000원"
+     ],
+     "note": "11월 17일 종가 기준"
+    }
+   }
+  },
+  {
+   "bg": "calendar",
+   "source_facts": [
+    "k_band",
+    "k_floor",
+    "k_risk"
+   ],
+   "lines": [
+    {
+     "who": "guest",
+     "text": "결국 앞은 낮고 뒤는 높다!"
+    },
+    {
+     "who": "host",
+     "text": "네, 다만 전쟁이 길어지면 변수예요."
+    },
+    {
+     "who": "guest",
+     "text": "좋아요랑 팔로우 꼭 눌러 주세요!"
+    }
+   ],
+   "motion": {
+    "template": "stamp_card",
+    "cue_words": [
+     "앞은 낮고",
+     "다만"
+    ],
+    "slots": {
+     "headline": "한 줄 정리",
+     "stamp": "상저하고",
+     "stamp_sub": "바닥은 4,300 전망",
+     "card_title": "다만",
+     "card_body": "전쟁 장기화·정책 불확실성"
+    }
+   }
+  }
+ ]
+}

@@ -5333,6 +5333,9 @@ HARU_DISCLAIMER: dict = {"report": "※ 리포트를 쉽게 푼 것 · 투자 �
 HARU_MAX_CUTS: int = 10
 HARU_MAX_LINES_PER_CUT: int = 4
 HARU_MAX_BACKGROUNDS: int = 5                         # 한 편 배경 그림 상한(돈) — 넘치면 잘라 쓴다
+# 배경 사진 움직임(2.5D 층·천천히 확대). 기본은 정지(2026-12-13 운영자: "안 하는 거보다 못하다").
+# False 면 층을 기획·구매(배경판)·조립하지 않는다.
+HARU_BG_MOTION_ENABLED: bool = False
 HARU_MAX_LAYERED: int = 3                             # 그중 층 분리(배경판 추가 구매) 상한
 HARU_CAPTION_FONT_PX: int = 54
 HARU_CAPTION_MAX_CHARS: int = 15                      # 자막 한 덩어리 최대 글자(공백 제외)
