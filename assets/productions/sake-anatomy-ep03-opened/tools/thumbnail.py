@@ -3,6 +3,7 @@
 배치: 제목은 위 1/3(릴스 1:1 미리보기에도 핵심어 '더 맛있다?' 가 들어오게 y 420~1500 안), 병은 가운데 아래.
 5판(2026-12-13): 영상에 들어간 와인 비교를 표지에도 — 왼쪽 와인병(분홍 향) · 오른쪽 사케병(노란 향), 칩은 '와인처럼?' · '진짜 적은 따로'."""
 import subprocess, sys
+YT = '--yt' in sys.argv   # 유튜브용(2026-12-13): 작게 보여도 읽히게 — 글자 두 줄·칩 없음·사케병 크게
 from pathlib import Path
 sys.path.insert(0, str(Path(__file__).parent))
 import art25 as A
@@ -35,21 +36,21 @@ html = f'''<!doctype html><html lang="ko"><head><meta charset="UTF-8"><style>
 html, body {{ margin: 0; width: 1080px; height: 1920px; overflow: hidden; background: {NAVY}; }}
 #t {{ position: absolute; left: 0; right: 0; top: 190px; text-align: center; font-family: 'Wanted Sans'; color: {CREAM}; letter-spacing: -0.04em; }}
 .pill {{ display: inline-block; font-family: 'Pretendard'; font-weight: 800; font-size: 40px; color: #fff; background: #C2410C; border-radius: 999px; padding: 10px 34px; letter-spacing: -0.01em; }}
-.l1 {{ font-size: 112px; line-height: 1.1; margin-top: 34px; text-shadow: 0 8px 0 rgba(0,0,0,0.35); }}
-.l2 {{ font-size: 168px; line-height: 1.05; color: {YEL}; -webkit-text-stroke: 10px {INK}; paint-order: stroke fill; margin-top: 6px; position: relative; display: inline-block; }}
+.l1 {{ font-size: {150 if YT else 112}px; line-height: 1.1; margin-top: 34px; text-shadow: 0 8px 0 rgba(0,0,0,0.35); }}
+.l2 {{ font-size: {200 if YT else 168}px; line-height: 1.05; color: {YEL}; -webkit-text-stroke: 10px {INK}; paint-order: stroke fill; margin-top: 6px; position: relative; display: inline-block; }}
 .l2::after {{ content: ''; position: absolute; left: 4%; right: 4%; bottom: 14px; height: 30px; background: #C2410C; z-index: -1; border-radius: 8px; transform: rotate(-1.5deg); }}
 .chips {{ margin-top: 30px; font-family: 'Pretendard'; font-weight: 800; font-size: 40px; }}
 .chips span {{ display: inline-block; padding: 8px 24px; border-radius: 16px; border: 4px solid {INK}; margin: 0 8px; }}
 #jj {{ position: absolute; left: 10px; top: 1620px; width: 230px; transform: rotate(-8deg); }}
 </style></head><body>{svg.replace('<svg ', '<svg style="position:absolute;left:0;top:0" ', 1)}
 <div id="t"><span class="pill">째리의 술 해부 · 사케</span>
-  <div class="l1">사케, 오픈한<br>다음 날이</div>
+  <div class="l1">{'다음 날 사케가' if YT else '사케, 오픈한<br>다음 날이'}</div>
   <div class="l2">더 맛있다?</div>
-  <div class="chips"><span style="background:#FCE7F3;color:#9D174D">🍷 와인처럼?</span><span style="background:#FEE2E2;color:#991B1B">🌡️ 진짜 적은 따로</span></div></div>
+  <div class="chips" style="display:{'none' if YT else 'block'}"><span style="background:#FCE7F3;color:#9D174D">🍷 와인처럼?</span><span style="background:#FEE2E2;color:#991B1B">🌡️ 진짜 적은 따로</span></div></div>
 <img id="jj" src="assets/img/jjeri.svg" alt=""></body></html>'''
-(root / 'thumbnail.html').write_text(html, encoding='utf-8')
+(root / ('thumbnail_yt.html' if YT else 'thumbnail.html')).write_text(html, encoding='utf-8')
 (root / 'renders').mkdir(exist_ok=True)
 js = ("const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const p=await b.newPage({viewport:{width:1080,height:1920}});"
-      f"await p.goto('file://{root}/thumbnail.html');await p.waitForTimeout(500);await p.screenshot({{path:'{root}/renders/thumbnail.png'}});await b.close()}})()")
+      f"await p.goto('file://{root}/{'thumbnail_yt.html' if YT else 'thumbnail.html'}');await p.waitForTimeout(500);await p.screenshot({{path:'{root}/renders/{'thumbnail_yt.png' if YT else 'thumbnail.png'}'}});await b.close()}})()")
 subprocess.run(['node', '-e', js], check=True)
-print(root / 'renders' / 'thumbnail.png')
+print(root / 'renders' / ('thumbnail_yt.png' if YT else 'thumbnail.png'))
