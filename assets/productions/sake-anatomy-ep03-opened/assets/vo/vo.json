@@ -3,104 +3,120 @@
   "k": 0,
   "sid": "bottle",
   "file": "assets/vo/b00.mp3",
-  "sec": 2.52,
-  "head": 0.143,
-  "end": 2.52
+  "sec": 2.688,
+  "head": 0.15,
+  "end": 2.688
  },
  {
   "k": 1,
   "sid": "bottle",
   "file": "assets/vo/b01.mp3",
-  "sec": 3.0,
-  "head": 0.225,
-  "end": 3.0
+  "sec": 3.312,
+  "head": 0.259,
+  "end": 3.312
  },
  {
   "k": 2,
   "sid": "bottle",
   "file": "assets/vo/b02.mp3",
-  "sec": 3.72,
-  "head": 0.142,
-  "end": 3.72
+  "sec": 3.696,
+  "head": 0.219,
+  "end": 3.696
  },
  {
   "k": 3,
   "sid": "bottle",
   "file": "assets/vo/b03.mp3",
-  "sec": 2.712,
-  "head": 0.152,
-  "end": 2.712
+  "sec": 3.696,
+  "head": 0.234,
+  "end": 3.696
  },
  {
   "k": 4,
   "sid": "bottle",
   "file": "assets/vo/b04.mp3",
-  "sec": 3.072,
-  "head": 0.158,
-  "end": 3.072
+  "sec": 2.928,
+  "head": 0.191,
+  "end": 2.928
  },
  {
   "k": 5,
   "sid": "bottle",
   "file": "assets/vo/b05.mp3",
-  "sec": 3.192,
-  "head": 0,
-  "end": 3.192
+  "sec": 3.432,
+  "head": 0.221,
+  "end": 3.432
  },
  {
   "k": 6,
-  "sid": "calendar",
+  "sid": "bottle",
   "file": "assets/vo/b06.mp3",
-  "sec": 2.616,
-  "head": 0.154,
-  "end": 2.616
+  "sec": 3.432,
+  "head": 0.199,
+  "end": 3.432
  },
  {
   "k": 7,
-  "sid": "thermo",
+  "sid": "calendar",
   "file": "assets/vo/b07.mp3",
-  "sec": 2.28,
-  "head": 0.131,
-  "end": 2.28
+  "sec": 2.856,
+  "head": 0.245,
+  "end": 2.856
  },
  {
   "k": 8,
   "sid": "thermo",
   "file": "assets/vo/b08.mp3",
-  "sec": 2.736,
-  "head": 0.151,
-  "end": 2.736
+  "sec": 2.832,
+  "head": 0.193,
+  "end": 2.832
  },
  {
   "k": 9,
   "sid": "thermo",
   "file": "assets/vo/b09.mp3",
-  "sec": 2.64,
-  "head": 0.132,
-  "end": 2.64
+  "sec": 3.096,
+  "head": 0.204,
+  "end": 3.096
  },
  {
   "k": 10,
-  "sid": "fridge",
+  "sid": "thermo",
   "file": "assets/vo/b10.mp3",
-  "sec": 3.384,
-  "head": 0.15,
-  "end": 3.384
+  "sec": 3.024,
+  "head": 0.161,
+  "end": 3.024
  },
  {
   "k": 11,
-  "sid": "quiz",
+  "sid": "fridge",
   "file": "assets/vo/b11.mp3",
-  "sec": 3.072,
-  "head": 0.173,
-  "end": 3.072
+  "sec": 3.216,
+  "head": 0.112,
+  "end": 3.216
  },
  {
   "k": 12,
-  "sid": "outro",
+  "sid": "quiz",
   "file": "assets/vo/b12.mp3",
-  "sec": 3.408,
-  "head": 0.164,
-  "end": 3.408
+  "sec": 3.024,
+  "head": 0.08,
+  "end": 3.024
+ },
+ {
+  "k": 13,
+  "sid": "outro",
+  "file": "assets/vo/b13.mp3",
+  "sec": 3.576,
+  "head": 0.115,
+  "end": 3.576
+ },
+ {
+  "k": 14,
+  "sid": "outro",
+  "file": "assets/vo/b14.mp3",
+  "sec": 3.144,
+  "head": 0.11,
+  "end": 3.144
  }
 ]

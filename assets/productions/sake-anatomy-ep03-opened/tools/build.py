@@ -192,7 +192,7 @@ dossier = (f'<g id="bt-dos" opacity="0"><rect x="736" y="560" width="230" height
            f'<text x="851" y="658" text-anchor="middle" font-family="Pretendard" font-weight="800" font-size="28" fill="#8A7F68">공식 연구</text>'
            f'<path id="bt-dosx" d="M800 612 L902 690 M902 612 L800 690" stroke="{TOMATO}" stroke-width="8" stroke-linecap="round" opacity="0"/></g>')
 experts = (f'<g id="bt-exp" opacity="0">{S.expert("bt", 150, 1040, "brewer", 0.95)}{S.expert("bt", 935, 1040, "somm", 0.95)}</g>')
-wine_ar = ''.join(S.aroma('bt', f'bt-wa{k}', 250 + dx, 962 - 470, False, '#F9A8D4', 150 + k * 20) for k, dx in enumerate((-30, 0, 30)))
+wine_ar = ''.join(S.aroma('bt', f'bt-wa{k}', 250 + dx, 962 - 470, False, '#F9A8D4', 55 + k * 8, 8) for k, dx in enumerate((-30, 0, 30)))
 bt_inner = (A.plate('bt') + f'<g id="bt-wine" opacity="0">{S.wine_bottle("bt", 250, 962, 0.95)}</g>'
             + f'<g id="bt-wine1" opacity="0">{S.wine_bottle("bt", 250, 962, 0.95)}</g>' + wine_ar
             + S.bottle('bt') + S.ochoko('bt', 770, 978, 1.0, 'bt-cup')
@@ -205,9 +205,9 @@ bt_inner = (A.plate('bt') + f'<g id="bt-wine" opacity="0">{S.wine_bottle("bt", 2
             + label('bt-lw', '와인', 84, 560, 250, 640) + label('bt-ls', '사케', 996, 560, 600, 640, 'end')
             + label('bt-lc', '색이 짙어진다', 996, 640, 600, 820, 'end'))
 chips_bt = ('<div class="chiprow" style="top:530px;">'
-            '<span id="bt-cw" class="chip" style="background:#FCE7F3;">와인: 오픈하면 열린다?</span>'
             '<span id="bt-c0" class="chip" style="background:#EDE4FF;">사케 전문가의 설명</span>'
-            '<span id="bt-c1" class="chip" style="background:#FFE4D6;">강한 향 ↓ 순해짐?</span></div>')
+            '<span id="bt-c1" class="chip" style="background:#FFE4D6;">강한 향 ↓ 순해짐?</span></div>'
+            '<div class="chiprow" style="top:975px;"><span id="bt-cw" class="chip" style="background:#FCE7F3;">와인: 오픈하면 열린다?</span></div>')
 note_bt = '<div id="bt-n0" class="note">출처: 일본 주류총합연구소(NRIB)</div>'
 D_TINT = 0.55          # 색 변화는 은은하게(기획 §4: 상한 경고처럼 보이지 않게)
 js = ['tl.set("#bt-cam", { x: 0, y: 0, scale: 1, svgOrigin: "0 0" }, 0);',
@@ -408,7 +408,7 @@ card = (f'<rect x="150" y="520" width="780" height="420" rx="40" fill="#000" opa
 rows = ''.join(f'<g><circle cx="{430}" cy="{y}" r="22" fill="{c}" stroke="{INK}" stroke-width="3"/>'
                f'<rect x="464" y="{y - 14}" width="{wd}" height="28" rx="14" fill="{"#16A34A" if k == 1 else "#CBD5E1"}"/></g>'
                for k, (y, wd, c) in enumerate([(800, 170, '#FDE68A'), (868, 110, '#BFDBFE'), (936, 200, '#FBCFE8')]))
-phone = (f'<g id="ot-phone" opacity="0"><rect x="380" y="486" width="330" height="540" rx="44" fill="#000" opacity="0.35" filter="url(#ot-soft)" transform="translate(10 12)"/>'
+phone = (f'<g id="ot-phone" opacity="0"><g transform="translate(0 30) translate(545 756) scale(0.9) translate(-545 -756)"><rect x="380" y="486" width="330" height="540" rx="44" fill="#000" opacity="0.35" filter="url(#ot-soft)" transform="translate(10 12)"/>'
          f'<rect x="380" y="486" width="330" height="540" rx="44" fill="{INK}" stroke="{INK}" stroke-width="6"/>'
          f'<rect x="398" y="506" width="294" height="500" rx="30" fill="url(#ot-paper)"/>'
          f'<rect x="505" y="516" width="80" height="14" rx="7" fill="{INK}"/>'
@@ -418,7 +418,7 @@ phone = (f'<g id="ot-phone" opacity="0"><rect x="380" y="486" width="330" height
          f'<text x="545" y="768" text-anchor="middle" font-family="Pretendard" font-weight="800" font-size="24" fill="#6B6253">판매처별 가격 비교</text>'
          + rows +
          f'<g id="ot-low" opacity="0"><rect x="584" y="850" width="90" height="36" rx="18" fill="{TOMATO}" stroke="{INK}" stroke-width="3"/>'
-         f'<text x="629" y="876" text-anchor="middle" font-family="Pretendard" font-weight="800" font-size="22" fill="#fff">최저</text></g></g>')
+         f'<text x="629" y="876" text-anchor="middle" font-family="Pretendard" font-weight="800" font-size="22" fill="#fff">최저</text></g></g></g>')
 ot_inner = f'<g id="ot-card">{card}</g>' + burst + hand + phone
 cm = ('<div class="chiprow" style="top:470px;"><span id="ot-c0" class="chip" style="background:' + YEL + ';">정답은 댓글로!</span>'
       '<span id="ot-c1" class="chip" style="background:#DBEAFE;">앱은 프로필 링크에서</span></div>')
