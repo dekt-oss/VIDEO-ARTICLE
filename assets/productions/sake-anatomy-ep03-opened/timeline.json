@@ -1,0 +1,151 @@
+{
+ "total": 36.75,
+ "gap": 0.27,
+ "lead": {
+  "bottle": 0.3
+ },
+ "tail": {
+  "quiz": 2.4
+ },
+ "min": {
+  "calendar": 3.4
+ },
+ "extra": {
+  "bottle:0": 0.4,
+  "bottle:5": 0.4,
+  "thermo:1": 0.5
+ },
+ "worlds": [
+  {
+   "id": "bottle",
+   "start": 0.0,
+   "dur": 18.07,
+   "beats": [
+    {
+     "k": 0,
+     "start_local": 0.3,
+     "speech": 1.708,
+     "media_start": 0.044
+    },
+    {
+     "k": 1,
+     "start_local": 2.678,
+     "speech": 2.666,
+     "media_start": 0.094
+    },
+    {
+     "k": 2,
+     "start_local": 5.614,
+     "speech": 2.979,
+     "media_start": 0.117
+    },
+    {
+     "k": 3,
+     "start_local": 8.863,
+     "speech": 2.472,
+     "media_start": 0.12
+    },
+    {
+     "k": 4,
+     "start_local": 11.605,
+     "speech": 2.82,
+     "media_start": 0.156
+    },
+    {
+     "k": 5,
+     "start_local": 14.695,
+     "speech": 2.604,
+     "media_start": 0.108
+    }
+   ]
+  },
+  {
+   "id": "calendar",
+   "start": 18.07,
+   "dur": 3.4,
+   "beats": [
+    {
+     "k": 6,
+     "start_local": 0.15,
+     "speech": 2.055,
+     "media_start": 0.153
+    }
+   ]
+  },
+  {
+   "id": "thermo",
+   "start": 21.47,
+   "dur": 6.26,
+   "beats": [
+    {
+     "k": 7,
+     "start_local": 0.15,
+     "speech": 2.387,
+     "media_start": 0.085
+    },
+    {
+     "k": 8,
+     "start_local": 2.807,
+     "speech": 2.579,
+     "media_start": 0.109
+    }
+   ]
+  },
+  {
+   "id": "fridge",
+   "start": 27.73,
+   "dur": 3.36,
+   "beats": [
+    {
+     "k": 9,
+     "start_local": 0.15,
+     "speech": 2.837,
+     "media_start": 0.043
+    }
+   ]
+  },
+  {
+   "id": "quiz",
+   "start": 31.09,
+   "dur": 5.66,
+   "beats": [
+    {
+     "k": 10,
+     "start_local": 0.15,
+     "speech": 2.838,
+     "media_start": 0.114
+    }
+   ]
+  }
+ ],
+ "chapters": [
+  {
+   "start": 0.0,
+   "title": "딴 사케 해부"
+  },
+  {
+   "start": 2.68,
+   "title": "체험담"
+  },
+  {
+   "start": 11.61,
+   "title": "공식 자료"
+  },
+  {
+   "start": 18.07,
+   "title": "딴 뒤 보관법"
+  },
+  {
+   "start": 21.47,
+   "title": "진짜 적은?"
+  },
+  {
+   "start": 27.73,
+   "title": "차갑게, 어둡게"
+  },
+  {
+   "start": 31.09,
+   "title": "퀴즈 타임"
+  }
+ ]
+}

@@ -1,0 +1,90 @@
+[
+ {
+  "k": 0,
+  "sid": "bottle",
+  "file": "assets/vo/b00.mp3",
+  "sec": 1.752,
+  "head": 0.044,
+  "end": 1.752
+ },
+ {
+  "k": 1,
+  "sid": "bottle",
+  "file": "assets/vo/b01.mp3",
+  "sec": 2.76,
+  "head": 0.094,
+  "end": 2.76
+ },
+ {
+  "k": 2,
+  "sid": "bottle",
+  "file": "assets/vo/b02.mp3",
+  "sec": 3.096,
+  "head": 0.117,
+  "end": 3.096
+ },
+ {
+  "k": 3,
+  "sid": "bottle",
+  "file": "assets/vo/b03.mp3",
+  "sec": 2.592,
+  "head": 0.12,
+  "end": 2.592
+ },
+ {
+  "k": 4,
+  "sid": "bottle",
+  "file": "assets/vo/b04.mp3",
+  "sec": 2.976,
+  "head": 0.156,
+  "end": 2.976
+ },
+ {
+  "k": 5,
+  "sid": "bottle",
+  "file": "assets/vo/b05.mp3",
+  "sec": 2.712,
+  "head": 0.108,
+  "end": 2.712
+ },
+ {
+  "k": 6,
+  "sid": "calendar",
+  "file": "assets/vo/b06.mp3",
+  "sec": 2.208,
+  "head": 0.153,
+  "end": 2.208
+ },
+ {
+  "k": 7,
+  "sid": "thermo",
+  "file": "assets/vo/b07.mp3",
+  "sec": 2.472,
+  "head": 0.085,
+  "end": 2.472
+ },
+ {
+  "k": 8,
+  "sid": "thermo",
+  "file": "assets/vo/b08.mp3",
+  "sec": 2.688,
+  "head": 0.109,
+  "end": 2.688
+ },
+ {
+  "k": 9,
+  "sid": "fridge",
+  "file": "assets/vo/b09.mp3",
+  "sec": 2.88,
+  "head": 0.043,
+  "end": 2.88
+ },
+ {
+  "k": 10,
+  "sid": "quiz",
+  "file": "assets/vo/b10.mp3",
+  "sec": 2.952,
+  "head": 0.114,
+  "end": 2.952
+ }
+]

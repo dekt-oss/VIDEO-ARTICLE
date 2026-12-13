@@ -4,9 +4,11 @@
 
 ## 상태 (2026-12-13)
 - [x] 대본 `tools/script.py` (11문장, 기획서 §3 과 같다)
-- [ ] 음성 `python tools/tts.py` — 제미나이 TTS(유료, 편당 몇 센트). **소유자 승인 후 실행**
-- [ ] 장면 `tools/build.py` — 세계 5개(bottle · calendar · thermo · fridge · quiz)로 다시 쓴다. 지금 파일은 막걸리 샘플 그대로라 실행하지 않는다
-- [ ] `npx --yes hyperframes@0.9.72 check --safe-zone reels` → `render -o renders/sake-opened.mp4`
-- [ ] 음원 결정(CC BY 곡 vs `sooljjerigo-groove-117`), 설명란·출처 문구(기획서 §9)
+- [x] 음성 `python tools/tts.py` — 제미나이 TTS 11개 생성(2026-12-13, 소유자 승인). 말 길이 합 약 29초
+- [x] 장면 `tools/build.py` — 세계 5개(bottle · calendar · thermo · fridge · quiz). 사케 부품은 `tools/art_sake.py`
+- [x] `npx --yes hyperframes@0.9.72 check --safe-zone reels`(오류 0) → `render -o renders/sake-opened.mp4`(36.8초, renders/ 는 커밋 안 함)
+- [x] 음원: **배경음악 없음**(소유자 2026-12-13). 효과음만
+- [x] 설명란 `릴스_설명란.txt`(기획서 §9 출처 문구)
+- [ ] 소유자 시청 확인 → 게시는 소유자 승인 후
 
-막걸리 샘플에서 가져온 `assets/bgm`·`assets/sfx`·`CREDITS.md` 는 아직 막걸리 편 기준이다. 음원을 정하면 고친다.
+배경음악 파일은 지웠다. 효과음(`assets/sfx`)은 HyperFrames 내장 그대로다.
