@@ -493,8 +493,9 @@ def _haru_backgrounds(raw: Any, warns: list[str]) -> list[dict]:
         if not key or not prompt or any(x["key"] == key for x in bgs):
             continue
         item: dict[str, Any] = {"key": key, "prompt_en": prompt[:600]}
-        lay = _clean_layer(b.get("layer"))
-        if b.get("layer") is not None and lay is None:
+        raw_layer = b.get("layer") if config.HARU_BG_MOTION_ENABLED else None
+        lay = _clean_layer(raw_layer)
+        if raw_layer is not None and lay is None:
             warns.append(f"haru_layer_invalid:{key}")
         if lay:
             item["layer"] = lay

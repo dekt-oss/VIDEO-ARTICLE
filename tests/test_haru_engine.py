@@ -46,7 +46,8 @@ def test_ungrounded_slot_falls_back_to_text_card_without_digits():
     assert m["template"] == "text_card" and not any(ch.isdigit() for ch in json.dumps(m["slots"], ensure_ascii=False))
 
 
-def test_backgrounds_capped_and_layer_validated_and_cost():
+def test_backgrounds_capped_and_layer_validated_and_cost(monkeypatch):
+    monkeypatch.setattr(config, "HARU_BG_MOTION_ENABLED", True)
     bgs = [{"key": f"b{i}", "prompt_en": "x", "layer": {"erase": "ship", "box": [0.1, 0.1, 0.9, 0.9]}} for i in range(7)]
     bgs[0]["layer"]["box"] = [0.9, 0.1, 0.1, 0.9]       # 뒤집힌 상자 → 층 없이
     o = _obj()
@@ -189,6 +190,7 @@ def test_tags_pass_number_gate_and_sloppy_seconds_do_not_crash():
 
 
 def test_layer_cut_failure_falls_back_to_flat_image(tmp_path, monkeypatch):
+    monkeypatch.setattr(config, "HARU_BG_MOTION_ENABLED", True)
     from engine import asset_cache, cost as cost_ledger, scene_layers
     monkeypatch.setattr(asset_cache, "get", lambda *a: None)
     monkeypatch.setattr(asset_cache, "upload", lambda *a: "https://x")
@@ -200,3 +202,34 @@ def test_layer_cut_failure_falls_back_to_flat_image(tmp_path, monkeypatch):
     fetch, spent = haru.asset_fetch("paper", "d1", "j1")
     got = fetch(0, {"key": "a", "prompt_en": "x", "layer": {"erase": "ship", "box": [0.1, 0.1, 0.9, 0.9]}}, tmp_path)
     assert got["img"] and got["layers"] is None and spent["bought"] == 2
+
+
+_BG_ARGS = ([("a", 0.0, 5.0), ("b", 5.0, 9.0)], {"a": {"img": "a.png", "layers": "nowhere"}, "b": {"img": "b.png"}}, {"a": {}})
+
+
+def test_bg_is_still_by_default():
+    _, body, js = haru._bg_html(*_BG_ARGS)
+    assert body.count("<img") == 2 and "scale" not in js and "opacity" in js
+    d = schema.normalize_haru_directive(_obj(), FS)
+    assert "layer" not in d["header"]["backgrounds"][0]
+    from engine.motion import directive
+    for line in ("report", "paper"):
+        assert "layer" not in directive.haru_system(line) and '"prompt_en": "<영어>"}]}' in directive.haru_system(line)
+
+
+def test_bg_still_never_buys_a_plate_for_old_directives(tmp_path, monkeypatch):
+    from engine import asset_cache, cost as cost_ledger, scene_layers
+    monkeypatch.setattr(asset_cache, "get", lambda *a: None)
+    monkeypatch.setattr(asset_cache, "upload", lambda *a: "https://x")
+    monkeypatch.setattr(asset_cache, "put", lambda *a: None)
+    monkeypatch.setattr(cost_ledger, "record", lambda row: None)
+    monkeypatch.setattr(scene_layers, "gen_scene_image", lambda p, out, post=None: Path(out).write_bytes(b"png"))
+    monkeypatch.setattr(scene_layers, "gen_plate", lambda *a, **k: pytest.fail("배경판을 샀다"))
+    fetch, spent = haru.asset_fetch("paper", "d1", "j1")
+    got = fetch(0, {"key": "a", "prompt_en": "x", "layer": {"erase": "ship", "box": [0.1, 0.1, 0.9, 0.9]}}, tmp_path)
+    assert got["img"] and got["layers"] is None and spent["bought"] == 1
+
+
+def test_bg_motion_can_be_turned_back_on(monkeypatch):
+    monkeypatch.setattr(config, "HARU_BG_MOTION_ENABLED", True)
+    assert "scale:1.12" in haru._bg_html([("b", 0.0, 4.0)], {"b": {"img": "b.png"}}, {})[2]

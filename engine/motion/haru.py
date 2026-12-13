@@ -128,7 +128,7 @@ def _bg_html(spans: list[tuple[str, float, float]], assets: dict[str, dict], lay
         info = assets.get(k) or {}
         bid = f"bg{i}"
         lay = layers_by_key.get(k) or {}
-        ldir = info.get("layers")
+        ldir = info.get("layers") if config.HARU_BG_MOTION_ENABLED else None
         if ldir:
             any_layer = True
             has_smoke = (Path(ldir) / "smoke.png").exists()
@@ -139,8 +139,9 @@ def _bg_html(spans: list[tuple[str, float, float]], assets: dict[str, dict], lay
             js += scene_layers.layer_js(bid, a, b, lay, has_smoke, seed=7 + i)
         elif info.get("img"):
             body += f'<img id="{bid}" class="bgl" src="assets/bg/{k}.png" data-layout-allow-overlap>'
-            js += (f"tl.fromTo('#{bid}',{{opacity:0}},{{opacity:1,duration:0.4}},{a:.3f});"
-                   f"tl.fromTo('#{bid}',{{scale:1.04}},{{scale:1.12,duration:{b - a:.3f},ease:'none'}},{a:.3f});")
+            js += f"tl.fromTo('#{bid}',{{opacity:0}},{{opacity:1,duration:0.4}},{a:.3f});"
+            if config.HARU_BG_MOTION_ENABLED:
+                js += f"tl.fromTo('#{bid}',{{scale:1.04}},{{scale:1.12,duration:{b - a:.3f},ease:'none'}},{a:.3f});"
         else:
             continue
         if i < len(spans) - 1:
@@ -151,12 +152,6 @@ def _bg_html(spans: list[tuple[str, float, float]], assets: dict[str, dict], lay
 
 
 # ── 조립 ─────────────────────────────────────────────────────
-
-def _fit_px(text: str, width: float, cap: int) -> int:
-    """한 줄이 width 를 안 넘는 글자 크기(한글 ≈0.95em, 숫자·영문 ≈0.58em)."""
-    em = sum(0.95 if ord(ch) > 0x2E80 else 0.58 for ch in text) or 1.0
-    return min(cap, int(width / em))
-
 
 def _chart_card(chart: dict) -> str:
     """반투명 그래프 카드(900×520, 손작업 thumbs/make_r4.py). 값 검증은 schema._cover_chart 가 끝냈다 — 그리기만 한다."""
@@ -173,15 +168,15 @@ def _chart_card(chart: dict) -> str:
         bw = min(200, int(box * 0.62))
         out += (f'<div class="ccb{last}" style="left:{x - bw / 2:.0f}px;width:{bw}px;height:{h}px"></div>'
                 f'<div class="ccv{last}" style="left:{x - box / 2:.0f}px;width:{box:.0f}px;bottom:{70 + h + 10}px;'
-                f'font-size:{_fit_px(s["text"], box - 6, 56)}px">{esc(s["text"])}</div>'
+                f'font-size:{templates.fit_px(s["text"], box - 6, 56)}px">{esc(s["text"])}</div>'
                 f'<div class="ccl" style="left:{x - box / 2:.0f}px;width:{box:.0f}px;'
-                f'font-size:{_fit_px(s["label"], box - 6, 34)}px">{esc(s["label"])}</div>')
+                f'font-size:{templates.fit_px(s["label"], box - 6, 34)}px">{esc(s["label"])}</div>')
     if chart.get("ratio"):
         times = f'×{chart["ratio"]}'
         out += (f'<svg width="180" height="188" viewBox="0 0 250 260" class="cca">'
                 f'<line x1="30" y1="235" x2="185" y2="80" stroke="{C["yel"]}" stroke-width="34" stroke-linecap="round"/>'
                 f'<polygon points="235,25 218,128 130,42" fill="{C["yel"]}"/></svg>'
-                f'<div class="ccx" style="font-size:{_fit_px(times, 180, 96)}px">{esc(times)}</div>')
+                f'<div class="ccx" style="font-size:{templates.fit_px(times, 180, 96)}px">{esc(times)}</div>')
     return out + '</div>'
 
 
@@ -553,7 +548,7 @@ def asset_fetch(kind: str, directive_id: str, render_job_id: str | None) -> tupl
         if not _one(i, "scene_bg", h, img, lambda: scene_layers.gen_scene_image(prompt, img)):
             return {"img": None, "layers": None}
         lay = bg.get("layer") or {}
-        if not lay:
+        if not lay or not config.HARU_BG_MOTION_ENABLED:      # 옛 지시서에 층이 남아 있어도 배경판을 사지 않는다
             return {"img": str(img), "layers": None}
         erase = str(lay.get("erase") or "")
         if not _one(i, "scene_plate", _bg_hash(h, erase), plate, lambda: scene_layers.gen_plate(img, erase, plate)):

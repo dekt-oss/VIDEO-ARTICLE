@@ -42,6 +42,17 @@ def esc(s: Any) -> str:
     return html.escape(str(s or ""), quote=False)
 
 
+def fit_px(text: str, width: float, cap: int) -> int:
+    """한 줄이 width 를 안 넘는 글자 크기(한글 ≈0.95em, 숫자·영문 ≈0.58em)."""
+    em = sum(0.95 if ord(ch) > 0x2E80 else 0.58 for ch in text) or 1.0
+    return min(cap, int(width / em))
+
+
+def _longest_word(*texts: Any) -> str:
+    """줄바꿈으로도 못 쪼개는 가장 긴 토막(keep-all) — 이게 칸에 들어가면 전체가 들어간다."""
+    return max((w for t in texts for w in str(t or "").split(" ")), key=lambda w: -fit_px(w, 1e6, 10**9), default="")
+
+
 def _num(s: Any) -> float | None:
     m = re.search(r"-?\d+(?:[.,]\d+)*", str(s or ""))
     if not m:
@@ -116,7 +127,9 @@ def bar_compare(sid: str, s: dict, cue: Cue, dur: float) -> tuple[str, str, str]
     n = max(1, len(items))
     # 배지(top 300px·80px 글자·기울임)가 있으면 막대를 낮춰 값 글자(막대 위 86px)가 배지 아래에 오게 한다 —
     #   값이 비슷한 비교(환율 1,33x원 등)에서 배지가 숫자를 덮었다(2026-12-03 운영 시범 렌더).
-    base, max_h = 960, (BAR_MAX_H_WITH_BADGE if s.get("badge") else 560)
+    #   부제가 있으면 배지를 더 내린다 — 부제 줄(264~312px)을 배지가 덮었다(2026-12-11).
+    badge_top = 330 if s.get("subtitle") else 300
+    base, max_h = 960, (BAR_MAX_H_WITH_BADGE - (badge_top - 300) if s.get("badge") else 560)
     vals = [_num(i.get("value")) if i.get("value") else None for i in items]
     rels = [i.get("rel") for i in items]
     nums = [v if v is not None else (float(r) if isinstance(r, (int, float)) else None) for v, r in zip(vals, rels)]
@@ -124,13 +137,17 @@ def bar_compare(sid: str, s: dict, cue: Cue, dur: float) -> tuple[str, str, str]
     width = min(260, int(800 / n) - 40)
     gap = (900 - n * width) / (n + 1)
     hi = s.get("highlight")
+    # 값·라벨은 옆 막대 칸을 넘지 않는 크기로, 모두 같은 크기로 — "100,000원" 넷이 서로 겹쳤다(2026-12-11).
+    cell = width + gap - 12
+    val_px = min([fit_px(str(i["value"]), cell, 64) for i in items if i.get("value")] or [64])
+    lab_px = fit_px(_longest_word(*(i.get("label") for i in items)), cell, 44)
     css = f"""
     .{sid}-bar {{ position: absolute; width: {width}px; background: #c5ccd8; border-radius: 18px 18px 0 0; transform-origin: 50% 100%; }}
     .{sid}-bar.y {{ background: {YELLOW}; }}
-    .{sid}-lab {{ position: absolute; top: {base + 18}px; width: {width + 80}px; text-align: center; font-family: "PretendardXB"; font-size: 44px; color: #4a5263; }}
-    .{sid}-val {{ position: absolute; width: {width + 80}px; text-align: center; font-family: "PretendardBlack"; font-size: 64px; }}
+    .{sid}-lab {{ position: absolute; top: {base + 18}px; width: {width + 80}px; text-align: center; font-family: "PretendardXB"; font-size: {lab_px}px; color: #4a5263; }}
+    .{sid}-val {{ position: absolute; width: {width + 80}px; text-align: center; font-family: "PretendardBlack"; font-size: {val_px}px; white-space: nowrap; }}
     #{sid}-base {{ position: absolute; top: {base}px; left: 90px; right: 90px; height: 5px; background: #c5ccd8; }}
-    #{sid}-badge {{ position: absolute; top: 300px; left: 0; right: 0; text-align: center; }}
+    #{sid}-badge {{ position: absolute; top: {badge_top}px; left: 0; right: 0; text-align: center; }}
     #{sid}-badge span {{ display: inline-block; font-family: "PretendardBlack"; font-size: 80px; background: {YELLOW}; color: #0a0f1c; border-radius: 24px; padding: 6px 28px; transform: rotate(-4deg); }}"""
     body = f'    <div class="h" id="{sid}-h">{esc(s.get("title"))}<small>{esc(s.get("subtitle"))}</small></div>\n'
     for k, (it, v) in enumerate(zip(items, nums)):
@@ -157,13 +174,16 @@ def bar_compare(sid: str, s: dict, cue: Cue, dur: float) -> tuple[str, str, str]
 # ── 3. 좌우 VS 카드 ─────────────────────────────────────────
 def vs_split(sid: str, s: dict, cue: Cue, dur: float) -> tuple[str, str, str]:
     L, R = s.get("left") or {}, s.get("right") or {}
+    # 340 = 카드 440 에서 가운데 VS 동그라미가 파고드는 자리(양쪽 50px)를 뺀 폭 — "5,000~7,000" 이 카드를 넘어 겹쳤다(2026-12-11).
+    val_px = fit_px(_longest_word(L.get("value"), R.get("value")), 340, 96)
+    sub_px = max(34, min(fit_px(str(d.get("sub") or ""), 320, 42) for d in (L, R)))
     css = f"""
     .{sid}-c {{ position: absolute; top: 330px; width: 440px; height: 640px; padding: 40px 24px; text-align: center; display: flex; flex-direction: column; align-items: center; }}
     #{sid}-L {{ left: 70px; border-top: 14px solid {RED}; }} #{sid}-R {{ left: 570px; border-top: 14px solid {BLUE}; }}
     .{sid}-c .n {{ font-family: "PretendardXB"; font-size: 48px; color: #4a5263; }}
-    .{sid}-c .v {{ font-family: "PretendardBlack"; font-size: 96px; line-height: 1.1; margin-top: 60px; }}
+    .{sid}-c .v {{ font-family: "PretendardBlack"; font-size: {val_px}px; line-height: 1.1; margin-top: 60px; }}
     #{sid}-L .v {{ color: {RED}; }} #{sid}-R .v {{ color: #1d5fd1; }}
-    .{sid}-c .d {{ font-family: "PretendardXB"; font-size: 42px; color: #4a5263; margin-top: 40px; line-height: 1.3; }}
+    .{sid}-c .d {{ font-family: "PretendardXB"; font-size: {sub_px}px; color: #4a5263; margin-top: 40px; line-height: 1.3; }}
     #{sid}-vs {{ position: absolute; left: 470px; top: 560px; width: 140px; height: 140px; border-radius: 50%; background: {YELLOW}; display: flex; align-items: center; justify-content: center; font-family: "PretendardBlack"; font-size: 64px; border: 10px solid #fff; z-index: 2; }}"""
     body = f'    <div class="h" id="{sid}-h">{esc(s.get("title"))}</div>\n'
     for side, d in (("L", L), ("R", R)):
@@ -224,10 +244,12 @@ def icon_ratio(sid: str, s: dict, cue: Cue, dur: float, max_icons: int = 10) -> 
 # ── 5. 체크 카드 2~4장 ───────────────────────────────────────
 def card_stack(sid: str, s: dict, cue: Cue, dur: float) -> tuple[str, str, str]:
     items = [str(x) for x in (s.get("items") or []) if str(x).strip()][:4]
+    # 글자 칸 566×160px 에 두 줄까지 — 넘치면 카드끼리 글자가 겹친다. 0.85 = 낱말 단위 줄바꿈으로 남는 자리.
+    txt_px = min([min(fit_px(i, 2 * 566 * 0.85, 66), fit_px(_longest_word(i), 566, 66)) for i in items] or [66])
     css = f"""
     .{sid}-b {{ position: absolute; left: 150px; width: 780px; height: 160px; display: flex; align-items: center; gap: 30px; padding: 0 44px; }}
     .{sid}-b .i {{ width: 96px; height: 96px; flex: none; border-radius: 50%; background: #e6f0ff; color: {BLUE}; font-family: "PretendardBlack"; font-size: 60px; display: flex; align-items: center; justify-content: center; }}
-    .{sid}-b .t {{ font-family: "PretendardBlack"; font-size: 66px; line-height: 1.1; }}
+    .{sid}-b .t {{ font-family: "PretendardBlack"; font-size: {txt_px}px; line-height: 1.1; }}
     #{sid}-b0 .t {{ color: {AMBER}; }}
     #{sid}-note {{ top: 1010px; }}
     #{sid}-note span {{ background: #141a2a; color: #fff; font-size: 42px; }}"""

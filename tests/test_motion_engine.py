@@ -317,3 +317,27 @@ def test_bar_badge_does_not_cover_values():
     css, body, js = templates.bar_compare("x", s, lambda i: 0.0, 5.0)
     tops = [int(t) for t in re.findall(r'class="x-val"[^>]*top:(-?\d+)px', body)]
     assert tops and min(tops) >= 420, tops
+
+
+def test_long_numbers_stay_inside_their_column():
+    # 2026-12-11 시험 렌더: "100,000원" 넷과 "5,000~7,000" 이 칸을 넘어 서로 겹쳤다.
+    import re
+    from engine.motion import templates
+    def em(s):
+        return sum(0.95 if ord(c) > 0x2E80 else 0.58 for c in s)
+    vals = ["90,000원", "200,000원", "91,000원", "100,000원"]
+    css, body, _ = templates.bar_compare("x", {"title": "t", "subtitle": "기준일", "badge": "총 10개", "items": [
+        {"label": n, "value": v} for n, v in zip(["한국타이어", "BGF리테일", "F&F", "CJ대한통운"], vals)]}, lambda i: 0.0, 5.0)
+    lefts = [int(x) for x in re.findall(r'class="x-val"[^>]*left:(-?\d+)px', body)]
+    px = int(re.search(r"\.x-val \{.*?font-size: (\d+)px", css).group(1))
+    assert px * max(em(v) for v in vals) < lefts[1] - lefts[0]
+    assert int(re.search(r"#x-badge \{ position: absolute; top: (\d+)px", css).group(1)) > 312   # 부제 줄 아래
+    css, _, _ = templates.vs_split("x", {"left": {"value": "5,000~7,000"}, "right": {"value": "6,000~8,500"}}, lambda i: 0.0, 5.0)
+    assert int(re.search(r"\.v \{.*?font-size: (\d+)px", css).group(1)) * em("5,000~7,000") <= 340
+    css, _, _ = templates.vs_split("x", {"left": {"value": "80%"}, "right": {"value": "48%"}}, lambda i: 0.0, 5.0)
+    assert "font-size: 96px" in css   # 짧은 값은 그대로 크게
+    long = "하나금융지주 165,000원 LG화학 340,000원"
+    css, _, _ = templates.card_stack("x", {"items": [long, "기아"]}, lambda i: 0.0, 5.0)
+    assert int(re.search(r"\.t \{.*?font-size: (\d+)px", css).group(1)) * em(long) < 2 * 566
+    css, _, _ = templates.card_stack("x", {"items": ["현대모비스 500,000원"]}, lambda i: 0.0, 5.0)
+    assert "font-size: 66px" in css

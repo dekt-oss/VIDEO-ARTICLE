@@ -74,6 +74,52 @@ EPISODES = {
 {DISCLAIMER}
 
 #유조선 #호르무즈 #해운 #운임 #프론트라인 #HMM #조선 #정유 #증권사리포트 #쇼츠 #하루지식하나"""),
+    "r7": dict(   # 대본 docs/scripts/haru_samsung_kospi27.json v4 — 운영자 지시 2026-12-13 "지금 업로드"
+        mp4="r7_samsung_kospi27.mp4", storage="manual/haru_report_samsung_kospi27.mp4", thumb="r7_thumb.png",
+        publish_at=None,   # 바로 공개
+        title="내년 코스피 5,000~8,500? 앞은 낮고 뒤는 높다 #shorts",
+        tags=["코스피전망", "2027증시", "삼성전자", "SK하이닉스", "증권사리포트", "하루지식하나"],
+        desc=f"""삼성증권이 본 2027년 코스피는 5,000~8,500입니다. 왜 상반기는 낮고 하반기는 높다고 보는지, 증권사 리포트로 쉽게 풀었습니다.
+
+📌 이 영상에서 다루는 것
+- 2027년 코스피 전망: 상반기 5,000~7,000, 하반기 6,000~8,500
+- 근거: 코스피200의 2028년 영업이익 추정치가 지수 고점 이후 27% 상향(1,227조원 → 1,563조원)
+- 상반기 걱정: 2분기쯤 예정된 반도체 증설 물량
+- 하반기 기대: 유가 기저 효과, 빅테크 투자 지속
+- 과거 패턴: 2001년 이후 수익률이 마이너스였던 19개 반기 중 16번은 다음 해 같은 반기에 플러스(평균 12.1%)
+- 리포트의 프리미엄 픽 10개와 목표주가(2026년 11월 17일 종가 기준)
+- 변수: 전쟁 종료 지연, 정책 불확실성
+
+📄 출처
+삼성증권 글로벌투자전략 양일우, 「2027년 한국 주식시장 전망과 전략: 펀더멘털과 수급의 괴리 해소」(2026.11.30)
+전망과 목표주가는 모두 리포트의 의견입니다. 배경 이미지는 AI 생성 이미지입니다.
+
+{DISCLAIMER}
+
+#코스피 #코스피전망 #2027년증시 #삼성전자 #SK하이닉스 #반도체 #삼성증권 #증권사리포트 #쇼츠 #하루지식하나"""),
+    "r8": dict(   # 대본 docs/scripts/haru_samsung_hmc_robot.json v4 — 운영자 지시 2026-12-13 "내일 오후 5시"
+        mp4="r8_samsung_hmc_robot.mp4", storage="manual/haru_report_samsung_hmc_robot.mp4", thumb="r8_thumb.png",
+        publish_at="2026-12-14T08:00:00Z",   # = 17:00 KST
+        title="현대차 로봇, 진짜 곧 나올까? 승부처는 '손' #shorts",
+        tags=["현대차", "휴머노이드", "아틀라스", "현대모비스", "증권사리포트", "하루지식하나"],
+        desc=f"""로봇 상용화 전망이 '10년 이상'에서 '1~3년 내'로 확 당겨졌습니다. 현대차그룹 로봇은 어디까지 왔고 무엇이 남았는지, 증권사 리포트로 쉽게 풀었습니다.
+
+📌 이 영상에서 다루는 것
+- 로봇 상용화 전망: '10년 이상 남았다' → '1~3년 내 가능'
+- 현대차그룹 시간표(리포트 예상): 2027년 초 생산공장 착공, 2027년 말 아틀라스 1만 대 양산 채비, 2028년 이후 연 3만 대
+- 오픈AI '아스트라'의 로봇 과제 성공률: 단순 80%, 힘 조절 48%, 두 손+힘 조절 0% (현대차 로봇의 점수가 아닙니다)
+- 정해진 단순 작업은 사람 백업과 함께라면 2027년 상업 배치 가능
+- 남은 숙제는 정교한 손: 새 로봇 손 자유도 13, 이전의 거의 두 배(개발은 현대모비스)
+- 리포트가 꼽은 최대 수혜: 현대모비스, 현대오토에버
+- 다만 올해 상반기 같은 주가 급등은 어려울 전망(업종 의견 NEUTRAL)
+
+📄 출처
+삼성증권 EV/모빌리티 임은영·문다빈, 「자동차: 현대차그룹 로봇, 기대와 경계 사이」(2026.12.03)
+전망과 목표주가는 모두 리포트의 의견입니다. 배경 이미지는 AI 생성 이미지입니다.
+
+{DISCLAIMER}
+
+#현대차 #로봇 #휴머노이드 #아틀라스 #보스턴다이내믹스 #현대모비스 #현대오토에버 #삼성증권 #증권사리포트 #쇼츠 #하루지식하나"""),
 }
 
 
@@ -101,14 +147,15 @@ class Run:
         from engine import config, db, youtube_channels as yc
         from engine.providers.youtube import _fit_tags
         r, ep = self.res, self.ep
-        if r.get("youtube", {}).get("publish_at") != ep["publish_at"]:
+        if "youtube" not in r or r["youtube"].get("publish_at") != ep["publish_at"]:
             if "youtube" in r:   # 예약 없이 올라간 옛 업로드 — 지울 권한이 없어 기록만 남긴다(스튜디오에서 삭제)
                 r.setdefault("youtube_unscheduled", []).append(r.pop("youtube"))
             api = build("youtube", "v3", credentials=yc.load_credentials("report_ko"), cache_discovery=False)
             yc.assert_correct_channel(api, "report_ko")
             body = {"snippet": {"title": ep["title"], "description": ep["desc"], "tags": _fit_tags(ep["tags"]),
                                 "categoryId": config.YOUTUBE_CATEGORY_ID},
-                    "status": {"privacyStatus": "private", "publishAt": ep["publish_at"], "selfDeclaredMadeForKids": False}}
+                    "status": ({"privacyStatus": "private", "publishAt": ep["publish_at"]} if ep["publish_at"]
+                               else {"privacyStatus": "public"}) | {"selfDeclaredMadeForKids": False}}
             req = api.videos().insert(part="snippet,status", body=body,
                                       media_body=MediaFileUpload(str(self.mp4), mimetype="video/mp4", chunksize=-1, resumable=True))
             resp = None
@@ -117,11 +164,20 @@ class Run:
             st = resp.get("status") or {}
             r["youtube"] = {"video_id": resp["id"], "url": f"https://youtu.be/{resp['id']}",
                             "channel_id": (resp.get("snippet") or {}).get("channelId", ""),
-                            "privacy": st.get("privacyStatus"), "publish_at": (st.get("publishAt") or "").replace(".000Z", "Z")}
+                            "privacy": st.get("privacyStatus"), "publish_at": (st.get("publishAt") or "").replace(".000Z", "Z") or None}
             self.save()
             print("youtube", r["youtube"])
             assert r["youtube"]["channel_id"] == HARU_CHANNEL_ID, "하루지식하나가 아닌 채널에 올라감 — 스튜디오 확인"
             assert r["youtube"]["publish_at"] == ep["publish_at"], "예약 시각이 반영되지 않음 — 스튜디오 확인"
+        if ep.get("thumb") and "thumbnail_set" not in r:
+            api = build("youtube", "v3", credentials=yc.load_credentials("report_ko"), cache_discovery=False)
+            try:   # 섬네일 실패가 업로드 결과를 되돌리지 않는다
+                api.thumbnails().set(videoId=r["youtube"]["video_id"],
+                                     media_body=MediaFileUpload(str(HERE / "shorts" / ep["thumb"]), mimetype="image/png")).execute()
+                r["thumbnail_set"] = True
+                self.save()
+            except Exception as exc:  # noqa: BLE001
+                print("thumbnail failed", type(exc).__name__, str(exc)[:200])
         if "video_url" not in r:
             r["video_url"] = db.upload_render(str(self.mp4), ep["storage"])
             self.save()

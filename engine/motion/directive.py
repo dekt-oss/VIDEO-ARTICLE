@@ -77,6 +77,14 @@ def generate(draft_row: dict[str, Any], report: dict[str, Any] | None = None) ->
 
 _HARU_SOURCE = {"report": "증권사 리포트", "paper": "논문"}
 
+# 배경 움직임을 꺼 두면(기본) 층 이야기를 프롬프트에서 통째로 뺀다.
+_LAYER_RULE = f"""- 가장 극적인 한두 장(최대 {config.HARU_MAX_LAYERED}장)에만 "layer" 를 단다 — 물체를 떼어 따로 움직이는 2.5D 연출:
+  {{{{"erase": "<지울 주인공 물체(영어)>", "box": [x0,y0,x1,y1](물체를 감싼 상자, 화면 비율 0~1, 5% 단위),
+    "smoke": <물체 위로 연기가 오르면 true>, "fx": "fire|glow|none", "fx_at": [x,y](불·빛 중심, 비율), "water_y": <수면 높이 비율 또는 생략>}}}}
+  물체가 하나로 또렷한 장면(배·공장·건물·기계)만. 사람·군중·풍경 전체에는 달지 마라.
+""" if config.HARU_BG_MOTION_ENABLED else ""
+_LAYER_FIELD = ', "layer": {{…}}' if config.HARU_BG_MOTION_ENABLED else ""
+
 HARU_SYSTEM = f"""너는 {{source}}를 1분 30초 안팎 세로 쇼츠 **대화극**으로 옮기는 작가 겸 연출가다. 입력은 대본(script_md)과 Fact Sheet 다.
 등장인물은 둘: **하나 박사**(who="host", 설명하는 전문가, 존댓말 구어체)와 **궁금이**(who="guest", 시청자 대신 묻는 사람, 짧고 솔직한 질문).
 한국어 영상만 만든다. JSON 으로만 출력한다.
@@ -103,11 +111,7 @@ HARU_SYSTEM = f"""너는 {{source}}를 1분 30초 안팎 세로 쇼츠 **대화�
 ★ 배경 그림(header.backgrounds, 최대 {config.HARU_MAX_BACKGROUNDS}장 — 한 장마다 돈이 든다):
 - 이야기 장소·사물을 보여주는 **사실적 장면** 3~5장. key 는 영문 소문자(예: "hormuz"). prompt_en 은 영어 한두 문장, **글자·숫자·로고·실존 인물 얼굴 금지**.
 - 각 컷 "bg" 에 그 컷 배경 key. 같은 배경을 여러 컷이 다시 써도 된다.
-- 가장 극적인 한두 장(최대 {config.HARU_MAX_LAYERED}장)에만 "layer" 를 단다 — 물체를 떼어 따로 움직이는 2.5D 연출:
-  {{{{"erase": "<지울 주인공 물체(영어)>", "box": [x0,y0,x1,y1](물체를 감싼 상자, 화면 비율 0~1, 5% 단위),
-    "smoke": <물체 위로 연기가 오르면 true>, "fx": "fire|glow|none", "fx_at": [x,y](불·빛 중심, 비율), "water_y": <수면 높이 비율 또는 생략>}}}}
-  물체가 하나로 또렷한 장면(배·공장·건물·기계)만. 사람·군중·풍경 전체에는 달지 마라.
-
+{_LAYER_RULE}
 {{templates}}
 칸 글자는 짧게(한 칸 2~14자). cue_words 는 그 컷 대사 안에 **그대로 있는 낱말**.
 
@@ -115,7 +119,7 @@ HARU_SYSTEM = f"""너는 {{source}}를 1분 30초 안팎 세로 쇼츠 **대화�
 {{{{"header": {{{{"title_lines": ["<상단 제목 1줄(10자 내)>", "<2줄, 핵심 숫자(10자 내)>"], "tag": "<분류 · 주제(20자 내)>",
    "cover": {{{{"tag": "<표지 띠(12자 내)>", "lines": ["<표지 1줄>", "<2줄>", "<3줄, 핵심 숫자>"], "highlight": "<3줄 안 강조 낱말>", "sticker": "<호기심 질문(16자 내)>",
      "chart": {{{{"series": [{{{{"label": "<period 그대로>", "fact_id": "<그래프 fact_id>"}}}}]}}}}}}}},
-   "backgrounds": [{{{{"key": "<영문>", "prompt_en": "<영어>", "layer": {{{{…}}}}}}}}]}}}},
+   "backgrounds": [{{{{"key": "<영문>", "prompt_en": "<영어>"{_LAYER_FIELD}}}}}]}}}},
   "cuts": [{{{{"bg": "<배경 key>", "source_facts": ["<키>"], "estimated_sec": <int>,
              "lines": [{{{{"who": "guest|host", "text": "<대사>"}}}}],
              "motion": {{{{"template": "<이름>", "cue_words": ["<낱말>"], "slots": {{{{…}}}}}}}}}}}}]}}}}"""
