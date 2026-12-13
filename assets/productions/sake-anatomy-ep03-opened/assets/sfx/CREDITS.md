@@ -33,3 +33,7 @@ All files are distributed under the [Pixabay Content License](https://pixabay.co
 - Redistribution as part of derivative works (such as videos rendered with HyperFrames)
 
 without any attribution requirement.
+
+## 이 편에서 더한 소리(2026-12-13, 5판)
+- `sake/*`, `whisky/*`: 위스키 숙성 v3.1 편(2026-12-05)에서 코드로 합성한 효과음 — 외부 음원 아님. 아라마사 편 폴더에서 복사.
+- `impact-bass-2.mp3`, `ping.mp3`: HyperFrames 내장(Pixabay Content License).

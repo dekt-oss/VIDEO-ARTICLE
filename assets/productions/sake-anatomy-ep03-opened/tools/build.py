@@ -21,7 +21,7 @@ FONTS = """@font-face { font-family: 'Wanted Sans'; src: url('assets/fonts/Wante
 # ---------- 시간표: 내레이션이 시계 ----------
 VO = json.loads((root / 'assets' / 'vo' / 'vo.json').read_text(encoding='utf-8'))
 # 4판(소유자 2026-12-13 "컷 전환을 더 빠르게, 호흡이 정적"): 문장 사이 0.27→0.1초, 장면 앞뒤 여백·퀴즈/끝 꼬리·덤 시간을 줄였다.
-GAP, LEAD, TAIL = 0.1, {'bottle': 0.15}, {'quiz': 1.0, 'outro': 1.0}
+GAP, LEAD, TAIL = 0.1, {'bottle': 0.15}, {'quiz': 0.25, 'outro': 1.0}   # 5판: 퀴즈 → 끝인사 바로 잇기(1.0→0.25)
 MIN = {'calendar': 3.0}
 EXTRA = {('bottle', 0): 0.25, ('bottle', 1): 0.15, ('bottle', 6): 0.25, ('outro', 1): 0.4, ('thermo', 1): 0.3, ('thermo', 2): 0.15}   # 뚜껑 따기·와인 향·색 변화·앱 화면·온도 상승·히네카 설명은 볼 시간을 조금 더
 ORDER = ['bottle', 'calendar', 'thermo', 'fridge', 'quiz', 'outro']
@@ -496,17 +496,36 @@ frame = f"""<template>
 
 # ---------- 소리: 내레이션 + 효과음만(배경음악 없음 — 운영자 2026-12-13) ----------
 ST, B0 = STARTS, [BT['bottle'][0]] + BT['bottle'][2:]   # 와인 박자를 뺀 옛 번호(세계 1 과 같다)
-SFX = [('pop', ST['bottle'] + 0.7), ('whoosh-short', ST['bottle'] + BT['bottle'][1]), ('sparkle', ST['bottle'] + BT['bottle'][1] + 0.6), ('click-soft', ST['bottle'] + B0[1] + 1.4), ('whoosh-short', ST['bottle'] + B0[2] + 0.3),
-       ('sparkle', ST['bottle'] + B0[2] + 0.8), ('whoosh-short', ST['bottle'] + B0[3] + 0.8), ('click-soft', ST['bottle'] + B0[4] + 1.2),
-       ('whoosh', ST['calendar']), ('click', ST['calendar'] + 0.45), ('pop', ST['calendar'] + 2.4),
-       ('whoosh', ST['thermo']), ('impact-bass-1', ST['thermo'] + 1.4 + BT['thermo'][0]), ('riser', ST['thermo'] + BT['thermo'][1] + 0.2),
-       ('whoosh-short', ST['thermo'] + BT['thermo'][2]), ('click-soft', ST['thermo'] + BT['thermo'][2] + 0.5), ('click-soft', ST['thermo'] + BT['thermo'][2] + 1.5),
-       ('whoosh', ST['fridge']), ('sparkle', ST['fridge'] + 1.1), ('pop', ST['quiz'] + 0.3), ('click-soft', ST['quiz'] + 0.8),
+# 5판(소유자 2026-12-13 "효과음이 너무 한 종류"): 장면 사건마다 맞는 소리로 다양하게.
+# sake/·whisky/ = 위스키 숙성 v3.1 편에서 코드로 합성한 효과음(저작권 없음), 나머지 = HyperFrames 내장(Pixabay Content License). 아라마사 편 폴더에서 복사.
+BW, TB, OB = ST['bottle'] + BT['bottle'][1], BT['thermo'], BT['outro']
+SB = lambda k: ST['bottle'] + B0[k]
+SFX = [('whisky/cork', ST['bottle'] + 0.7), ('sake/fizz', ST['bottle'] + 0.85),                                  # 0 뚜껑 오픈
+       ('whisky/swish', BW + 0.05), ('whisky/angel', BW + 0.5),                                                  # 1 와인병 등장·향이 열림
+       ('whisky/stamp', SB(1) + 0.7), ('pop', SB(1) + 1.4), ('sparkle', SB(1) + 1.6),                            # 2 공식 연구 X·말풍선·하트
+       ('whoosh-short', SB(2)), ('whisky/vapor', SB(2) + 1.3),                                                   # 3 전문가 등장·향 피어남
+       ('whisky/swish', SB(3) + 0.8), ('whisky/shine', SB(3) + 1.3),                                             # 4 강한 향 날아감·순해짐
+       ('whisky/glass_set', SB(4) + 0.1), *[('whisky/tap', SB(4) + 0.7 + k * 0.15) for k in range(3)], ('whisky/heavy', SB(4) + 1.1),  # 5 와인병·산소·방패
+       ('whisky/tap', SB(5) + 0.3), ('whisky/tap', SB(5) + 0.55), ('ping', SB(5) + 1.4),                          # 6 산소 닿음·색 짙어짐
+       ('whoosh', ST['calendar']), ('whisky/barrel_knock', ST['calendar'] + 0.45), ('whisky/ticks', ST['calendar'] + 1.0), ('sake/ding', ST['calendar'] + 2.4),
+       ('whoosh', ST['thermo']), ('whisky/glass_set', ST['thermo'] + TB[0] + 0.5), ('impact-bass-2', ST['thermo'] + TB[0] + 1.4),
+       ('riser', ST['thermo'] + TB[1] + 0.2), ('sake/steam', ST['thermo'] + TB[1] + 0.8),
+       ('whoosh-short', ST['thermo'] + TB[2] + 0.1), ('whisky/vapor', ST['thermo'] + TB[2] + 0.5), ('whisky/crackle', ST['thermo'] + TB[2] + 1.5),
+       ('whoosh', ST['fridge']), ('click', ST['fridge'] + 0.2), ('sake/ice', ST['fridge'] + 1.1), ('whisky/stamp', ST['fridge'] + 2.1),
+       ('whoosh-short', ST['quiz']), ('ping', ST['quiz'] + 0.3), *[('whisky/tap', ST['quiz'] + 0.8 + k * 0.25) for k in range(3)],
        ('whoosh', ST['outro']), ('pop', ST['outro'] + 1.6), ('sparkle', ST['outro'] + 1.65), ('click', ST['outro'] + 2.7),
-       ('whoosh-short', ST['outro'] + BT['outro'][1]), ('click-soft', ST['outro'] + BT['outro'][1] + 0.4), ('sparkle', ST['outro'] + BT['outro'][1] + APP_FREEZE + 0.1)]
-PEAK = {'pop': 0.12, 'click-soft': 0.073, 'click': 0.05, 'impact-bass-1': 0.073, 'whoosh': 0.162, 'whoosh-short': 0.162, 'riser': 1.0, 'sparkle': 0.05}
-LEN = {'pop': 0.72, 'click-soft': 0.36, 'click': 0.3, 'impact-bass-1': 2.1, 'whoosh': 0.57, 'whoosh-short': 0.57, 'riser': 1.5, 'sparkle': 1.0}
-VOL = {'pop': 0.45, 'click-soft': 0.5, 'click': 0.4, 'impact-bass-1': 0.3, 'whoosh': 0.4, 'whoosh-short': 0.4, 'riser': 0.3, 'sparkle': 0.35}
+       ('whoosh-short', ST['outro'] + OB[1]), ('click-soft', ST['outro'] + OB[1] + 0.4), ('whisky/coin', ST['outro'] + OB[1] + APP_FREEZE + 0.1)]
+# 파일마다 소리가 가장 큰 시점(초)·쓸 길이·크기 — 2026-12-13 파형 실측
+PEAK = {'pop': 0.119, 'click-soft': 0.072, 'click': 0.072, 'impact-bass-2': 0.126, 'whoosh': 0.162, 'whoosh-short': 0.162, 'riser': 1.0, 'sparkle': 0.025,
+        'ping': 0.323, 'sake/fizz': 0.222, 'sake/ice': 0.0, 'sake/steam': 0.642, 'sake/ding': 0.001, 'whisky/angel': 0.396, 'whisky/barrel_knock': 0.001,
+        'whisky/coin': 0.0, 'whisky/cork': 0.003, 'whisky/crackle': 0.826, 'whisky/glass_set': 0.004, 'whisky/heavy': 0.004, 'whisky/shine': 0.064,
+        'whisky/stamp': 0.004, 'whisky/swish': 0.218, 'whisky/tap': 0.002, 'whisky/ticks': 0.0, 'whisky/vapor': 0.798}
+LEN = {'pop': 0.72, 'click-soft': 0.37, 'click': 0.37, 'impact-bass-2': 2.0, 'whoosh': 0.57, 'whoosh-short': 0.57, 'riser': 1.5, 'sparkle': 1.0,
+       'ping': 1.3, 'sake/fizz': 1.2, 'sake/ice': 0.43, 'sake/steam': 1.3, 'sake/ding': 1.2, 'whisky/angel': 1.5, 'whisky/barrel_knock': 0.57,
+       'whisky/coin': 0.97, 'whisky/cork': 0.25, 'whisky/crackle': 1.5, 'whisky/glass_set': 0.5, 'whisky/heavy': 0.7, 'whisky/shine': 0.98,
+       'whisky/stamp': 0.45, 'whisky/swish': 0.55, 'whisky/tap': 0.12, 'whisky/ticks': 1.4, 'whisky/vapor': 1.4}
+VOL = {k: 0.4 for k in LEN} | {'riser': 0.3, 'impact-bass-2': 0.3, 'sake/steam': 0.3, 'whisky/crackle': 0.3, 'whisky/ticks': 0.3, 'whisky/angel': 0.35,
+                               'whisky/vapor': 0.35, 'sake/fizz': 0.3, 'sparkle': 0.35, 'click-soft': 0.5, 'whisky/cork': 0.55, 'whisky/coin': 0.45}
 hosts = '\n      '.join(f'<div id="{w}" data-composition-id="{w}" data-composition-src="compositions/{w}.html" data-start="{ST[w]}" data-duration="{SCN[w]}" data-track-index="1" data-track-kind="graphics" data-width="1080" data-height="1920" style="z-index:2"></div>' for w in ORDER)
 vo_tags = '\n      '.join(f'<audio id="vo{c[3]["k"]:02d}" class="clip" src="{c[3]["file"]}" data-start="{round(ST[w] + c[1], 3)}" data-duration="{round(c[3]["end"] - c[3]["head"], 3)}" data-media-start="{c[3]["head"]}" data-track-index="3" data-volume="1"></audio>' for w in ORDER for c in CAP[w])
 sfx_tags = '\n      '.join(f'<audio id="sfx{k:02d}" class="clip" src="assets/sfx/{f}.mp3" data-start="{max(0, round(t - PEAK[f] + 1 / 30, 3))}" data-duration="{LEN[f]}" data-track-index="{10 + k}" data-volume="{VOL[f]}"></audio>' for k, (f, t) in enumerate(SFX))
