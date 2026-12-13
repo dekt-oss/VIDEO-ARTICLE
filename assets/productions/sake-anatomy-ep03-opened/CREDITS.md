@@ -6,3 +6,4 @@
 - 배경음악: 없음(운영자 결정 2026-12-13)
 - 효과음: HyperFrames 내장(Pixabay Content License) · 내레이션: 제미나이 TTS 술째리고 프리셋(Alnilam) — 전체를 한 번에 읽힌 뒤 문장별로 자름, 1.30배
 - 그림·썸네일: 전부 SVG 직접 그림(AI 이미지 없음, 병 라벨은 상표 없는 붓글씨 장식). 째리: 술째리고 자체 자산
+- 앱 화면: 술째리고 앱 실제 녹화(아라마사 편 `sake-meika-ep02-aramasa/assets/video/app_search.mp4` 재사용 — 2026-12-08 에뮬 촬영, 가격은 앱에 뜬 값 그대로)

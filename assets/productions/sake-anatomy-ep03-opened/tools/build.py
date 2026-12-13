@@ -404,22 +404,16 @@ card = (f'<rect x="150" y="520" width="780" height="420" rx="40" fill="#000" opa
         f'<g id="ot-done" opacity="0"><rect x="560" y="780" width="320" height="104" rx="52" fill="#16A34A" stroke="{INK}" stroke-width="5"/>'
         f'<path d="M612 832 l14 14 l26 -28" fill="none" stroke="#fff" stroke-width="9" stroke-linecap="round" stroke-linejoin="round"/>'
         f'<text x="752" y="848" text-anchor="middle" font-family="Pretendard" font-weight="800" font-size="40" fill="#fff">팔로잉</text></g>')
-# 3판: 앱 홍보 — 폰 화면에 같은 술 판매처 3곳 막대 비교(숫자·상표 없음), 가장 싼 줄에 '최저' 표시
-rows = ''.join(f'<g><circle cx="{430}" cy="{y}" r="22" fill="{c}" stroke="{INK}" stroke-width="3"/>'
-               f'<rect x="464" y="{y - 14}" width="{wd}" height="28" rx="14" fill="{"#16A34A" if k == 1 else "#CBD5E1"}"/></g>'
-               for k, (y, wd, c) in enumerate([(800, 170, '#FDE68A'), (868, 110, '#BFDBFE'), (936, 200, '#FBCFE8')]))
-phone = (f'<g id="ot-phone" opacity="0"><g transform="translate(0 30) translate(545 756) scale(0.9) translate(-545 -756)"><rect x="380" y="486" width="330" height="540" rx="44" fill="#000" opacity="0.35" filter="url(#ot-soft)" transform="translate(10 12)"/>'
-         f'<rect x="380" y="486" width="330" height="540" rx="44" fill="{INK}" stroke="{INK}" stroke-width="6"/>'
-         f'<rect x="398" y="506" width="294" height="500" rx="30" fill="url(#ot-paper)"/>'
-         f'<rect x="505" y="516" width="80" height="14" rx="7" fill="{INK}"/>'
-         f'<rect x="398" y="540" width="294" height="64" fill="{NAVY}"/>'
-         f'<text x="545" y="584" text-anchor="middle" font-family="Wanted Sans" font-weight="800" font-size="36" fill="#fff">술째리고</text>'
-         f'<g transform="translate(545 728) scale(0.3)">{S.bottle("ot", 0, 0, 1.0, cap=True, ids=False)}</g>'
-         f'<text x="545" y="768" text-anchor="middle" font-family="Pretendard" font-weight="800" font-size="24" fill="#6B6253">판매처별 가격 비교</text>'
-         + rows +
-         f'<g id="ot-low" opacity="0"><rect x="584" y="850" width="90" height="36" rx="18" fill="{TOMATO}" stroke="{INK}" stroke-width="3"/>'
-         f'<text x="629" y="876" text-anchor="middle" font-family="Pretendard" font-weight="800" font-size="22" fill="#fff">최저</text></g></g></g>')
-ot_inner = f'<g id="ot-card">{card}</g>' + burst + hand + phone
+# 3판: 앱 홍보 — 술째리고 앱 실제 녹화(아라마사 편 2026-12-08 에뮬 직접 촬영, 1.8배속 3.73초, 판매처별 가격 화면에서 끝남).
+# 소유자 2026-12-13: "앱은 실제 화면이나 이전에 만든 화면 영상으로". 화면 숫자·문구는 손대지 않고 자르기·축소만.
+APP_VID, APP_VID_SEC, APP_FREEZE = 'assets/video/app_search.mp4', 3.73, 2.73
+PH = 500; PW, PT = round(PH * 1040 / 1444), 528
+app_html = (f'<div id="ot-ph" style="position:absolute; left:{540 - PW // 2}px; top:{PT}px; width:{PW}px; height:{PH}px; border:6px solid {INK}; border-radius:30px; overflow:hidden; '
+            f'background:#fff url(assets/img/app_last.jpg) center/cover no-repeat; box-shadow:0 14px 0 rgba(0,0,0,0.35); opacity:0;">'
+            f'<video id="ot-vid" class="clip" src="{APP_VID}" data-start="{{T_APP}}" data-duration="{APP_VID_SEC}" data-track-index="0" muted playsinline style="width:100%; height:100%; object-fit:cover; display:block;"></video>'
+            f'<div style="position:absolute; left:0; right:0; bottom:10px; display:flex; justify-content:center;"><span id="ot-lb" class="src" data-layout-ignore style="position:static; background:rgba(14,26,43,0.78); color:#fff; opacity:0;">술째리고 앱 실제 화면</span></div>'
+            f'<div id="ot-hl" style="position:absolute; left:{round(PW * 0.03)}px; top:{round(PH * 0.55)}px; width:{round(PW * 0.94)}px; height:{round(PH * 0.41)}px; border:6px solid {TOMATO}; border-radius:16px; opacity:0;"></div></div>')
+ot_inner = f'<g id="ot-card">{card}</g>' + burst + hand
 cm = ('<div class="chiprow" style="top:470px;"><span id="ot-c0" class="chip" style="background:' + YEL + ';">정답은 댓글로!</span>'
       '<span id="ot-c1" class="chip" style="background:#DBEAFE;">앱은 프로필 링크에서</span></div>')
 js = [wipe_in('outro'),
@@ -435,11 +429,13 @@ js = [wipe_in('outro'),
       'tl.to("#ot-follow", { scale: 0.92, svgOrigin: "720 832", yoyo: true, repeat: 1, duration: 0.12 }, 2.7);',
       'tl.set("#ot-done", { opacity: 1 }, 2.82); tl.set("#ot-follow", { opacity: 0 }, 2.82);',
       'tl.to("#ot-hand", { opacity: 0, duration: 0.3 }, 3.4);',
-      # 2(앱): 카드가 빠지고 폰이 올라온다 → 가장 싼 줄에 '최저'
+      # 2(앱): 카드가 빠지고 실제 앱 녹화가 올라온다 → 마지막 가격 화면에 강조 상자
       f'tl.to(["#ot-card", "#ot-c0"], {{ opacity: 0, duration: 0.25 }}, {b[1] - 0.15});',
-      f'tl.fromTo("#ot-phone", {{ opacity: 0, y: 80 }}, {{ opacity: 1, y: 0, duration: 0.45, ease: "back.out(1.4)" }}, {b[1] + 0.05});',
-      pop('#ot-low', b[1] + 1.3), pop('#ot-c1', b[1] + 0.5)]
-out[w] = scene(w, f'<div id="outro-wrap">{world_svg("ot", ot_inner)}{cm}</div>', '\n    '.join(js))
+      f'tl.fromTo("#ot-ph", {{ opacity: 0, y: 80, scale: 0.94 }}, {{ opacity: 1, y: 0, scale: 1, duration: 0.3, ease: "back.out(1.4)" }}, {round(b[1] - 0.05, 2)});',
+      f'tl.to("#ot-lb", {{ opacity: 1, duration: 0.2 }}, {round(b[1] + 0.2, 2)});',
+      f'tl.fromTo("#ot-hl", {{ opacity: 0, scale: 1.15 }}, {{ opacity: 1, scale: 1, duration: 0.25, ease: "back.out(2)" }}, {round(b[1] + APP_FREEZE + 0.1, 2)});',
+      pop('#ot-c1', b[1] + 0.5)]
+out[w] = scene(w, f'<div id="outro-wrap">{world_svg("ot", ot_inner)}{app_html.replace("{T_APP}", str(round(b[1], 2)))}{cm}</div>', '\n    '.join(js))
 
 for w, html in out.items():
     (comp / f'{w}.html').write_text(html, encoding='utf-8')
@@ -505,7 +501,7 @@ SFX = [('pop', ST['bottle'] + 0.7), ('whoosh-short', ST['bottle'] + BT['bottle']
        ('whoosh-short', ST['thermo'] + BT['thermo'][2]), ('click-soft', ST['thermo'] + BT['thermo'][2] + 0.5), ('click-soft', ST['thermo'] + BT['thermo'][2] + 1.5),
        ('whoosh', ST['fridge']), ('sparkle', ST['fridge'] + 1.1), ('pop', ST['quiz'] + 0.3), ('click-soft', ST['quiz'] + 0.8),
        ('whoosh', ST['outro']), ('pop', ST['outro'] + 1.6), ('sparkle', ST['outro'] + 1.65), ('click', ST['outro'] + 2.7),
-       ('whoosh-short', ST['outro'] + BT['outro'][1]), ('pop', ST['outro'] + BT['outro'][1] + 0.5), ('sparkle', ST['outro'] + BT['outro'][1] + 1.3)]
+       ('whoosh-short', ST['outro'] + BT['outro'][1]), ('click-soft', ST['outro'] + BT['outro'][1] + 0.4), ('sparkle', ST['outro'] + BT['outro'][1] + APP_FREEZE + 0.1)]
 PEAK = {'pop': 0.12, 'click-soft': 0.073, 'click': 0.05, 'impact-bass-1': 0.073, 'whoosh': 0.162, 'whoosh-short': 0.162, 'riser': 1.0, 'sparkle': 0.05}
 LEN = {'pop': 0.72, 'click-soft': 0.36, 'click': 0.3, 'impact-bass-1': 2.1, 'whoosh': 0.57, 'whoosh-short': 0.57, 'riser': 1.5, 'sparkle': 1.0}
 VOL = {'pop': 0.45, 'click-soft': 0.5, 'click': 0.4, 'impact-bass-1': 0.3, 'whoosh': 0.4, 'whoosh-short': 0.4, 'riser': 0.3, 'sparkle': 0.35}
