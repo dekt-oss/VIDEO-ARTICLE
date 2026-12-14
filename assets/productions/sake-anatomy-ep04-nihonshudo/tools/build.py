@@ -281,8 +281,8 @@ H = 430
 bar = lambda i, x, val, col: (f'<div id="{i}" class="o" style="left:{x - 46}px; top:{1010 - round(val * 160)}px; width:92px; height:{round(val * 160)}px; background:{col}; border:5px solid {INK}; border-radius:12px 12px 0 0;"></div>')
 body = (src_badge('pa-src')
         + card('pa-a', 'honjikomi', 290, 480, H) + card('pa-b', 'no12', 790, 480, H)
-        + '<div id="pa-na" class="name o" style="top:970px; left:-250px; font-size:28px;">우라카스미 혼지코미</div>'
-        + '<div id="pa-nb" class="name o" style="top:970px; left:250px; font-size:28px;">우라카스미 준마이긴조 No.12</div>'
+        + '<div id="pa-na" class="name o" style="top:968px; left:90px; right:auto; width:400px; font-size:28px;">우라카스미 혼지코미</div>'
+        + '<div id="pa-nb" class="name o" style="top:968px; left:590px; right:auto; width:400px; font-size:28px;">우라카스미 No.12</div>'
         + tag('pa-ta', '+1~+2', 140, 840, '#64748B', 54) + tag('pa-tb', '+1~+2', 640, 840, '#64748B', 54)
         + f'<div id="pa-eq" class="o" style="left:500px; top:600px; font-family:Wanted Sans; font-size:110px; color:{YEL}; -webkit-text-stroke:6px {INK}; paint-order:stroke fill;">=</div>'
         + chip('pa-sa', '산도 1.1', 360, 520, '#ECFCCB', '#365314', 40) + chip('pa-sb', '산도 1.5', 860 - 170, 470, '#BEF264', '#1A2E05', 44)
