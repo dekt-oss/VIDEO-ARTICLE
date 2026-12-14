@@ -16,7 +16,7 @@
 ## 범위
 - **포함:** 선별(P0) · 대본/영상 지시서(P1) · 렌더 · 음성(TTS) · 클라우드 일일 실행, 그리고 아래 **승인된 예외**.
 - **제외:** 논문·리포트 라인의 유튜브 외 플랫폼 발행. **논문 → 인스타 릴스(하루지식하나)만** 열렸다(2026-12-02, `docs/deviation-youtube-upload.md` 끝 절).
-  TikTok 등 나머지·리포트 인스타는 여전히 제외. **범위 밖 작업은 하지 않는다.**
+  리포트 인스타는 **운영자가 편을 지목한 손 업로드만** 한다(같은 문서). TikTok 등 나머지는 제외. **범위 밖 작업은 하지 않는다.**
 - **승인된 예외**(각각 근거 문서가 정본):
   - 초안 클라우드 생성(엣지 `generate-draft`) — `docs/deviation-cloud-draft.md`.
     **리포트 초안은 워커(`engine/report_draft.py`, `report-draft.yml`)가 정본이고 엣지는 폴백이다** —
@@ -30,9 +30,9 @@
     전에는 운영에 쓰지 않는다.** `RENDER_BUDGET_CAP_USD` 는 잡 단위라 여러 버전·언어 총액은 ⑤ 확인 모달만 본다.
     — `docs/수정명세서_웹툰버전_v1.md`
   - **폐기됨:** `editorial`(2026-07-28), **설명판형 `explainer`(2026-08-28)** — `docs/deviation-drop-explainer-webtoon.md`.
-  - **모션그래픽 `motion`(리포트 전용, 2026-11-24 · 2026-12-03 부터 리포트 화면 버전(3D 는 숨김), 12-07 부터 기본값은 haru)** — HyperFrames 템플릿 렌더, 그림 API 0원. LLM 은 템플릿·칸만 고르고
+  - **모션그래픽 `motion`(리포트 전용, 2026-11-24 · 2026-12-03 부터 리포트 화면 버전(3D 는 숨김))** — HyperFrames 템플릿 렌더, 그림 API 0원. LLM 은 템플릿·칸만 고르고
     칸 숫자는 Fact Sheet 단위째 검문(`engine/motion/`). 실렌더 확인: `python -m scripts.motion_preview tests/fixtures/motion_usedcar.json`. — `docs/deviation-motion-graphics.md`
-  - **하나 박사 대화형 `haru`(두 공장 공용, 2026-12-07)** — 대화 + 장면 배경 그림(편당 최대 5장, 실패 1회면 더 안 삼). **배경 사진은 정지가 기본**(2026-12-13, `HARU_BG_MOTION_ENABLED`). **2026-12-07 부터 두 공장 기본값**(운영자 결정).
+  - **하나 박사 대화형 `haru`(두 공장 공용, 2026-12-07)** — 대화 + 장면 배경 그림(편당 최대 5장, 실패 1회면 더 안 삼). **배경 사진은 정지가 기본**(2026-12-13, `HARU_BG_MOTION_ENABLED`).
     0원 확인: `python -m scripts.haru_preview tests/fixtures/haru_r4.json --audio-dir … --bg-dir …`. — `docs/deviation-haru-dialogue-engine.md`
   - **음성은 라인별 제미나이 묶음**(2026-12-02) — 술째리고 Alnilam, 하루 대화형 하나 박사 Laomedeia·상대역 Puck, 리포트 단독 하나 박사, 논문 단독 Puck(남).
     정본 `config.GEMINI_TTS_PRESETS`(12-03 듣기 확인 통과, 2026-12-05 부터 제미나이 전용 — Edge 폐지, `edge` 설정은 오류, 음성 실패는 잡 실패). — `docs/deviation-line-voice-presets.md`
@@ -80,7 +80,7 @@
    **차용 공개 스킬(scriptwriting·Screenwriter 류)은 라이선스·품질을 직접 검증한 뒤에만** 쓴다.
 3. 작은 단위로 자주 커밋하고, 세션이 지정한 브랜치(없으면 새 브랜치)에 푸시해 **draft PR** 을 유지한다. 합격기준 자가 점검을 PR 에 적는다.
 4. 명세와 충돌하는 구현 결정은 임의로 진행하지 말고 `docs/deviation-*.md` 를 남긴다.
-5. 끝낼 때는 **`verify-before-done` 스킬**의 검증 게이트를 먼저 통과하고, 보고는 공통 하네스 §8 형식(다섯 덩어리).
+5. 끝낼 때는 **`verify-before-done` 스킬**의 검증 게이트를 먼저 통과하고, 보고는 공통 하네스 §8 형식.
 
 ## 아키텍처
 ```
