@@ -462,6 +462,8 @@ def test_the_screens_actually_call_the_label_helpers():
     work = (ROOT / "web" / "components" / "WorkspaceClient.tsx").read_text(encoding="utf-8")
     assert "<WarningSummaryView" in seq, "SequenceEditor 가 경고 요약을 그리지 않는다"
     assert "<SequenceEditor" in work, "WorkspaceClient 가 SequenceEditor 를 그리지 않는다"
+    for tag in ("<ReportChecks", "<UnsavedGuard"):   # 화면 통합 때 조용히 빠졌던 것(2026-12-15 복구)
+        assert tag in work, f"WorkspaceClient 가 {tag}> 를 그리지 않는다"
     for page in ("review/[paperId]", "finance/review/[reportId]"):
         src = (ROOT / "web" / "app" / page / "page.tsx").read_text(encoding="utf-8")
         assert "<WorkspaceClient" in src, f"{page} 가 작업 화면을 그리지 않는다"

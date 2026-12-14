@@ -2,6 +2,7 @@
 
 // 컴플라이언스 참고 패널 (명세 5-3). ★ 하드 차단 제거(사용자 요청) — 승인을 잠그지 않고
 // 검토 결과만 참고로 보여준다. 3층 표시: 층1 규칙 / 층2 LLM 심사 / 층3 자기검증(근거).
+import { badVerdictCount } from "@/lib/work/reportChecks";
 import type { ReportCompliance } from "@/lib/reportTypes";
 
 const VERDICT_LABEL: Record<string, string> = {
@@ -25,7 +26,8 @@ export default function CompliancePanel({ compliance }: { compliance: ReportComp
   const { rule_flags = [], llm_verdict, hallucination_flags = [] } = compliance;
   const blockFlags = rule_flags.filter((f) => f.severity === "block");
   const warnFlags = rule_flags.filter((f) => f.severity === "warn");
-  const hasFlags = blockFlags.length > 0 || warnFlags.length > 0 || hallucination_flags.length > 0;
+  const hasFlags = blockFlags.length > 0 || warnFlags.length > 0 || hallucination_flags.length > 0
+    || badVerdictCount(llm_verdict) > 0;
 
   return (
     <section className="section compliance">

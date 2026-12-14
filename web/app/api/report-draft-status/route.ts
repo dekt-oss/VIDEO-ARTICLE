@@ -1,11 +1,14 @@
-// GET /api/report-draft-status?report_id=… — 초안 생성 진행 상태 폴링. api/draft-status 미러.
+// GET /api/report-draft-status?report_id=…[&mode=recheck] — 초안 생성(기본) 또는 재검사 진행 상태 폴링. api/draft-status 미러.
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 
 export async function GET(request: Request) {
   const supabase = createClient();
 
-  const reportId = new URL(request.url).searchParams.get("report_id");
+  const params = new URL(request.url).searchParams;
+  const reportId = params.get("report_id");
+  // 같은 큐를 쓰므로 나누지 않으면 재검사 결과를 초안 결과로(또는 반대로) 알린다.
+  const mode = params.get("mode") === "recheck" ? "recheck" : "draft";
   if (!reportId) return NextResponse.json({ error: "report_id required" }, { status: 400 });
 
   const [{ data: draft }, { data: req }, { data: dirReqs }] = await Promise.all([
@@ -14,6 +17,7 @@ export async function GET(request: Request) {
       .from("report_draft_requests")
       .select("status, error, requested_at")
       .eq("report_id", reportId)
+      .eq("mode", mode)
       .order("requested_at", { ascending: false })
       .limit(1)
       .maybeSingle(),

@@ -43,6 +43,7 @@ export default async function ReportReviewDetailPage(props: {
     allJobs,
     directives,
     draftPending,
+    recheckPending,
     pendings,
   ] = await Promise.all([
     getReportDraft(supabase, reportId),
@@ -57,6 +58,7 @@ export default async function ReportReviewDetailPage(props: {
     getReportRenderJobs(supabase),
     Promise.all(REPORT_VERSION_KEYS.map((v) => getReportDirective(supabase, reportId, v))),
     getReportDraftPending(supabase, reportId),
+    getReportDraftPending(supabase, reportId, "recheck"),
     Promise.all(REPORT_VERSION_KEYS.map((v) => getReportDirectivePending(supabase, reportId, v))),
   ]);
 
@@ -114,6 +116,7 @@ export default async function ReportReviewDetailPage(props: {
         activeVersion={activeVersion}
         initialStep={step}
         validationCurrent={validationCurrent}
+        recheckPending={recheckPending}
         leftExtras={
           <>
           <details className="aux-panel">

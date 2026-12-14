@@ -157,7 +157,7 @@ export async function getPickedReports(supabase: SupabaseClient): Promise<Picked
       "report_drafts.report_id"),
     selectIn<{ report_id: string; status: string; requested_at: string }>(
       ids,
-      (c) => supabase.from("report_draft_requests").select("report_id, status, requested_at").in("report_id", c),
+      (c) => supabase.from("report_draft_requests").select("report_id, status, requested_at").eq("mode", "draft").in("report_id", c),
       "report_draft_requests.report_id"),
   ]);
   const repMap = new Map(reports.map((r) => [r.id, r]));
@@ -495,15 +495,17 @@ function latestPending(rows: { status: string | null }[] | null): PendingStatus 
   return s === "queued" || s === "processing" ? s : null;
 }
 
-/** ④ 리포트 초안 — 지금 생성/재검사 대기 중인가. */
+/** ④ 리포트 초안 — 지금 생성(draft) 또는 재검사(recheck) 대기 중인가. 둘을 섞으면 재검사 중에 화면이 "초안 만드는 중"이 된다. */
 export async function getReportDraftPending(
   supabase: SupabaseClient,
-  reportId: string
+  reportId: string,
+  mode: "draft" | "recheck" = "draft"
 ): Promise<PendingStatus> {
   const { data } = await supabase
     .from("report_draft_requests")
     .select("status, requested_at")
     .eq("report_id", reportId)
+    .eq("mode", mode)
     .in("status", ["queued", "processing"])
     .order("requested_at", { ascending: false })
     .limit(1);

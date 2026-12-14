@@ -40,6 +40,9 @@ import { apiErrorText } from "@/lib/apiError";
 import { seoulDateTimeLabel } from "@/lib/date";
 import { isLangPaused, LANG_PAUSED_MESSAGE } from "@/lib/langPause";
 import PaperMotionPanel from "@/components/PaperMotionPanel";
+import ReportChecks from "@/components/ReportChecks";
+import UnsavedGuard from "@/components/UnsavedGuard";
+import { CHECKS_CLEAR, reportCheckLabel } from "@/lib/work/reportChecks";
 
 export type Factory = "paper" | "report";
 
@@ -128,6 +131,7 @@ export default function WorkspaceClient({
   initialStep,
   leftExtras,
   validationCurrent = true,
+  recheckPending = null,
 }: {
   factory: Factory;
   /** paper_id 또는 report_id. */
@@ -146,6 +150,8 @@ export default function WorkspaceClient({
   leftExtras?: ReactNode;
   /** 리포트 공장: 화면의 검사 결과가 지금 대본의 것인가. */
   validationCurrent?: boolean;
+  /** 리포트 공장: 재검사가 지금 돌고 있는가(새로고침해도 이어 본다). */
+  recheckPending?: PendingStatus;
 }) {
   const cfg = FACTORY[factory];
   const router = useRouter();
@@ -299,7 +305,10 @@ export default function WorkspaceClient({
     try {
       const a = scriptRef.current ? await scriptRef.current.save() : true;
       const b = cutsRef.current ? await cutsRef.current.save() : true;
-      if (a && b) toast.show("변경사항을 저장했습니다.", "ok");
+      if (a && b) {
+        toast.show("변경사항을 저장했습니다.", "ok");
+        router.refresh();   // 나갔다 [뒤로]로 오면 캐시된 옛 컷이 되살아나지 않게
+      }
       return a && b;
     } finally {
       setBusy(false);
@@ -458,6 +467,10 @@ export default function WorkspaceClient({
     }
   }
 
+  const reportDraft = factory === "report" ? (draft as ReportDraft | null) : null;
+  const checkLabel = reportDraft ? reportCheckLabel(reportDraft) : null;
+  const checkLine = checkLabel
+    ? `\n· 규정 · 근거 검사(초안 대본): ${checkLabel}${validationCurrent ? "" : " · 옛 대본 기준"}` : "";
   const waiting = decision.action === "wait_draft" || decision.action === "wait_directive";
   const primaryDisabled = busy || waiting || decision.action === "choose_version"
     || (decision.action === "generate" && versions.length === 0);
@@ -501,6 +514,7 @@ export default function WorkspaceClient({
 
   return (
     <>
+      <UnsavedGuard dirty={dirty} />
       {/* 논문 2.5D 모션(전용 작업·허용 DOI 에서만 보인다 — 기존 발주·렌더 큐와 무관) */}
       {cfg.idParam === "paper_id" && <PaperMotionPanel paperId={id} />}
       {/* ── 결정 바 ── */}
@@ -531,6 +545,9 @@ export default function WorkspaceClient({
             <span className="work-stale" title={decision.blockedReasons.map(blockLabel).join("\n")}>
               ⚠ 승인 게이트 {decision.blockedReasons.length}건 — 누르면 사유를 보여줍니다
             </span>
+          )}
+          {checkLabel && checkLabel !== CHECKS_CLEAR && (
+            <span className="work-stale">⚠ 규정 · 근거 검사: {checkLabel}</span>
           )}
           {!validationCurrent && (
             <span className="work-stale">⚠ 검사 이후 대본이 수정됨 — 재검사 권장</span>
@@ -641,10 +658,16 @@ export default function WorkspaceClient({
 
         {leftExtras}
 
+        {reportDraft && (
+          <ReportChecks reportId={id} draft={reportDraft} validationCurrent={validationCurrent}
+            recheckPending={recheckPending} disabled={gen.busy || !!draftPending} />
+        )}
+
         {!draft ? (
           <p className="muted">초안이 만들어지면 여기에 영상 구성이 옵니다.</p>
         ) : (
           <SequenceEditor
+            key={activeVersion}
             directive={activeSlot?.directive ?? null}
             updateUrl={cfg.directiveUpdateUrl}
             paneRef={cutsRef}
@@ -677,6 +700,7 @@ export default function WorkspaceClient({
               (h?.cost_plan ? ` · 예상 생성비 $${h.cost_plan.estimated_total_generation_cost_usd.toFixed(2)}` : "") +
               (isOutdatedEngine(h?.engine_version) ? `\n  ⛔ 옛 엔진(${h?.engine_version ?? "기록 없음"})으로 만든 지시서 — 지금 엔진 ${DIRECTIVE_ENGINE_VERSION} 의 수정이 반영되지 않습니다. 재생성을 권합니다.` : "");
           }).join("\n") +
+          checkLine +
           `\n· 렌더 언어: ${renderLang === "both" ? "한국어 + 영어" : renderLang === "en" ? "영어" : "한국어"} (${LANG_COST_NOTE})` +
           `\n· 합계(추정): ${formatUsd(estimate.total)} · 렌더 잡 ${estimate.renderJobCount}건` +
           (dirty ? "\n\n저장하지 않은 편집을 먼저 저장합니다." : "")
@@ -690,7 +714,7 @@ export default function WorkspaceClient({
         open={blocked !== null}
         title="승인이 차단되었습니다"
         message={
-          `사유:\n${(blocked?.reasons ?? []).map((r) => `· ${blockLabel(r)}`).join("\n")}\n\n` +
+          `사유:\n${(blocked?.reasons ?? []).map((r) => `· ${blockLabel(r)}`).join("\n")}${checkLine}\n\n` +
           `원칙은 지시서를 다시 만드는 것입니다. 그래도 이대로 렌더하려면 강제 승인합니다 — 우회 기록이 서버 로그에 남습니다.`
         }
         confirmLabel="그래도 강제 승인 → 렌더"

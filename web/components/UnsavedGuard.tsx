@@ -1,6 +1,6 @@
 "use client";
 
-// 미저장 편집 이탈 방지 (개선 지시서 SAFE-01). 편집 화면에 <UnsavedGuard dirty={...} /> 하나만 둔다.
+// 미저장 편집 이탈 방지 (개선 지시서 SAFE-01). 편집 상태를 가진 컴포넌트마다 <UnsavedGuard dirty={...} /> 하나씩 둔다.
 //
 // 두 경로를 각각 다르게 막는다:
 //   1) 브라우저 이탈(새로고침·탭 닫기·주소창 이동) → beforeunload. 브라우저 기본 경고를 쓴다
@@ -9,6 +9,7 @@
 //      가로채 ConfirmModal 로 확인받고, 확인 시 router.push 로 계속 이동한다.
 //      window.confirm 은 쓰지 않는다(FEED-01 — 앱과 스타일·포커스·모바일 동작이 어긋난다).
 import { useCallback, useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import { useRouter } from "next/navigation";
 import ConfirmModal from "@/components/ConfirmModal";
 
@@ -57,7 +58,7 @@ export default function UnsavedGuard({
       if (url.pathname + url.search === window.location.pathname + window.location.search) return;
 
       e.preventDefault();
-      e.stopPropagation();
+      e.stopImmediatePropagation(); // 화면에 가드가 둘(컷·발행 제목)이어도 확인창은 하나만
       setPending(url.pathname + url.search);
     };
     // 캡처 단계 — next/link 의 자체 핸들러보다 먼저 잡아야 라우팅을 취소할 수 있다.
@@ -77,15 +78,18 @@ export default function UnsavedGuard({
     }, 1000);
   }, [pending, router]);
 
-  return (
+  // ★ body 로 띄운다 — 접힌 <details> 안에서는 확인창이 그려지지 않아 링크가 먹통처럼 된다(발행 제목 칸).
+  if (!pending) return null;
+  return createPortal(
     <ConfirmModal
-      open={!!pending}
+      open
       title="저장하지 않은 편집이 있습니다"
       message={message}
       confirmLabel="저장하지 않고 이동"
       danger
       onCancel={() => setPending(null)}
       onConfirm={go}
-    />
+    />,
+    document.body,
   );
 }

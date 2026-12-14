@@ -10,6 +10,7 @@
 // 대부분 **참고**다. 차단하지 않는 것을 빨갛게 칠해 겁주지 않는다 — 대신 무엇을 확인하면
 // 되는지 사람 말로 적는다.
 import type { ReportEvidence, ReportStoryPlan } from "@/lib/reportTypes";
+import { sourceUnchecked } from "@/lib/work/reportChecks";
 import { gateLabel, gateSubject, SOURCE_DEPTH_LABELS } from "@/lib/gateLabels";
 
 function ReasonList({ items, icon }: { items: string[]; icon: string }) {
@@ -53,6 +54,7 @@ export default function EvidencePanel({
   const story = evidence.story_warnings ?? [];
   const density = evidence.density_warnings ?? [];
   const clean = !blocks.length && !warnings.length && !story.length && !density.length;
+  const unchecked = sourceUnchecked(evidence.source_depth);
   const depth = SOURCE_DEPTH_LABELS[evidence.source_depth] ?? evidence.source_depth ?? "(미상)";
 
   return (
@@ -67,15 +69,15 @@ export default function EvidencePanel({
 
       {/* ★ 무엇을 보고 만들어졌는가가 신뢰의 출발점이다 — 요약만 보고 만든 초안은 인용 대조가
           애초에 불가능하다. 그 사실을 게이트 결과보다 먼저 보여준다. */}
-      {evidence.source_depth === "summary_only" && (
+      {unchecked && (
         <div className="banner banner-ok">
-          ℹ️ 이 초안은 <b>리포트 요약만</b> 보고 만들어졌습니다 — 원문 인용 대조를 하지 못했습니다.
+          ℹ️ 이 초안은 <b>리포트 원문을 읽지 못한 채</b> 만들어졌습니다({depth}) — 원문 인용 대조를 하지 못했습니다.
           화면에 나갈 수치는 사람이 원문과 직접 맞춰보세요.
         </div>
       )}
 
       {clean ? (
-        <p className="grounded-ok">확인할 항목 없음 — 수치마다 원문 인용이 붙었고 대조를 통과했습니다.</p>
+        <p className={unchecked ? "muted" : "grounded-ok"}>{unchecked ? "다른 검사에서 걸린 항목은 없습니다." : "확인할 항목 없음 — 수치마다 원문 인용이 붙었고 대조를 통과했습니다."}</p>
       ) : (
         <>
           {blocks.length > 0 && (

@@ -27,6 +27,7 @@ import { apiErrorText } from "@/lib/apiError";
 import { blockLabel } from "@/lib/blockLabels";
 import { dialogueLines } from "@/lib/work/dialogue";
 import WarningSummaryView from "@/components/WarningSummaryView";
+import ExplanationV2Banner from "@/components/ExplanationV2Banner";
 
 
 /** 영어 문장 위에 붙는 **한글 설명**.
@@ -349,6 +350,7 @@ export default function SequenceEditor({
           ⛔ 승인 차단 — {(directive.header.block_reasons ?? []).map((r) => blockLabel(r)).join(" · ")}
         </div>
       )}
+      <ExplanationV2Banner info={directive.header?.explanation_v2} />
       <WarningSummaryView summary={directive?.header?.warning_summary} all={directive?.header?.mode_warnings} />
 
       {blocks.map((b, bi) => (
