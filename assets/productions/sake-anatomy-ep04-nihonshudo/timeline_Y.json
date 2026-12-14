@@ -1,0 +1,76 @@
+{
+ "version": "Y",
+ "total": 48.44,
+ "worlds": [
+  {
+   "id": "duel",
+   "start": 0.0,
+   "dur": 7.0,
+   "beats": [
+    "0",
+    "1"
+   ]
+  },
+  {
+   "id": "scale",
+   "start": 7.0,
+   "dur": 6.68,
+   "beats": [
+    "2",
+    "3"
+   ]
+  },
+  {
+   "id": "photo",
+   "start": 13.68,
+   "dur": 7.57,
+   "beats": [
+    "4",
+    "4b"
+   ]
+  },
+  {
+   "id": "shake",
+   "start": 21.25,
+   "dur": 2.89,
+   "beats": [
+    "5"
+   ]
+  },
+  {
+   "id": "acid",
+   "start": 24.14,
+   "dur": 6.16,
+   "beats": [
+    "6",
+    "7"
+   ]
+  },
+  {
+   "id": "pair",
+   "start": 30.3,
+   "dur": 7.19,
+   "beats": [
+    "8",
+    "9"
+   ]
+  },
+  {
+   "id": "table",
+   "start": 37.49,
+   "dur": 6.78,
+   "beats": [
+    "10",
+    "11"
+   ]
+  },
+  {
+   "id": "outro",
+   "start": 44.27,
+   "dur": 4.17,
+   "beats": [
+    "12Y"
+   ]
+  }
+ ]
+}
