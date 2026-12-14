@@ -8,8 +8,8 @@
 - [ ] 실사형 프롬프트는 `engine/photo_prompt.py` 한 자리에서만 만든다 — 두 공장 공용
 - [ ] 대본·화면에 나가는 수치·주장은 Fact Sheet 에 있는 것만 쓴다(리포트 원문 전문은 맥락용) — 환각 방지, 각 씬 `source_facts`
 - [ ] 리포트 페이지 번호는 Fact Sheet `source_page` 로 확인된 것만 낸다 — 지어낸 페이지 금지
-- [ ] 리포트 [초안 생성]·[재검사] 버튼은 `report_draft_requests` 큐에 적재하고 엣지를 직접 부르지 않는다 — 워커가 정본
-- [ ] 발주 기본값을 만화식 하나에서 전 버전으로 되돌리지 않았다(④ 승인 버튼·⑤ `VersionOrderBar`) — 손대지 않고 누르면 돈이 나간다
+- [ ] 리포트 [초안 생성]·[재검사] 버튼은 `report_draft_requests` 큐에 적재하고 엣지를 직접 부르지 않는다(기본 꺼짐인 `REPORT_DRAFT_EDGE_FALLBACK` 예외뿐) — 워커가 정본
+- [ ] 발주 기본값(`web/lib/versions.ts`, 지금 `haru` 하나)을 전 버전으로 되돌리지 않았고, 체크 순서(`web/lib/work/versionSelection.ts`)를 지켰다 — 손대지 않고 누르면 돈이 나간다
 - [ ] 홈 기본 배치일은 "가장 오래된 미확인", [다음 작업] 카드는 렌더 큐를 띄우지 않는다(`HOME_SKIP`) — `docs/deviation-home-triage-flow.md`
 - [ ] `EVIDENCE_OVERLAY_ENABLED`·`OVERLAY_LEGEND_ENABLED` 기본값은 꺼짐 그대로다 — 운영자 고정 결정
 - [ ] 돈이 나가거나 외부로 발행되는 새·바뀐 라우트는 운영자 키 게이트(`web/lib/apiGuard.ts`)를 거친다
@@ -23,8 +23,8 @@
 - [ ] 수집은 멱등이다 — `papers.external_id` unique + upsert
 - [ ] 화풍을 바꿨다면 실측 렌더로 판정하고 핸드오프 문서에 기록했다 — CLAUDE.md "지금 진행 중인 것"
 - [ ] id 목록 조회는 `.in()` 을 직접 쓰지 않고 `selectIn`(150개 청크)으로 — id 수백 개에서 헤더 오버플로로 죽는다(`web/lib/supabase/chunked.ts`)
-- [ ] webtoon 은 9:16 실측 전 운영에 쓰지 않고, 폐기된 `editorial`·`explainer` 를 되살리지 않는다 — CLAUDE.md "범위"
-- [ ] 유튜브 외 플랫폼(IG·TikTok) 발행·분석을 더하지 않는다(예외: 논문 → 인스타 릴스, 2026-12-02 `docs/deviation-youtube-upload.md` 끝 절). 명세와 충돌하는 결정은 `docs/deviation-*.md` 를 남긴다 — CLAUDE.md "범위"·"작업 진행 규칙"
+- [ ] 폐기된 `editorial`·`explainer`·`webtoon` 을 새로 발주할 수 있게 되살리지 않는다 — CLAUDE.md "범위"
+- [ ] 유튜브 외 플랫폼(IG·TikTok) 발행·분석을 더하지 않는다(예외: 논문 → 인스타 릴스, 운영자가 편을 지목한 리포트 인스타 손 업로드 — `docs/deviation-youtube-upload.md` 끝 절). 명세와 충돌하는 결정은 `docs/deviation-*.md` 를 남긴다 — CLAUDE.md "범위"·"작업 진행 규칙"
 - [ ] 외부 수집은 arXiv 요청 간 3초 + User-Agent 연락처, OpenAlex 는 `mailto` — CLAUDE.md "코딩 규약"
 - [ ] 리포트 초안 엣지(`generate-report-draft`)에 한국어 검수 축을 새로 넣지 않는다 — CLAUDE.md "코딩 규약"
 - [ ] 실사형 미리보기·렌더로 새 그림을 사는 변경은 비용을 말하고 승인받았다(화면만 바뀌면 `--reuse` 0원 검증) — CLAUDE.md "지금 진행 중인 것"
