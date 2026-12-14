@@ -173,3 +173,17 @@ SEQ2 · S5 — 현실   컷 8, 9
 `WorkspaceClient` 의 `work-one` 블록을 옛 `work-panes` 2분할로 되돌리고 `SequenceEditor`
 import 를 지우면 된다. `lib/work/sequenceView.ts` 와 라우트의 `visual_sequences` 수용은
 그대로 둬도 무해하다(보내지 않으면 아무 일도 안 한다).
+
+## 8. 옛 화면 파일 삭제 (2026-12-14)
+
+아무 화면도 부르지 않던 `ReviewClient` · `ReportReviewClient` · `DirectiveClient` · `ReportDirectiveClient` ·
+`VersionOrderBar` 를 지웠다. 운영 화면은 그대로다(§7 로 되돌리려면 이 파일들을 git 기록에서 꺼낸다).
+
+**작업 화면에 없는 채로 남은 것** — 이 삭제 때문이 아니라 통합 때부터 없었다. 되살릴지는 운영자가 정한다.
+
+- 리포트 컴플라이언스 결과(`CompliancePanel`)와 근거 검사 결과(`EvidencePanel`)
+- 리포트 [재검사] 버튼(`/api/report-compliance-check` 는 남아 있다). 화면 문구 "재검사 권장"만 있고 누를 곳이 없다.
+- 저장하지 않고 나갈 때의 경고(`UnsavedGuard`)
+- V2 설명 엔진 안내(`ExplanationV2Banner`)
+
+위 부품과 API 는 다시 연결할 수 있게 지우지 않았다.

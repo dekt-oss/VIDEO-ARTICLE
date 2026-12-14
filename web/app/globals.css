@@ -342,7 +342,7 @@ details.render-group[open] > summary { margin-bottom: 10px; }
 .toggle a:hover { color: var(--text); }
 .toggle a[data-active="true"] { background: var(--accent); color: #fff; }
 
-/* 버전·언어 동시 발주 체크박스(⑤ VersionOrderBar). 탭과 달리 **여러 개를 동시에** 고른다 —
+/* 버전·언어 동시 발주 체크박스(WorkspaceClient 결정 바). 탭과 달리 **여러 개를 동시에** 고른다 —
    그래서 라디오처럼 보이는 .toggle a 스타일과 시각적으로 구분되어야 한다. */
 .check-chip { display: inline-flex; align-items: center; gap: 8px; cursor: pointer;
   padding: 8px 14px; border: 1px solid var(--border); border-radius: 8px;

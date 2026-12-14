@@ -455,16 +455,18 @@ def test_the_label_helper_does_not_call_a_value_a_cut_number():
 def test_the_screens_actually_call_the_label_helpers():
     """★ 라벨을 만들어 놓고 화면이 안 부르면 아무것도 안 바뀐다(이 저장소의 단골 실패)."""
     # ★ 2026-09-28 지시서 화면은 경고를 WarningSummaryView 에 맡긴다(위 3개 + 접힘). 그 컴포넌트가
-    #   라벨을 불러야 하고, 두 지시서 화면(논문·리포트)이 그 컴포넌트를 실제로 그려야 한다.
+    #   라벨을 불러야 하고, 두 공장이 함께 쓰는 작업 화면이 그 컴포넌트를 실제로 그려야 한다.
     wsv = (ROOT / "web" / "components" / "WarningSummaryView.tsx").read_text(encoding="utf-8")
     assert "warningLabel(" in wsv, "WarningSummaryView 가 경고 라벨을 쓰지 않는다"
-    for name in ("DirectiveClient.tsx", "ReportDirectiveClient.tsx"):
-        src = (ROOT / "web" / "components" / name).read_text(encoding="utf-8")
-        assert "<WarningSummaryView" in src, f"{name} 가 경고 요약을 그리지 않는다"
-    rc = (ROOT / "web" / "components" / "ReviewClient.tsx").read_text(encoding="utf-8")
-    assert "warningLabel(" in rc, "ReviewClient.tsx 가 경고 라벨을 쓰지 않는다"
-    dc = (ROOT / "web" / "components" / "DirectiveClient.tsx").read_text(encoding="utf-8")
-    assert "BLOCK_LABEL[" not in dc, "차단 사유를 맵에서 직접 찾으면 접미사 붙은 코드를 놓친다"
+    seq = (ROOT / "web" / "components" / "SequenceEditor.tsx").read_text(encoding="utf-8")
+    work = (ROOT / "web" / "components" / "WorkspaceClient.tsx").read_text(encoding="utf-8")
+    assert "<WarningSummaryView" in seq, "SequenceEditor 가 경고 요약을 그리지 않는다"
+    assert "<SequenceEditor" in work, "WorkspaceClient 가 SequenceEditor 를 그리지 않는다"
+    for page in ("review/[paperId]", "finance/review/[reportId]"):
+        src = (ROOT / "web" / "app" / page / "page.tsx").read_text(encoding="utf-8")
+        assert "<WorkspaceClient" in src, f"{page} 가 작업 화면을 그리지 않는다"
+    for src in (seq, work):
+        assert "BLOCK_LABEL[" not in src, "차단 사유를 맵에서 직접 찾으면 접미사 붙은 코드를 놓친다"
 
 
 def test_web_recomputes_the_edit_sensitive_photo_reasons():
