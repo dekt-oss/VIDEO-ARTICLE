@@ -1,6 +1,6 @@
 # CLAUDE.md 세부 규칙 (현행)
 
-> 2026-12-14 에 `CLAUDE.md` 를 줄이면서 긴 절을 **원문 그대로** 옮겼다. 해당 부분을 고칠 때 읽는다.
+> 2026-12-14 에 `CLAUDE.md` 를 줄이면서 긴 절의 원문을 옮겼다. 해당 부분을 고칠 때 읽는다.
 > `CLAUDE.md` 와 다르면 **`CLAUDE.md` 가 이긴다**. "→ 상세 §…" 는 옛 이력 문서 `docs/CLAUDE_상세기록.md` 의 절이다.
 
 ## 범위
@@ -16,10 +16,9 @@
     **영어 논문 라인은 일시 중지**(2026-11-24) — 영어 채널이 술째리고 쇼츠 채널이 됐다(주류 발행 계정, 공개 게시).
     — `docs/deviation-drinks-youtube-channel.md`
   - 유튜브 쇼츠 성과 수집(읽기 전용, `analytics` 매일 KST 07:00) — `docs/deviation-youtube-analytics.md`.
-  - 표현방식: `comic`(만화식) · `webtoon`(장면 파생). **webtoon 은 9:16 실측(`sample-continuity` → `verify-aspect`)
-    전에는 운영에 쓰지 않는다.** `RENDER_BUDGET_CAP_USD` 는 잡 단위라 여러 버전·언어 총액은 ⑤ 확인 모달만 본다.
+  - 표현방식: `comic`(만화식, 화면에서 쉬는 중). `RENDER_BUDGET_CAP_USD` 는 잡 단위라 여러 버전·언어 총액은 ⑤ 확인 모달만 본다.
     — `docs/수정명세서_웹툰버전_v1.md`
-  - **폐기됨:** `editorial`(2026-07-28), **설명판형 `explainer`(2026-08-28)** — `docs/deviation-drop-explainer-webtoon.md`.
+  - **폐기됨:** `editorial`(2026-07-28), **설명판형 `explainer`·웹툰 `webtoon`(2026-08-28)** — `docs/deviation-drop-explainer-webtoon.md`.
   - **모션그래픽 `motion`(리포트 전용, 2026-11-24 · 2026-12-03 부터 리포트 화면 버전(3D 는 숨김))** — HyperFrames 템플릿 렌더, 그림 API 0원. LLM 은 템플릿·칸만 고르고
     칸 숫자는 Fact Sheet 단위째 검문(`engine/motion/`). 실렌더 확인: `python -m scripts.motion_preview tests/fixtures/motion_usedcar.json`. — `docs/deviation-motion-graphics.md`
   - **하나 박사 대화형 `haru`(두 공장 공용, 2026-12-07)** — 대화 + 장면 배경 그림(편당 최대 5장, 실패 1회면 더 안 삼). **배경 사진은 정지가 기본**(2026-12-13, `HARU_BG_MOTION_ENABLED`).
@@ -83,7 +82,7 @@ supabase functions deploy generate-draft
 python -m engine.analytics               # 쇼츠 성과 스냅샷 (조회 스코프 토큰 필요)
 python -m engine.perf_report             # 일간/주간/월간 분석 리포트
 python -m engine.publish                 # 업로드 큐 폴링 (publish.yml 이 자동 실행)
-python -m scripts.verify_image_aspect    # 웹툰 9:16 실측 (라이브 GEMINI_API_KEY 필요)
+python -m scripts.verify_image_aspect    # 폐기된 웹툰용 9:16 실측 (라이브 GEMINI_API_KEY 필요)
 ```
 분석용 조회 스코프 토큰은 업로드 토큰과 분리한다. 업로드·분석 OAuth 설정은 `docs/deviation-youtube-upload.md`·`docs/deviation-youtube-analytics.md`.
 

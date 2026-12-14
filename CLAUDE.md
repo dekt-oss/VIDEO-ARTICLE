@@ -19,12 +19,11 @@
   (`docs/deviation-youtube-upload.md` 끝 절). **범위 밖 작업은 하지 않는다.**
 - **승인된 예외**(각 근거 문서가 정본, 세부는 `docs/CLAUDE_상세규칙.md` §범위):
   - **리포트 초안은 워커(`engine/report_draft.py`)가 정본이고 엣지는 폴백이다.** [초안 생성]·[재검사] 버튼은 둘 다 `report_draft_requests` 큐에 적재하고
-    엣지를 직접 부르지 않는다. 수집·채점은 일일 크론(`report.yml`·`engine.yml`). — `docs/deviation-cloud-draft.md`
+    엣지를 직접 부르지 않는다(예외: 기본 꺼짐인 `REPORT_DRAFT_EDGE_FALLBACK=true` 는 [초안 생성]만 엣지로 보내며 근거 게이트를 건너뛴다). 수집·채점은 일일 크론(`report.yml`·`engine.yml`). — `docs/deviation-cloud-draft.md`
   - 유튜브 업로드(버튼, 기본 비공개, 언어별 채널) — `docs/deviation-youtube-upload.md`. 성과 수집은 읽기 전용 — `docs/deviation-youtube-analytics.md`.
     **영어 논문 라인은 일시 중지**(영어 채널이 술째리고 채널이 됐다) — `docs/deviation-drinks-youtube-channel.md`
-  - **`webtoon` 은 9:16 실측(`sample-continuity` → `verify-aspect`) 전에는 운영에 쓰지 않는다** — `docs/수정명세서_웹툰버전_v1.md`.
-    `RENDER_BUDGET_CAP_USD` 는 잡 단위라 여러 버전·언어 총액은 ⑤ 확인 모달만 본다.
-  - **폐기됨:** `editorial` · 설명판형 `explainer` — 되살리지 않는다. `docs/deviation-drop-explainer-webtoon.md`
+  - `RENDER_BUDGET_CAP_USD` 는 잡 단위라 여러 버전·언어 총액은 ⑤ 확인 모달만 본다.
+  - **폐기됨:** `editorial` · 설명판형 `explainer` · 웹툰 `webtoon` — 되살리지 않는다(저장된 옛 지시서는 계속 열린다). `docs/deviation-drop-explainer-webtoon.md`
   - 모션그래픽 `motion`(리포트 전용): LLM 은 템플릿·칸만 고르고 숫자는 Fact Sheet 로 검문한다 — `docs/deviation-motion-graphics.md`
   - 하나 박사 대화형 `haru`(두 공장): 그림은 편당 최대 5장·실패 1회면 더 안 사고, 배경 사진은 정지가 기본 — `docs/deviation-haru-dialogue-engine.md`
   - 음성은 제미나이 전용(Edge 폐지, 실패는 잡 실패), 정본 `config.GEMINI_TTS_PRESETS` — `docs/deviation-line-voice-presets.md`
@@ -43,7 +42,7 @@
 - 리포트 화면의 페이지 번호는 Fact Sheet `source_page` 로 확인된 것만 낸다 — **지어낸 페이지 금지**.
 
 ## 지금 진행 중인 것 — 실사형(`photo`) 등급제
-세부(명세·진입점·프롬프트 계약·경고 분류)는 `docs/CLAUDE_상세규칙.md` §지금 진행 중인 것 — **photo 코드를 고치기 전에 읽는다.**
+세부(명세·진입점·프롬프트 계약·경고 분류)는 `docs/CLAUDE_상세규칙.md` §지금 진행 중인 것 — **photo 코드나 공통 Jev·경고 분류(`haru`·`motion` 도 쓴다)를 고치기 전에 읽는다.**
 - 남은 단계는 `docs/로드맵_실사형엔진_완성까지.md`. **G3(품질 판정) 전에는 "돌아간다"고만 말하고 "품질이 됐다"고 하지 않는다.**
 - **편 전체를 사기 전에 시퀀스 하나만 본다**(`python -m scripts.preview_sequence <directive_id>`). 화면만 바뀌면 `--reuse <지난 preview 폴더>` 로 0원 검증하고,
   최종본에 쓸 그림은 `--keep`(안 붙이면 다시 산다). 새 그림을 살 때만 비용을 말하고 승인을 받는다.

@@ -106,7 +106,10 @@ SUPABASE_SERVICE_KEY=    # 0031 이후 큐 쓰기용. 미설정이면 anon 폴�
 
 ## 6. 되돌리기
 
-1. Vercel 에서 `OPERATOR_KEY` 삭제 → 게이트 즉시 비활성(코드 변경 없이).
+> ⚠️ **2026-09-15 부터 1번은 반대로 동작한다.** `OPERATOR_KEY` 가 없으면 대시보드와 보호된 API 가 **전부 막힌다**(fail-closed, `web/middleware.ts`·`web/lib/apiGuard.ts`).
+> 접근이 막히면 키를 지우지 말고 Vercel 에 **올바른 `OPERATOR_KEY` 를 다시 넣고 재배포**한다. 아래는 당시 기록이며 2·3번은 큐 쓰기를 공개로 되돌리므로 장애 복구용으로 쓰지 않는다.
+
+1. (옛 동작) Vercel 에서 `OPERATOR_KEY` 삭제 → 게이트 즉시 비활성(코드 변경 없이).
 2. 네 테이블에 `for all to anon, authenticated using(true) with check(true)` 정책 재생성 → 0007 상태.
 3. `queueWriter(supabase)` 를 `supabase` 로 되돌리고 `SUPABASE_SERVICE_KEY` 삭제.
 
