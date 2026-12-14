@@ -8,4 +8,5 @@
 - [x] 장면 `python tools/build.py Y|I` → `npx --yes hyperframes@0.9.72 check --safe-zone reels`(둘 다 통과, 오류 0) → `render -o renders/sake-nihonshudo_{Y,I}.mp4`(v4.6: 유튜브 55.97초 · 인스타 56.10초)
 - [x] 썸네일 `python tools/thumbnail.py` → `renders/thumbnail.png`
 - [x] 설명란 `릴스_설명란.txt`·`유튜브_설명란.txt`, 고정 댓글 `고정댓글.txt`, 주도표 `주도표.md`
-- [ ] 소유자 시청 — 특히 4·5번 발음('오오카라구치'·'핫카이산 기조슈', 자동 받아쓰기가 다르게 들음) → 게시는 소유자 승인 후
+- [x] 게시(2026-12-14 소유자 "업로드 해줘", v4.6): 유튜브 공개 https://youtube.com/shorts/UvcttofVgTY · 인스타 릴스 https://www.instagram.com/reel/Dg7S5SYAEmG/ (첫 전송 400 → 같은 컨테이너 재전송 200, 3편과 같음) · 인스타 참여 댓글 게시(고정은 앱에서 손으로)
+- [ ] 소유자: 인스타 댓글 고정·유튜브 고정 댓글 달기, '주도' 댓글에 DM 으로 주도표 보내기(자동 DM 없음)
