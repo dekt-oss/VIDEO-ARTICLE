@@ -17,6 +17,8 @@ SPEED = 1.30                 # 이 편 전용 템포(엔진 기본 1.40 보다 �
 STYLE = ("다음 한국어 대본을 한국인 유튜브 쇼츠 내레이터 한 사람이 처음부터 끝까지 같은 목소리, 같은 높이, 같은 힘으로 읽어 주세요. "
          "표준 한국어 발음으로 또박또박, 받침을 정확히 살려 읽고 서두르거나 뭉개지 마세요. 외국어 억양 없이 자연스러운 서울말로 읽고, "
          "한 줄이 끝날 때마다 1초쯤 쉬세요:\n\n")
+# v4.6 소유자 '타이트하게': 문장 안의 쉼(0.3초 넘는 것)을 0.18초만 남기고 줄인다. 말소리는 건드리지 않는다(-40dB 밑 무음만).
+TIGHT = 'silenceremove=stop_periods=-1:stop_duration=0.3:stop_threshold=-40dB:stop_silence=0.18,'
 SNAP_DB, SNAP_MIN = -38, 0.10     # 자를 쉼 후보(받아쓰기 시각 근처의 짧은 쉼까지)
 vo = Path(__file__).resolve().parent.parent / 'assets' / 'vo'
 lines = [spoken(t) for _, _, t in BEATS]
@@ -95,7 +97,7 @@ cuts = []
 for e in exp:   # 예상 경계에 가장 가까운 쉼(길수록 약간 우대), 순서 유지
     cand = [g for g in gaps if not cuts or g[0] > cuts[-1] + 0.3]
     cuts.append(min(cand, key=lambda g: abs(g[0] - e) - 0.5 * g[1])[0])
-for arg in sys.argv:   # 손 고침: --fix=11:63.26 → 11번째 경계(대본 박자 10번째와 11번째 사이, 0부터 세면 10|11)를 63.26초로. 받아쓰기 시각이 틀렸을 때만(쉼 위치를 ffmpeg silencedetect 로 확인하고 쓴다)
+for arg in sys.argv:   # 손 고침: --fix=K:T → K번째 자른 곳(1부터, BEATS 목록 K-1 번과 K 번 사이)을 T초로. 여러 개는 쉼표. 받아쓰기 시각이 틀렸을 때만(쉼 위치를 ffmpeg silencedetect 로 확인하고 쓴다)
     if arg.startswith('--fix='):
         for kv in arg[6:].split(','):
             i, t = kv.split(':'); cuts[int(i) - 1] = float(t)
@@ -105,7 +107,7 @@ out = []
 for k, (sid, _, text) in enumerate(BEATS):
     path = vo / f'b{k:02d}.mp3'
     subprocess.run(['ffmpeg', '-y', '-v', 'error', '-ss', f'{bounds[k]:.3f}', '-t', f'{bounds[k + 1] - bounds[k]:.3f}', '-i', str(raw),
-                    '-filter:a', f'atempo={SPEED}', str(path)], check=True)   # 자르기는 입력 쪽(속도 바꾸기 전 시각)
+                    '-filter:a', f'{TIGHT}atempo={SPEED}', str(path)], check=True)   # 자르기는 입력 쪽(속도 바꾸기 전 시각)
     sec, head, end = voice_span(path)
     out.append({'k': k, 'sid': sid, 'file': f'assets/vo/b{k:02d}.mp3', 'sec': sec, 'head': head, 'end': end})
     print(k, sid, sec, spoken(text))

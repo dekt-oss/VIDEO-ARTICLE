@@ -24,8 +24,8 @@ IMG = 'assets/img/bottles/'
 
 # ---------- 시간표: 내레이션이 시계(3편과 같은 규칙) ----------
 VO_ALL = {v['sid']: v for v in json.loads((root / 'assets' / 'vo' / 'vo.json').read_text(encoding='utf-8'))}
-GAP, LEAD, TAIL = 0.1, {'duel': 0.15}, {'outro': 1.7}
-EXTRA = {('outro', 1): 0.6, ('duel', 0): 0.3, ('scale', 0): 0.2, ('pair', 1): 0.3, ('table', 0): 0.6, ('table', 1): 0.4}   # 그림을 볼 시간
+GAP, LEAD, TAIL = 0.05, {'duel': 0.0}, {'outro': 2.2}   # v4.6 소유자 '타이트하게': 0.1/0.15 → 0.05/0. 끝은 앱 화면을 읽을 2초가 필요해 2.2(check line_unread)
+EXTRA = {('outro', 0): 0.15, ('outro', 1): 0.5, ('pair', 1): 0.2, ('table', 0): 0.3, ('table', 1): 0.3}   # 그림을 볼 시간(v4.6 에서 줄임)
 ORDER = ['duel', 'scale', 'photo', 'shake', 'acid', 'pair', 'table', 'outro']
 BT, CAP, SCN = {}, {}, {}
 for w in ORDER:
@@ -44,7 +44,7 @@ for w in ORDER:
     ST[w] = round(_t, 2); _t += SCN[w]
 TOTAL = round(_t, 2)
 
-KW = [('일본주도', TOMATO), ('산도', TEAL), ('달콤', PINK), ('드라이', BLUE), ('단맛', PINK), ('술째리고', TOMATO), ('댓글', '#7C3AED')]
+KW = [('돈 날립니다', '#DC2626'), ('일본주도', TOMATO), ('산도', TEAL), ('달콤', PINK), ('드라이', BLUE), ('단맛', PINK), ('술째리고', TOMATO), ('댓글', '#7C3AED')]
 
 
 def color_kw(text):
@@ -92,6 +92,7 @@ CSS = f"""
     {FONTS}
     #root {{ position: absolute; inset: 0; overflow: hidden; font-family: 'Pretendard'; color: {NAVY}; }}
     .wrap {{ position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; clip-path: inset(424px 0 884px 0); }}
+    .cam {{ position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; transform-origin: 540px 730px; }}
     .capbox {{ position: absolute; left: 296px; width: 720px; top: 1052px; height: 176px; }}
     .captext {{ position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 800; font-size: 42px; line-height: 1.42; letter-spacing: -0.02em; color: {NAVY}; opacity: 0; }}
     .captext b {{ font-weight: 800; }}
@@ -132,8 +133,14 @@ def center_chip(i, text, y, bg=CREAM, color=NAVY, size=34):
 
 
 def wipe(w, D):
-    return (f'tl.fromTo("#{w}-wrap", {{ opacity: 0, filter: "blur(8px)" }}, {{ opacity: 1, filter: "blur(0px)", duration: 0.12, ease: "power4.out" }}, 0);'
-            f' tl.to("#{w}-wrap", {{ opacity: 0, filter: "blur(8px)", duration: 0.1, ease: "power2.in" }}, {round(D - 0.1, 2)});')
+    """v4.6: 장면 전환 = 옆에서 밀려 들어오고(0.14초) 옆으로 빠진다(0.1초) + 문장마다 카메라 펀치 인(컷 느낌)."""
+    js = (f'tl.set("#{w}-wrap", {{ opacity: 1 }}, 0);' if w == 'duel' else   # 첫 화면은 밀지 않고 바로(첫 프레임이 흐리면 안 됨)
+          f'tl.fromTo("#{w}-wrap", {{ opacity: 0, x: 140, filter: "blur(10px)" }}, {{ opacity: 1, x: 0, filter: "blur(0px)", duration: 0.14, ease: "power4.out" }}, 0);')
+    js += (f''
+          f' tl.to("#{w}-wrap", {{ opacity: 0, x: -140, filter: "blur(10px)", duration: 0.1, ease: "power2.in" }}, {round(D - 0.1, 2)});')
+    for t in BT[w][1:]:
+        js += f' tl.fromTo("#{w}-cam", {{ scale: 1.07 }}, {{ scale: 1, duration: 0.3, ease: "power3.out" }}, {round(t, 2)});'
+    return js
 
 
 def scene(w, body, js):
@@ -141,7 +148,7 @@ def scene(w, body, js):
   <style>{CSS}
   </style>
   <div id="root" data-composition-id="{w}" data-width="1080" data-height="1920">
-    <div id="{w}-wrap" class="wrap">{body}</div>
+    <div id="{w}-wrap" class="wrap"><div id="{w}-cam" class="cam">{body}</div></div>
     {caps(w)}
   </div>
   <script>
@@ -161,12 +168,18 @@ out = {}
 w = 'duel'; D = SCN[w]; b = BT[w]
 body = (card('du-l', 'sawanoi', 300, 470, 430) + card('du-r', 'kijoshu', 780, 470, 430)
         + tag('du-n0', '+12', 330, 500, BLUE, 80) + tag('du-n1', '−36', 800, 500, PINK, 80)
-        + center_chip('du-c0', '이 숫자 = 일본주도(日本酒度)', 930, YEL, NAVY, 40))
-js = [wipe(w, D), slide('#du-l', 0.05, -200, 0), slide('#du-r', 0.15, 200, 0),
-      pop('#du-n0', 0.6, -4), pop('#du-n1', 0.75, 4),   # v4.5: 훅부터 숫자를 보여 준다
-      'tl.to(["#du-l", "#du-r"], { rotation: 3, yoyo: true, repeat: 5, duration: 0.07 }, 1.0);',
-      'tl.to(["#du-n0", "#du-n1"], { scale: 1.18, yoyo: true, repeat: 1, duration: 0.18 }, ' + str(round(b[1] + 0.1, 2)) + ');',
-      pop('#du-c0', b[1] + 1.2)]
+        + f'<div style="position:absolute; left:0; right:0; top:640px; display:flex; justify-content:center;"><span id="du-st" style="display:inline-block; opacity:0; font-family:Wanted Sans; font-size:100px; color:#fff; background:#DC2626; border:8px solid {INK}; border-radius:22px; padding:0 34px; box-shadow:0 12px 0 rgba(0,0,0,0.4); white-space:nowrap;">돈 날림 주의!</span></div>'
+        + center_chip('du-c0', '이게 일본주도(日本酒度)!', 900, YEL, NAVY, 52))
+# v4.6 소유자 '도입부 타이트·자극적': 0초부터 병 + '돈 날림 주의!' 도장 쾅, 숫자는 0.4초에. 1번에서 숫자가 튀고 큰 칩.
+D1 = CAP[w][1][3]['end'] - CAP[w][1][3]['head']
+js = [wipe(w, D), slide('#du-l', 0.0, -200, 0, 0.25), slide('#du-r', 0.05, 200, 0, 0.25),
+      'tl.fromTo("#du-st", { opacity: 0, scale: 2.4, rotation: -14 }, { opacity: 1, scale: 1, rotation: -7, duration: 0.18, ease: "power4.in" }, 0.08);',
+      'tl.fromTo("#duel-cam", { x: -14 }, { x: 0, duration: 0.3, ease: "elastic.out(1.2, 0.3)" }, 0.26);',
+      pop('#du-n0', 0.4, -4), pop('#du-n1', 0.5, 4),
+      'tl.to(["#du-l", "#du-r"], { rotation: 3, yoyo: true, repeat: 5, duration: 0.07 }, 0.3);',
+      'tl.to("#du-st", { opacity: 0, scale: 0.85, duration: 0.15 }, ' + str(round(b[1] - 0.15, 2)) + ');',
+      'tl.to(["#du-n0", "#du-n1"], { scale: 1.25, yoyo: true, repeat: 1, duration: 0.16 }, ' + str(round(b[1] + 0.05, 2)) + ');',
+      pop('#du-c0', b[1] + round(D1 * 0.5, 2))]
 out[w] = scene(w, body, '\n    '.join(js))
 
 # ===================== 2 scale: 무게 숫자 → 숫자 줄 =====================
@@ -207,7 +220,7 @@ js = [wipe(w, D),
       *[f'tl.to("#sc-cu{k}", {{ y: 220, duration: 0.6 }}, {round(b[0] + 1.3, 2)});' for k in range(3)],
       pop('#sc-c0', b[0] + 1.5), pop('#sc-c1', b[0] + 2.2),
       hide(['#sc-c0', '#sc-c1'], b[1]),
-      f'tl.to("#{w}-wrap > svg", {{ opacity: 0, duration: 0.2 }}, {round(b[1] - 0.2, 2)});',
+      f'tl.to("#{w}-cam > svg", {{ opacity: 0, duration: 0.2 }}, {round(b[1] - 0.2, 2)});',
       show('#sc-line', b[1]), pop('#sc-l', b[1] + 0.9), pop('#sc-r', b[1] + 1.8), pop('#sc-c2', b[1] + 0.3)]
 out[w] = scene(w, body, '\n    '.join(js))
 
@@ -264,12 +277,13 @@ body = (f'<svg style="position:absolute;left:0;top:0" width="1080" height="1920"
         f'<g id="ac-two" opacity="0">{glass("ac-g1", 300, 2)}{glass("ac-g2", 780, 7)}</g></svg>'
         + chip('ac-c0', '산도 = 산의 양', 650, 600, '#ECFCCB', '#365314', 40)
         + chip('ac-c1', '당분 같음', 400, 470, CREAM, NAVY, 34)
-        + chip('ac-l', '산 적음', 210, 890, '#FCE7F3', '#9D174D') + chip('ac-r', '산 많음 → 더 드라이하게', 560, 890, '#DBEAFE', '#1E3A8A', 32))
+        + center_chip('ac-c3', "시큼함보다 '맛의 진하기'", 890, YEL, NAVY, 38)
+        + chip('ac-l', '산↓ 순하고 달게', 120, 890, '#FCE7F3', '#9D174D', 32) + chip('ac-r', '산↑ 진하고 드라이', 590, 890, '#DBEAFE', '#1E3A8A', 32))
 js = [wipe(w, D),
-      *[pop(f'#ac-g0-a{k}', b[0] + 1.0 + k * 0.18) for k in range(4)], pop('#ac-c0', b[0] + 1.6),
-      hide(['#ac-one', '#ac-c0'], b[1]), show('#ac-two', b[1]),
+      *[pop(f'#ac-g0-a{k}', b[0] + 0.5 + k * 0.12) for k in range(4)], pop('#ac-c0', b[0] + 0.8), pop('#ac-c3', b[0] + 1.6),
+      hide(['#ac-one', '#ac-c0', '#ac-c3'], b[1]), show('#ac-two', b[1]),
       *[show(f'#ac-g1-a{k}', b[1] + 0.3) for k in range(2)], *[pop(f'#ac-g2-a{k}', b[1] + 0.8 + k * 0.12) for k in range(7)],
-      pop('#ac-c1', b[1] + 0.2), pop('#ac-l', b[1] + 1.2), pop('#ac-r', b[1] + 1.4)]
+      pop('#ac-c1', b[1] + 0.2), pop('#ac-r', b[1] + 0.5), pop('#ac-l', b[1] + 1.6)]
 out[w] = scene(w, body, '\n    '.join(js))
 
 # ===================== 6 pair: 우라카스미 두 병 =====================
@@ -283,7 +297,8 @@ body = (src_badge('pa-src')
         + tag('pa-ta', '+1~+2', 140, 840, '#64748B', 54) + tag('pa-tb', '+1~+2', 640, 840, '#64748B', 54)
         + f'<div id="pa-eq" class="o" style="left:500px; top:600px; font-family:Wanted Sans; font-size:110px; color:{YEL}; -webkit-text-stroke:6px {INK}; paint-order:stroke fill;">=</div>'
         + chip('pa-sa', '산도 1.1', 360, 520, '#ECFCCB', '#365314', 40) + chip('pa-sb', '산도 1.5', 860 - 170, 470, '#BEF264', '#1A2E05', 44)
-        + bar('pa-ba', 470, 1.1, '#A3E635') + bar('pa-bb', 590, 1.5, '#65A30D'))
+        + bar('pa-ba', 470, 1.1, '#A3E635') + bar('pa-bb', 590, 1.5, '#65A30D')
+        + chip('pa-xa', '순한 느낌', 110, 958, '#FCE7F3', '#9D174D', 32) + chip('pa-xb', '진한 느낌', 740, 958, '#DBEAFE', '#1E3A8A', 32))
 js = [wipe(w, D), show('#pa-src', 0.1), slide('#pa-a', 0.05, -150, 0), slide('#pa-b', 0.15, 150, 0),
       show('#pa-na', 0.4), show('#pa-nb', 0.5),
       pop('#pa-ta', b[0] + 1.6), pop('#pa-tb', b[0] + 1.8), pop('#pa-eq', b[0] + 2.2),
@@ -291,7 +306,7 @@ js = [wipe(w, D), show('#pa-src', 0.1), slide('#pa-a', 0.05, -150, 0), slide('#p
       f'tl.to("#pa-a", {{ x: -90, duration: 0.3 }}, {b[1]}); tl.to("#pa-b", {{ x: 90, duration: 0.3 }}, {b[1]});',
       f'tl.fromTo("#pa-ba", {{ opacity: 1, scaleY: 0, transformOrigin: "50% 100%" }}, {{ scaleY: 1, duration: 0.5, ease: "power2.out" }}, {round(b[1] + 0.4, 2)});',
       f'tl.fromTo("#pa-bb", {{ opacity: 1, scaleY: 0, transformOrigin: "50% 100%" }}, {{ scaleY: 1, duration: 0.6, ease: "power2.out" }}, {round(b[1] + 0.9, 2)});',
-      pop('#pa-sa', b[1] + 0.6), pop('#pa-sb', b[1] + 1.1)]
+      pop('#pa-sa', b[1] + 0.6), pop('#pa-sb', b[1] + 1.1), pop('#pa-xa', b[1] + 1.7), pop('#pa-xb', b[1] + 1.9)]
 out[w] = scene(w, body, '\n    '.join(js))
 
 # ===================== 7 table: 대중 사케 주도표(7종, 전부 앱 사진) =====================
@@ -315,8 +330,8 @@ body = (f'<div id="tb-ax" class="o" style="left:{TX0 - 2}px; top:{RY - 10}px; wi
         + chip('tb-l', '← 달콤 쪽', 600, 446, '#FCE7F3', '#9D174D', 28) + chip('tb-r', '드라이 쪽 →', 770, 446, '#DBEAFE', '#1E3A8A', 28)
         + chip('tb-c', '마셔 봤다면 댓글로!', 300, 446, YEL, NAVY, 30))
 js = [wipe(w, D), show('#tb-ax', 0.05), pop('#tb-l', 0.2), pop('#tb-r', 0.3),
-      *[f'tl.fromTo("#tb-r{k}", {{ opacity: 0, x: -60 }}, {{ opacity: 1, x: 0, duration: 0.3, ease: "power2.out" }}, {round(0.3 + k * 0.28, 2)});' for k in range(7)],
-      show('#tb-ft', 2.4), hide(['#tb-l', '#tb-r'], b[1]), pop('#tb-c', b[1] + 0.1)]
+      *[f'tl.fromTo("#tb-r{k}", {{ opacity: 0, x: -60 }}, {{ opacity: 1, x: 0, duration: 0.3, ease: "power2.out" }}, {round(0.2 + k * 0.2, 2)});' for k in range(7)],
+      show('#tb-ft', 1.8), hide(['#tb-l', '#tb-r'], b[1]), pop('#tb-c', b[1] + 0.1)]
 out[w] = scene(w, body, '\n    '.join(js))
 
 # ===================== 8 outro =====================
@@ -367,8 +382,8 @@ for w, html in out.items():
     (comp / f'{w}.html').write_text(html, encoding='utf-8')
 
 # ---------- 고정 틀(3편과 같다) ----------
-CHAPTERS = [(0.0, '사케 고르는 숫자'), (ST['scale'], '일본주도란?'), (ST['photo'], '실제 병으로'), (ST['shake'], '그런데!'),
-            (ST['acid'], '산도란?'), (ST['pair'], '같은 주도, 다른 산도'), (ST['table'], '대중 사케 주도'), (ST['outro'], '술째리고'), (ST['outro'] + BT['outro'][1], '술째리고 앱')]
+CHAPTERS = [(0.0, '사케 라벨 이 숫자!'), (ST['scale'], '일본주도란?'), (ST['photo'], '실제 병으로'), (ST['shake'], '그런데!'),
+            (ST['acid'], '산도 = 맛의 진하기'), (ST['pair'], '같은 주도, 다른 산도'), (ST['table'], '대중 사케 주도'), (ST['outro'], '술째리고'), (ST['outro'] + BT['outro'][1], '술째리고 앱')]
 ch_html = ''.join(f'<div id="fr-ch{k}" class="ch">{t}</div>' for k, (s, t) in enumerate(CHAPTERS))
 ch_js = []
 for k, (s, t) in enumerate(CHAPTERS):
@@ -419,17 +434,17 @@ frame = f"""<template>
 
 # ---------- 소리: 내레이션 + 효과음(3편 소리 재사용, 배경음악 없음) ----------
 BW = lambda w, i: ST[w] + BT[w][i]
-SFX = [('whoosh', 0.05), ('whisky/stamp', 0.6), ('whisky/stamp', 0.75), ('whisky/heavy', 1.0),
-       ('whisky/tap', BW('duel', 1) + 0.1), ('ping', BW('duel', 1) + 1.2),
+SFX = [('impact-bass-2', 0.26), ('whisky/stamp', 0.26), ('whisky/stamp', 0.4), ('whisky/stamp', 0.5),
+       ('whisky/tap', BW('duel', 1) + 0.05), ('ping', BW('duel', 1) + round(D1 * 0.5, 2)),
        ('whoosh', ST['scale']), *[('whisky/tap', BW('scale', 0) + 0.75 + k * 0.35) for k in range(3)], ('whisky/barrel_knock', BW('scale', 0) + 1.2),
        ('whoosh-short', BW('scale', 1)), ('pop', BW('scale', 1) + 0.9), ('pop', BW('scale', 1) + 1.8),
        ('whoosh', ST['photo']), ('whisky/stamp', BW('photo', 0) + 0.5), ('ping', BW('photo', 0) + 1.6),
        ('whoosh-short', BW('photo', 1)), ('whisky/stamp', BW('photo', 1) + 0.5), ('sparkle', BW('photo', 1) + 1.8),
        ('impact-bass-2', ST['shake'] + 0.4), ('whisky/glass_set', ST['shake'] + 0.8),
-       ('whoosh', ST['acid']), *[('sake/fizz', BW('acid', 0) + 1.0)], ('whoosh-short', BW('acid', 1)), ('sake/fizz', BW('acid', 1) + 0.8), ('ping', BW('acid', 1) + 2.0),
+       ('whoosh', ST['acid']), *[('sake/fizz', BW('acid', 0) + 0.5)], ('ping', BW('acid', 0) + 1.6), ('whoosh-short', BW('acid', 1)), ('sake/fizz', BW('acid', 1) + 0.8), ('pop', BW('acid', 1) + 0.5), ('pop', BW('acid', 1) + 1.6),
        ('whoosh', ST['pair']), ('pop', BW('pair', 0) + 1.6), ('pop', BW('pair', 0) + 1.8), ('sake/ding', BW('pair', 0) + 2.2),
-       ('riser', BW('pair', 1) + 0.3), ('whisky/glass_set', BW('pair', 1) + 1.1),
-       ('whoosh', ST['table']), *[('whisky/tap', ST['table'] + 0.3 + k * 0.28) for k in range(7)], ('pop', BW('table', 1) + 0.1),
+       ('riser', BW('pair', 1) + 0.3), ('whisky/glass_set', BW('pair', 1) + 1.1), ('pop', BW('pair', 1) + 1.7), ('pop', BW('pair', 1) + 1.9),
+       ('whoosh', ST['table']), *[('whisky/tap', ST['table'] + 0.2 + k * 0.2) for k in range(7)], ('pop', BW('table', 1) + 0.1),
        ('whoosh', ST['outro'])]
 SFX += [('whoosh-short', BW('outro', 1)), ('whisky/coin', BW('outro', 1) + APP_FREEZE + 0.1)]
 SFX += ([('click', ST['outro'] + 1.0), ('sparkle', ST['outro'] + 1.05), ('click', ST['outro'] + 1.8), ('whisky/coin', ST['outro'] + 2.05)] if V == 'Y'

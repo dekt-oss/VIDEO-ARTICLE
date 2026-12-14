@@ -5,6 +5,7 @@
     @font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-ExtraBold.woff2'); font-weight: 800; }
     #root { position: absolute; inset: 0; overflow: hidden; font-family: 'Pretendard'; color: #1F2A44; }
     .wrap { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; clip-path: inset(424px 0 884px 0); }
+    .cam { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; transform-origin: 540px 730px; }
     .capbox { position: absolute; left: 296px; width: 720px; top: 1052px; height: 176px; }
     .captext { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 800; font-size: 42px; line-height: 1.42; letter-spacing: -0.02em; color: #1F2A44; opacity: 0; }
     .captext b { font-weight: 800; }
@@ -19,12 +20,12 @@
 
   </style>
   <div id="root" data-composition-id="shake" data-width="1080" data-height="1920">
-    <div id="shake-wrap" class="wrap"><div id="sh-a" class="card" style="left:119px; top:520px; width:123px; height:336px;"><img src="assets/img/bottles/sawanoi.png" style="height:300px;"></div><div id="sh-b" class="card" style="left:839px; top:520px; width:123px; height:336px;"><img src="assets/img/bottles/kijoshu.png" style="height:300px;"></div><svg id="sh-sign" class="o" style="left:390px; top:520px;" width="300" height="270" viewBox="0 0 300 270"><path d="M150 14 L288 256 H12 Z" fill="#FDE68A" stroke="#0E1525" stroke-width="12" stroke-linejoin="round"/><rect x="136" y="88" width="28" height="100" rx="12" fill="#0E1525"/><circle cx="150" cy="218" r="17" fill="#0E1525"/></svg><div id="sh-an" class="tag" style="left:120px; top:860px; background:#2563EB; font-size:52px;">+12</div><div id="sh-bn" class="tag" style="left:840px; top:860px; background:#DB2777; font-size:52px;">−36</div><div style="position:absolute; left:0; right:0; top:840px; display:flex; justify-content:center;"><span id="sh-c" class="chip" style="position:static; background:#FDE68A; color:#1F2A44; font-size:38px;">숫자 = 취향 보장? ✕</span></div></div>
+    <div id="shake-wrap" class="wrap"><div id="shake-cam" class="cam"><div id="sh-a" class="card" style="left:119px; top:520px; width:123px; height:336px;"><img src="assets/img/bottles/sawanoi.png" style="height:300px;"></div><div id="sh-b" class="card" style="left:839px; top:520px; width:123px; height:336px;"><img src="assets/img/bottles/kijoshu.png" style="height:300px;"></div><svg id="sh-sign" class="o" style="left:390px; top:520px;" width="300" height="270" viewBox="0 0 300 270"><path d="M150 14 L288 256 H12 Z" fill="#FDE68A" stroke="#0E1525" stroke-width="12" stroke-linejoin="round"/><rect x="136" y="88" width="28" height="100" rx="12" fill="#0E1525"/><circle cx="150" cy="218" r="17" fill="#0E1525"/></svg><div id="sh-an" class="tag" style="left:120px; top:860px; background:#2563EB; font-size:52px;">+12</div><div id="sh-bn" class="tag" style="left:840px; top:860px; background:#DB2777; font-size:52px;">−36</div><div style="position:absolute; left:0; right:0; top:840px; display:flex; justify-content:center;"><span id="sh-c" class="chip" style="position:static; background:#FDE68A; color:#1F2A44; font-size:38px;">숫자 = 취향 보장? ✕</span></div></div></div>
     <div class="capbox"><div id="shake-cap0" class="captext"><span>근데 숫자만 믿고 사면<br>취향과 다를 수 있어요!</span></div></div>
   </div>
   <script>
     const tl = gsap.timeline({ paused: true });
-    tl.fromTo("#shake-wrap", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.12, ease: "power4.out" }, 0); tl.to("#shake-wrap", { opacity: 0, filter: "blur(8px)", duration: 0.1, ease: "power2.in" }, 3.3);
+    tl.fromTo("#shake-wrap", { opacity: 0, x: 140, filter: "blur(10px)" }, { opacity: 1, x: 0, filter: "blur(0px)", duration: 0.14, ease: "power4.out" }, 0); tl.to("#shake-wrap", { opacity: 0, x: -140, filter: "blur(10px)", duration: 0.1, ease: "power2.in" }, 3.05);
     tl.to("#sh-a", { opacity: 1, duration: 0.25 }, 0.05);
     tl.to("#sh-b", { opacity: 1, duration: 0.25 }, 0.05);
     tl.to("#sh-an", { opacity: 1, duration: 0.25 }, 0.1);
@@ -33,7 +34,7 @@
     tl.to("#sh-sign", { rotation: 6, yoyo: true, repeat: 7, duration: 0.08, transformOrigin: "50% 100%" }, 0.8);
     tl.fromTo("#sh-c", { scale: 0.5, opacity: 0, rotation: -6 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.38, ease: "back.out(1.7)" }, 1.5);
     tl.fromTo("#shake-cap0", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 0.06);
-    tl.set({}, {}, 3.4);
+    tl.set({}, {}, 3.15);
     window.__timelines["shake"] = tl;
   </script>
 </template>
