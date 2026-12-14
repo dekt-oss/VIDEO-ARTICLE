@@ -106,8 +106,27 @@ def test_middleware_matcher_does_not_exempt_the_image_optimizer():
     assert not users, f"next/image 사용처가 생겼다 — 게이트 예외 여부를 다시 판단할 것: {users}"
 
 
+# 외부(메타) 웹훅이 직접 부르는 함수는 EDGE_INVOKE_SECRET 을 붙일 수 없다 — 대신 메타 서명(X-Hub-Signature-256)을
+# 핸들러 맨 앞에서 검사해야 한다. 예외는 여기 이름 있는 것만(docs/deviation-drinks-ig-comment-dm.md).
+WEBHOOK_SIGNED = {"ig-comment-dm"}
+
+
+def test_webhook_functions_check_the_meta_signature_first():
+    for name in WEBHOOK_SIGNED:
+        src = (ROOT / "supabase" / "functions" / name / "index.ts").read_text(encoding="utf-8")
+        serve = src.index("Deno.serve(")
+        post = src[serve:]
+        sig = post.index("signatureOk(")
+        # 서명 검사가 본문 해석(JSON.parse)·처리보다 먼저, 틀리면 401
+        assert sig < post.index("JSON.parse(") and sig < post.index("handleComment(")
+        assert 'status: 401' in post[sig:sig + 200]
+        assert 'if (!APP_SECRET' in src, "비밀키가 비면 전부 거절(fail-closed)해야 한다"
+
+
 def test_every_edge_function_requires_the_invoke_secret():
     for f in sorted((ROOT / "supabase" / "functions").glob("*/index.ts")):
+        if f.parent.name in WEBHOOK_SIGNED:
+            continue
         src = f.read_text(encoding="utf-8")
         assert "function callerCheck" in src, f.parent.name
         serve = src.index("Deno.serve(")

@@ -1,0 +1,198 @@
+{
+ "total": 50.29,
+ "gap": 0.1,
+ "lead": {
+  "bottle": 0.15
+ },
+ "tail": {
+  "quiz": 0.25,
+  "outro": 1.0
+ },
+ "min": {
+  "calendar": 3.0
+ },
+ "extra": {
+  "bottle:0": 0.25,
+  "bottle:1": 0.15,
+  "bottle:6": 0.25,
+  "outro:1": 0.4,
+  "thermo:1": 0.3,
+  "thermo:2": 0.15
+ },
+ "worlds": [
+  {
+   "id": "bottle",
+   "start": 0.0,
+   "dur": 23.25,
+   "beats": [
+    {
+     "k": 0,
+     "start_local": 0.15,
+     "speech": 2.538,
+     "media_start": 0.15
+    },
+    {
+     "k": 1,
+     "start_local": 3.038,
+     "speech": 3.053,
+     "media_start": 0.259
+    },
+    {
+     "k": 2,
+     "start_local": 6.341,
+     "speech": 3.477,
+     "media_start": 0.219
+    },
+    {
+     "k": 3,
+     "start_local": 9.918,
+     "speech": 3.462,
+     "media_start": 0.234
+    },
+    {
+     "k": 4,
+     "start_local": 13.48,
+     "speech": 2.737,
+     "media_start": 0.191
+    },
+    {
+     "k": 5,
+     "start_local": 16.317,
+     "speech": 3.211,
+     "media_start": 0.221
+    },
+    {
+     "k": 6,
+     "start_local": 19.628,
+     "speech": 3.233,
+     "media_start": 0.199
+    }
+   ]
+  },
+  {
+   "id": "calendar",
+   "start": 23.25,
+   "dur": 3.0,
+   "beats": [
+    {
+     "k": 7,
+     "start_local": 0.06,
+     "speech": 2.611,
+     "media_start": 0.245
+    }
+   ]
+  },
+  {
+   "id": "thermo",
+   "start": 26.25,
+   "dur": 9.24,
+   "beats": [
+    {
+     "k": 8,
+     "start_local": 0.06,
+     "speech": 2.639,
+     "media_start": 0.193
+    },
+    {
+     "k": 9,
+     "start_local": 2.799,
+     "speech": 2.892,
+     "media_start": 0.204
+    },
+    {
+     "k": 10,
+     "start_local": 6.091,
+     "speech": 2.863,
+     "media_start": 0.161
+    }
+   ]
+  },
+  {
+   "id": "fridge",
+   "start": 35.49,
+   "dur": 3.3,
+   "beats": [
+    {
+     "k": 11,
+     "start_local": 0.06,
+     "speech": 3.104,
+     "media_start": 0.112
+    }
+   ]
+  },
+  {
+   "id": "quiz",
+   "start": 38.79,
+   "dur": 3.35,
+   "beats": [
+    {
+     "k": 12,
+     "start_local": 0.06,
+     "speech": 2.944,
+     "media_start": 0.08
+    }
+   ]
+  },
+  {
+   "id": "outro",
+   "start": 42.14,
+   "dur": 8.15,
+   "beats": [
+    {
+     "k": 13,
+     "start_local": 0.06,
+     "speech": 3.461,
+     "media_start": 0.115
+    },
+    {
+     "k": 14,
+     "start_local": 3.621,
+     "speech": 3.034,
+     "media_start": 0.11
+    }
+   ]
+  }
+ ],
+ "chapters": [
+  {
+   "start": 0.0,
+   "title": "오픈한 사케 해부"
+  },
+  {
+   "start": 3.04,
+   "title": "체험담"
+  },
+  {
+   "start": 16.32,
+   "title": "공식 자료"
+  },
+  {
+   "start": 23.25,
+   "title": "오픈 후 보관법"
+  },
+  {
+   "start": 26.25,
+   "title": "진짜 적은?"
+  },
+  {
+   "start": 32.34,
+   "title": "히네카란?"
+  },
+  {
+   "start": 35.49,
+   "title": "차갑게, 어둡게"
+  },
+  {
+   "start": 38.79,
+   "title": "퀴즈 타임"
+  },
+  {
+   "start": 42.14,
+   "title": "술째리고"
+  },
+  {
+   "start": 45.76,
+   "title": "술째리고 앱"
+  }
+ ]
+}

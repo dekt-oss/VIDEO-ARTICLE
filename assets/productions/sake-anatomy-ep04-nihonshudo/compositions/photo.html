@@ -1,0 +1,48 @@
+<template>
+  <style>
+    @font-face { font-family: 'Wanted Sans'; src: url('assets/fonts/WantedSans-ExtraBold.otf'); font-weight: 800; }
+    @font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-Bold.woff2'); font-weight: 700; }
+    @font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-ExtraBold.woff2'); font-weight: 800; }
+    #root { position: absolute; inset: 0; overflow: hidden; font-family: 'Pretendard'; color: #1F2A44; }
+    .wrap { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; clip-path: inset(424px 0 884px 0); }
+    .cam { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; transform-origin: 540px 730px; }
+    .capbox { position: absolute; left: 296px; width: 720px; top: 1052px; height: 176px; }
+    .captext { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 800; font-size: 42px; line-height: 1.42; letter-spacing: -0.02em; color: #1F2A44; opacity: 0; }
+    .captext b { font-weight: 800; }
+    .o { position: absolute; opacity: 0; }
+    .card { position: absolute; background: #fff; border: 5px solid #0E1525; border-radius: 26px; box-shadow: 0 12px 0 rgba(0,0,0,0.35); display: flex; align-items: center; justify-content: center; opacity: 0; }
+    .card img { display: block; }
+    .name { position: absolute; left: 0; right: 0; text-align: center; white-space: nowrap; font-weight: 800; font-size: 30px; color: #FFF8EE; }
+    .tag { position: absolute; font-family: 'Wanted Sans'; font-weight: 800; color: #fff; border: 5px solid #0E1525; border-radius: 22px; padding: 2px 22px; white-space: nowrap; box-shadow: 0 8px 0 rgba(0,0,0,0.3); opacity: 0; }
+    .chip { position: absolute; white-space: nowrap; font-weight: 800; font-size: 34px; padding: 6px 20px; border-radius: 16px; border: 4px solid #0E1525; background: #FFF8EE; color: #1F2A44; opacity: 0; }
+    .src { position: absolute; z-index: 5; left: 84px; top: 446px; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; font-weight: 800; font-size: 30px; padding: 4px 16px 4px 10px; border-radius: 12px; border: 3px solid #0E1525; background: #D6F5EE; color: #0F4F47; opacity: 0; }
+    .note { position: absolute; white-space: nowrap; font-weight: 700; font-size: 24px; color: #FFF8EE; background: rgba(14,21,37,0.72); border-radius: 10px; padding: 3px 12px; opacity: 0; }
+
+  </style>
+  <div id="root" data-composition-id="photo" data-width="1080" data-height="1920">
+    <div id="photo-wrap" class="wrap"><div id="photo-cam" class="cam"><div id="ph-src" class="src"><svg width="28" height="28" viewBox="0 0 30 30"><path d="M6 2 h13 l6 6 v20 h-19 z" fill="#0F766E"/><path d="M10 13 h11 M10 18 h11 M10 23 h7" stroke="#fff" stroke-width="2.5"/></svg>양조장 공식값</div><div id="ph-a" class="card" style="left:234px; top:470px; width:193px; height:576px;"><img src="assets/img/bottles/sawanoi.png" style="height:540px;"></div><div id="ph-an" class="tag" style="left:580px; top:520px; background:#2563EB; font-size:96px;">+12</div><div id="ph-ah" class="o" style="left:248px; top:812px; width:164px; height:194px; border:7px solid #C2410C; border-radius:18px;"></div><div id="ph-ac" class="chip" style="left:560px; top:700px; background:#DBEAFE; color:#1E3A8A; font-size:38px;">大辛口 = 아주 드라이</div><div id="ph-al" class="note" style="left:560px; top:790px; font-size:30px;">사와노이 혼조조 오오카라구치</div><div id="ph-b" class="card" style="left:234px; top:470px; width:193px; height:576px;"><img src="assets/img/bottles/kijoshu.png" style="height:540px;"></div><div id="ph-bn" class="tag" style="left:580px; top:520px; background:#DB2777; font-size:96px;">−36</div><div id="ph-bc" class="chip" style="left:560px; top:700px; background:#FCE7F3; color:#9D174D; font-size:38px;">공식: 上品な甘さ</div><div id="ph-bl" class="note" style="left:560px; top:790px; font-size:30px;">핫카이산 기조슈(貴醸酒)</div><div id="ph-bt" class="note" style="left:560px; top:846px; font-size:28px;">= 품위 있는 단맛</div><div id="ph-bv" class="note" style="left:560px; top:960px; font-size:28px;">사진: 연도 표기 병</div></div></div>
+    <div class="capbox"><div id="photo-cap0" class="captext"><span>+12 사와노이 오오카라구치는<br>이름 뜻부터 '아주 <b style="color:#2563EB">드라이</b>'!</span></div><div id="photo-cap1" class="captext"><span>−36 핫카이산 기조슈는<br>공식 설명부터 '<b style="color:#DB2777">단맛</b>'!</span></div></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#photo-wrap", { opacity: 0, x: 140, filter: "blur(10px)" }, { opacity: 1, x: 0, filter: "blur(0px)", duration: 0.14, ease: "power4.out" }, 0); tl.to("#photo-wrap", { opacity: 0, x: -140, filter: "blur(10px)", duration: 0.1, ease: "power2.in" }, 7.73); tl.fromTo("#photo-cam", { scale: 1.07 }, { scale: 1, duration: 0.3, ease: "power3.out" }, 3.83);
+    tl.to("#ph-src", { opacity: 1, duration: 0.25 }, 0.1);
+    tl.fromTo("#ph-a", { opacity: 0, x: 0, y: 80 }, { opacity: 1, x: 0, y: 0, duration: 0.4, ease: "back.out(1.3)" }, 0.05);
+    tl.fromTo("#ph-an", { scale: 0.5, opacity: 0, rotation: -10 }, { scale: 1, opacity: 1, rotation: -4, duration: 0.38, ease: "back.out(1.7)" }, 0.56);
+    tl.to("#ph-al", { opacity: 1, duration: 0.25 }, 0.76);
+    tl.fromTo("#ph-ah", { opacity: 0, scale: 1.3 }, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2)" }, 1.66);
+    tl.fromTo("#ph-ac", { scale: 0.5, opacity: 0, rotation: -6 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.38, ease: "back.out(1.7)" }, 1.96);
+    tl.to(["#ph-a", "#ph-an", "#ph-ah", "#ph-ac", "#ph-al"], { opacity: 0, duration: 0.2 }, 3.63);
+    tl.fromTo("#ph-b", { opacity: 0, x: 0, y: 80 }, { opacity: 1, x: 0, y: 0, duration: 0.4, ease: "back.out(1.3)" }, 3.83);
+    tl.fromTo("#ph-bn", { scale: 0.5, opacity: 0, rotation: -2 }, { scale: 1, opacity: 1, rotation: 4, duration: 0.38, ease: "back.out(1.7)" }, 4.33);
+    tl.to("#ph-bl", { opacity: 1, duration: 0.25 }, 4.54);
+    tl.fromTo("#ph-bc", { scale: 0.5, opacity: 0, rotation: -6 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.38, ease: "back.out(1.7)" }, 5.63);
+    tl.to("#ph-bt", { opacity: 1, duration: 0.25 }, 6.04);
+    tl.to("#ph-bv", { opacity: 1, duration: 0.25 }, 4.74);
+    tl.fromTo("#photo-cap0", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 0.06);
+    tl.to("#photo-cap0", { opacity: 0, filter: "blur(6px)", duration: 0.12, ease: "power2.in" }, 3.715);
+    tl.fromTo("#photo-cap1", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 3.835);
+    tl.set({}, {}, 7.83);
+    window.__timelines["photo"] = tl;
+  </script>
+</template>

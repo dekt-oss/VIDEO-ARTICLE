@@ -1,0 +1,55 @@
+<template>
+  <style>
+    @font-face { font-family: 'Wanted Sans'; src: url('assets/fonts/WantedSans-ExtraBold.otf'); font-weight: 800; }
+    @font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-Bold.woff2'); font-weight: 700; }
+    @font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-ExtraBold.woff2'); font-weight: 800; }
+    #root { position: absolute; inset: 0; overflow: hidden; font-family: 'Pretendard'; color: #1F2A44; }
+    .wrap { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; clip-path: inset(424px 0 884px 0); }
+    .cam { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; transform-origin: 540px 730px; }
+    .capbox { position: absolute; left: 296px; width: 720px; top: 1052px; height: 176px; }
+    .captext { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 800; font-size: 42px; line-height: 1.42; letter-spacing: -0.02em; color: #1F2A44; opacity: 0; }
+    .captext b { font-weight: 800; }
+    .o { position: absolute; opacity: 0; }
+    .card { position: absolute; background: #fff; border: 5px solid #0E1525; border-radius: 26px; box-shadow: 0 12px 0 rgba(0,0,0,0.35); display: flex; align-items: center; justify-content: center; opacity: 0; }
+    .card img { display: block; }
+    .name { position: absolute; left: 0; right: 0; text-align: center; white-space: nowrap; font-weight: 800; font-size: 30px; color: #FFF8EE; }
+    .tag { position: absolute; font-family: 'Wanted Sans'; font-weight: 800; color: #fff; border: 5px solid #0E1525; border-radius: 22px; padding: 2px 22px; white-space: nowrap; box-shadow: 0 8px 0 rgba(0,0,0,0.3); opacity: 0; }
+    .chip { position: absolute; white-space: nowrap; font-weight: 800; font-size: 34px; padding: 6px 20px; border-radius: 16px; border: 4px solid #0E1525; background: #FFF8EE; color: #1F2A44; opacity: 0; }
+    .src { position: absolute; z-index: 5; left: 84px; top: 446px; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; font-weight: 800; font-size: 30px; padding: 4px 16px 4px 10px; border-radius: 12px; border: 3px solid #0E1525; background: #D6F5EE; color: #0F4F47; opacity: 0; }
+    .note { position: absolute; white-space: nowrap; font-weight: 700; font-size: 24px; color: #FFF8EE; background: rgba(14,21,37,0.72); border-radius: 10px; padding: 3px 12px; opacity: 0; }
+
+  </style>
+  <div id="root" data-composition-id="acid" data-width="1080" data-height="1920">
+    <div id="acid-wrap" class="wrap"><div id="acid-cam" class="cam"><svg style="position:absolute;left:0;top:0" width="1080" height="1920" viewBox="0 0 1080 1920"><g id="ac-one"><g id="ac-g0"><path d="M430 560 L450 860 H630 L650 560 Z" fill="#E0F2FE" fill-opacity="0.35" stroke="#FFF8EE" stroke-width="7" stroke-linejoin="round"/><path d="M437 640 L450 860 H630 L643 640 Z" fill="#FDF6D8" fill-opacity="0.9"/><rect x="465" y="800" width="40" height="40" rx="5" fill="#fff" stroke="#0E1525" stroke-width="4"/><rect x="517" y="800" width="40" height="40" rx="5" fill="#fff" stroke="#0E1525" stroke-width="4"/><rect x="569" y="800" width="40" height="40" rx="5" fill="#fff" stroke="#0E1525" stroke-width="4"/><circle id="ac-g0-a0" cx="480" cy="680" r="15" fill="#A3E635" stroke="#0E1525" stroke-width="4" opacity="0"/><circle id="ac-g0-a1" cx="527" cy="711" r="15" fill="#A3E635" stroke="#0E1525" stroke-width="4" opacity="0"/><circle id="ac-g0-a2" cx="574" cy="742" r="15" fill="#A3E635" stroke="#0E1525" stroke-width="4" opacity="0"/><circle id="ac-g0-a3" cx="496" cy="773" r="15" fill="#A3E635" stroke="#0E1525" stroke-width="4" opacity="0"/></g></g><g id="ac-two" opacity="0"><g id="ac-g1"><path d="M190 560 L210 860 H390 L410 560 Z" fill="#E0F2FE" fill-opacity="0.35" stroke="#FFF8EE" stroke-width="7" stroke-linejoin="round"/><path d="M197 640 L210 860 H390 L403 640 Z" fill="#FDF6D8" fill-opacity="0.9"/><rect x="225" y="800" width="40" height="40" rx="5" fill="#fff" stroke="#0E1525" stroke-width="4"/><rect x="277" y="800" width="40" height="40" rx="5" fill="#fff" stroke="#0E1525" stroke-width="4"/><rect x="329" y="800" width="40" height="40" rx="5" fill="#fff" stroke="#0E1525" stroke-width="4"/><circle id="ac-g1-a0" cx="240" cy="680" r="15" fill="#A3E635" stroke="#0E1525" stroke-width="4" opacity="0"/><circle id="ac-g1-a1" cx="287" cy="711" r="15" fill="#A3E635" stroke="#0E1525" stroke-width="4" opacity="0"/></g><g id="ac-g2"><path d="M670 560 L690 860 H870 L890 560 Z" fill="#E0F2FE" fill-opacity="0.35" stroke="#FFF8EE" stroke-width="7" stroke-linejoin="round"/><path d="M677 640 L690 860 H870 L883 640 Z" fill="#FDF6D8" fill-opacity="0.9"/><rect x="705" y="800" width="40" height="40" rx="5" fill="#fff" stroke="#0E1525" stroke-width="4"/><rect x="757" y="800" width="40" height="40" rx="5" fill="#fff" stroke="#0E1525" stroke-width="4"/><rect x="809" y="800" width="40" height="40" rx="5" fill="#fff" stroke="#0E1525" stroke-width="4"/><circle id="ac-g2-a0" cx="720" cy="680" r="15" fill="#A3E635" stroke="#0E1525" stroke-width="4" opacity="0"/><circle id="ac-g2-a1" cx="767" cy="711" r="15" fill="#A3E635" stroke="#0E1525" stroke-width="4" opacity="0"/><circle id="ac-g2-a2" cx="814" cy="742" r="15" fill="#A3E635" stroke="#0E1525" stroke-width="4" opacity="0"/><circle id="ac-g2-a3" cx="736" cy="773" r="15" fill="#A3E635" stroke="#0E1525" stroke-width="4" opacity="0"/><circle id="ac-g2-a4" cx="783" cy="704" r="15" fill="#A3E635" stroke="#0E1525" stroke-width="4" opacity="0"/><circle id="ac-g2-a5" cx="830" cy="735" r="15" fill="#A3E635" stroke="#0E1525" stroke-width="4" opacity="0"/><circle id="ac-g2-a6" cx="752" cy="766" r="15" fill="#A3E635" stroke="#0E1525" stroke-width="4" opacity="0"/></g></g></svg><div id="ac-c0" class="chip" style="left:650px; top:600px; background:#ECFCCB; color:#365314; font-size:40px;">산도 = 산의 양</div><div id="ac-c1" class="chip" style="left:400px; top:470px; background:#FFF8EE; color:#1F2A44; font-size:34px;">당분 같음</div><div style="position:absolute; left:0; right:0; top:890px; display:flex; justify-content:center;"><span id="ac-c3" class="chip" style="position:static; background:#FDE68A; color:#1F2A44; font-size:38px;">시큼함보다 '맛의 진하기'</span></div><div id="ac-l" class="chip" style="left:120px; top:890px; background:#FCE7F3; color:#9D174D; font-size:32px;">산↓ 순하고 달게</div><div id="ac-r" class="chip" style="left:590px; top:890px; background:#DBEAFE; color:#1E3A8A; font-size:32px;">산↑ 진하고 드라이</div></div></div>
+    <div class="capbox"><div id="acid-cap0" class="captext"><span>'<b style="color:#0F766E">산도</b>'도 꼭 봐야 해요.<br>시큼함보다 '맛의 진하기'!</span></div><div id="acid-cap1" class="captext"><span>산이 많으면 진하고 <b style="color:#2563EB">드라이</b>,<br>적으면 순하고 달게 느껴져요.</span></div></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#acid-wrap", { opacity: 0, x: 140, filter: "blur(10px)" }, { opacity: 1, x: 0, filter: "blur(0px)", duration: 0.14, ease: "power4.out" }, 0); tl.to("#acid-wrap", { opacity: 0, x: -140, filter: "blur(10px)", duration: 0.1, ease: "power2.in" }, 7.21); tl.fromTo("#acid-cam", { scale: 1.07 }, { scale: 1, duration: 0.3, ease: "power3.out" }, 3.47);
+    tl.fromTo("#ac-g0-a0", { scale: 0.5, opacity: 0, rotation: -6 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.38, ease: "back.out(1.7)" }, 0.56);
+    tl.fromTo("#ac-g0-a1", { scale: 0.5, opacity: 0, rotation: -6 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.38, ease: "back.out(1.7)" }, 0.68);
+    tl.fromTo("#ac-g0-a2", { scale: 0.5, opacity: 0, rotation: -6 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.38, ease: "back.out(1.7)" }, 0.8);
+    tl.fromTo("#ac-g0-a3", { scale: 0.5, opacity: 0, rotation: -6 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.38, ease: "back.out(1.7)" }, 0.92);
+    tl.fromTo("#ac-c0", { scale: 0.5, opacity: 0, rotation: -6 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.38, ease: "back.out(1.7)" }, 0.86);
+    tl.fromTo("#ac-c3", { scale: 0.5, opacity: 0, rotation: -6 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.38, ease: "back.out(1.7)" }, 1.66);
+    tl.to(["#ac-one", "#ac-c0", "#ac-c3"], { opacity: 0, duration: 0.2 }, 3.27);
+    tl.to("#ac-two", { opacity: 1, duration: 0.25 }, 3.47);
+    tl.to("#ac-g1-a0", { opacity: 1, duration: 0.25 }, 3.77);
+    tl.to("#ac-g1-a1", { opacity: 1, duration: 0.25 }, 3.77);
+    tl.fromTo("#ac-g2-a0", { scale: 0.5, opacity: 0, rotation: -6 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.38, ease: "back.out(1.7)" }, 4.27);
+    tl.fromTo("#ac-g2-a1", { scale: 0.5, opacity: 0, rotation: -6 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.38, ease: "back.out(1.7)" }, 4.39);
+    tl.fromTo("#ac-g2-a2", { scale: 0.5, opacity: 0, rotation: -6 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.38, ease: "back.out(1.7)" }, 4.51);
+    tl.fromTo("#ac-g2-a3", { scale: 0.5, opacity: 0, rotation: -6 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.38, ease: "back.out(1.7)" }, 4.63);
+    tl.fromTo("#ac-g2-a4", { scale: 0.5, opacity: 0, rotation: -6 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.38, ease: "back.out(1.7)" }, 4.75);
+    tl.fromTo("#ac-g2-a5", { scale: 0.5, opacity: 0, rotation: -6 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.38, ease: "back.out(1.7)" }, 4.87);
+    tl.fromTo("#ac-g2-a6", { scale: 0.5, opacity: 0, rotation: -6 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.38, ease: "back.out(1.7)" }, 4.99);
+    tl.fromTo("#ac-c1", { scale: 0.5, opacity: 0, rotation: -6 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.38, ease: "back.out(1.7)" }, 3.67);
+    tl.fromTo("#ac-r", { scale: 0.5, opacity: 0, rotation: -6 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.38, ease: "back.out(1.7)" }, 3.97);
+    tl.fromTo("#ac-l", { scale: 0.5, opacity: 0, rotation: -6 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.38, ease: "back.out(1.7)" }, 5.07);
+    tl.fromTo("#acid-cap0", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 0.06);
+    tl.to("#acid-cap0", { opacity: 0, filter: "blur(6px)", duration: 0.12, ease: "power2.in" }, 3.346);
+    tl.fromTo("#acid-cap1", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 3.466);
+    tl.set({}, {}, 7.31);
+    window.__timelines["acid"] = tl;
+  </script>
+</template>

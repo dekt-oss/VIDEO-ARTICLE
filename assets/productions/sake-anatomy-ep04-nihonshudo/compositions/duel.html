@@ -1,0 +1,45 @@
+<template>
+  <style>
+    @font-face { font-family: 'Wanted Sans'; src: url('assets/fonts/WantedSans-ExtraBold.otf'); font-weight: 800; }
+    @font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-Bold.woff2'); font-weight: 700; }
+    @font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-ExtraBold.woff2'); font-weight: 800; }
+    #root { position: absolute; inset: 0; overflow: hidden; font-family: 'Pretendard'; color: #1F2A44; }
+    .wrap { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; clip-path: inset(424px 0 884px 0); }
+    .cam { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; transform-origin: 540px 730px; }
+    .capbox { position: absolute; left: 296px; width: 720px; top: 1052px; height: 176px; }
+    .captext { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 800; font-size: 42px; line-height: 1.42; letter-spacing: -0.02em; color: #1F2A44; opacity: 0; }
+    .captext b { font-weight: 800; }
+    .o { position: absolute; opacity: 0; }
+    .card { position: absolute; background: #fff; border: 5px solid #0E1525; border-radius: 26px; box-shadow: 0 12px 0 rgba(0,0,0,0.35); display: flex; align-items: center; justify-content: center; opacity: 0; }
+    .card img { display: block; }
+    .name { position: absolute; left: 0; right: 0; text-align: center; white-space: nowrap; font-weight: 800; font-size: 30px; color: #FFF8EE; }
+    .tag { position: absolute; font-family: 'Wanted Sans'; font-weight: 800; color: #fff; border: 5px solid #0E1525; border-radius: 22px; padding: 2px 22px; white-space: nowrap; box-shadow: 0 8px 0 rgba(0,0,0,0.3); opacity: 0; }
+    .chip { position: absolute; white-space: nowrap; font-weight: 800; font-size: 34px; padding: 6px 20px; border-radius: 16px; border: 4px solid #0E1525; background: #FFF8EE; color: #1F2A44; opacity: 0; }
+    .src { position: absolute; z-index: 5; left: 84px; top: 446px; display: inline-flex; align-items: center; gap: 8px; white-space: nowrap; font-weight: 800; font-size: 30px; padding: 4px 16px 4px 10px; border-radius: 12px; border: 3px solid #0E1525; background: #D6F5EE; color: #0F4F47; opacity: 0; }
+    .note { position: absolute; white-space: nowrap; font-weight: 700; font-size: 24px; color: #FFF8EE; background: rgba(14,21,37,0.72); border-radius: 10px; padding: 3px 12px; opacity: 0; }
+
+  </style>
+  <div id="root" data-composition-id="duel" data-width="1080" data-height="1920">
+    <div id="duel-wrap" class="wrap"><div id="duel-cam" class="cam"><div id="du-l" class="card" style="left:220px; top:470px; width:161px; height:466px;"><img src="assets/img/bottles/sawanoi.png" style="height:430px;"></div><div id="du-r" class="card" style="left:700px; top:470px; width:161px; height:466px;"><img src="assets/img/bottles/kijoshu.png" style="height:430px;"></div><div id="du-n0" class="tag" style="left:330px; top:500px; background:#2563EB; font-size:80px;">+12</div><div id="du-n1" class="tag" style="left:800px; top:500px; background:#DB2777; font-size:80px;">−36</div><div style="position:absolute; left:0; right:0; top:640px; display:flex; justify-content:center;"><span id="du-st" style="display:inline-block; opacity:0; font-family:Wanted Sans; font-size:100px; color:#fff; background:#DC2626; border:8px solid #0E1525; border-radius:22px; padding:0 34px; box-shadow:0 12px 0 rgba(0,0,0,0.4); white-space:nowrap;">돈 날림 주의!</span></div><div style="position:absolute; left:0; right:0; top:900px; display:flex; justify-content:center;"><span id="du-c0" class="chip" style="position:static; background:#FDE68A; color:#1F2A44; font-size:52px;">이게 일본주도(日本酒度)!</span></div></div></div>
+    <div class="capbox"><div id="duel-cap0" class="captext"><span>이거 모르고 사케 사면<br><b style="color:#DC2626">돈 날립니다</b>!</span></div><div id="duel-cap1" class="captext"><span>+12, −36! 이게 바로<br>'<b style="color:#C2410C">일본주도</b>'예요!</span></div></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.set("#duel-wrap", { opacity: 1 }, 0); tl.to("#duel-wrap", { opacity: 0, x: -140, filter: "blur(10px)", duration: 0.1, ease: "power2.in" }, 6.26); tl.fromTo("#duel-cam", { scale: 1.07 }, { scale: 1, duration: 0.3, ease: "power3.out" }, 2.33);
+    tl.fromTo("#du-l", { opacity: 0, x: -200, y: 0 }, { opacity: 1, x: 0, y: 0, duration: 0.25, ease: "back.out(1.3)" }, 0.0);
+    tl.fromTo("#du-r", { opacity: 0, x: 200, y: 0 }, { opacity: 1, x: 0, y: 0, duration: 0.25, ease: "back.out(1.3)" }, 0.05);
+    tl.fromTo("#du-st", { opacity: 0, scale: 2.4, rotation: -14 }, { opacity: 1, scale: 1, rotation: -7, duration: 0.18, ease: "power4.in" }, 0.08);
+    tl.fromTo("#duel-cam", { x: -14 }, { x: 0, duration: 0.3, ease: "elastic.out(1.2, 0.3)" }, 0.26);
+    tl.fromTo("#du-n0", { scale: 0.5, opacity: 0, rotation: -10 }, { scale: 1, opacity: 1, rotation: -4, duration: 0.38, ease: "back.out(1.7)" }, 0.4);
+    tl.fromTo("#du-n1", { scale: 0.5, opacity: 0, rotation: -2 }, { scale: 1, opacity: 1, rotation: 4, duration: 0.38, ease: "back.out(1.7)" }, 0.5);
+    tl.to(["#du-l", "#du-r"], { rotation: 3, yoyo: true, repeat: 5, duration: 0.07 }, 0.3);
+    tl.to("#du-st", { opacity: 0, scale: 0.85, duration: 0.15 }, 2.18);
+    tl.to(["#du-n0", "#du-n1"], { scale: 1.25, yoyo: true, repeat: 1, duration: 0.16 }, 2.38);
+    tl.fromTo("#du-c0", { scale: 0.5, opacity: 0, rotation: -6 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.38, ease: "back.out(1.7)" }, 4.3);
+    tl.set("#duel-cap0", { opacity: 1 }, 0);
+    tl.to("#duel-cap0", { opacity: 0, filter: "blur(6px)", duration: 0.12, ease: "power2.in" }, 2.213);
+    tl.fromTo("#duel-cap1", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 2.333);
+    tl.set({}, {}, 6.36);
+    window.__timelines["duel"] = tl;
+  </script>
+</template>
