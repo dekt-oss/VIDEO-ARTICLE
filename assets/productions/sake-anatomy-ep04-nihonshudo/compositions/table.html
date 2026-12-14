@@ -24,7 +24,7 @@
   </div>
   <script>
     const tl = gsap.timeline({ paused: true });
-    tl.fromTo("#table-wrap", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.12, ease: "power4.out" }, 0); tl.to("#table-wrap", { opacity: 0, filter: "blur(8px)", duration: 0.1, ease: "power2.in" }, 6.68);
+    tl.fromTo("#table-wrap", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.12, ease: "power4.out" }, 0); tl.to("#table-wrap", { opacity: 0, filter: "blur(8px)", duration: 0.1, ease: "power2.in" }, 7.5);
     tl.to("#tb-ax", { opacity: 1, duration: 0.25 }, 0.05);
     tl.fromTo("#tb-l", { scale: 0.5, opacity: 0, rotation: -6 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.38, ease: "back.out(1.7)" }, 0.2);
     tl.fromTo("#tb-r", { scale: 0.5, opacity: 0, rotation: -6 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.38, ease: "back.out(1.7)" }, 0.3);
@@ -36,12 +36,12 @@
     tl.fromTo("#tb-r5", { opacity: 0, x: -60 }, { opacity: 1, x: 0, duration: 0.3, ease: "power2.out" }, 1.7);
     tl.fromTo("#tb-r6", { opacity: 0, x: -60 }, { opacity: 1, x: 0, duration: 0.3, ease: "power2.out" }, 1.98);
     tl.to("#tb-ft", { opacity: 1, duration: 0.25 }, 2.4);
-    tl.to(["#tb-l", "#tb-r"], { opacity: 0, duration: 0.2 }, 3.25);
-    tl.fromTo("#tb-c", { scale: 0.5, opacity: 0, rotation: -6 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.38, ease: "back.out(1.7)" }, 3.55);
+    tl.to(["#tb-l", "#tb-r"], { opacity: 0, duration: 0.2 }, 3.6);
+    tl.fromTo("#tb-c", { scale: 0.5, opacity: 0, rotation: -6 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.38, ease: "back.out(1.7)" }, 3.9);
     tl.fromTo("#table-cap0", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 0.06);
-    tl.to("#table-cap0", { opacity: 0, filter: "blur(6px)", duration: 0.12, ease: "power2.in" }, 3.326);
-    tl.fromTo("#table-cap1", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 3.446);
-    tl.set({}, {}, 6.78);
+    tl.to("#table-cap0", { opacity: 0, filter: "blur(6px)", duration: 0.12, ease: "power2.in" }, 3.681);
+    tl.fromTo("#table-cap1", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 3.801);
+    tl.set({}, {}, 7.6);
     window.__timelines["table"] = tl;
   </script>
 </template>

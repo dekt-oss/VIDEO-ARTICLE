@@ -19,28 +19,23 @@
 
   </style>
   <div id="root" data-composition-id="duel" data-width="1080" data-height="1920">
-    <div id="duel-wrap" class="wrap"><div id="du-l" class="card" style="left:220px; top:470px; width:161px; height:466px;"><img src="assets/img/bottles/sawanoi.png" style="height:430px;"></div><div id="du-r" class="card" style="left:700px; top:470px; width:161px; height:466px;"><img src="assets/img/bottles/kijoshu.png" style="height:430px;"></div><div id="du-q0" class="tag" style="left:368px; top:480px; background:#C2410C; font-size:90px;">?</div><div id="du-q1" class="tag" style="left:848px; top:480px; background:#C2410C; font-size:90px;">?</div><div id="du-n0" class="tag" style="left:330px; top:500px; background:#2563EB; font-size:80px;">+12</div><div id="du-n1" class="tag" style="left:800px; top:500px; background:#DB2777; font-size:80px;">−36</div><div style="position:absolute; left:0; right:0; top:940px; display:flex; justify-content:center;"><span id="du-c0" class="chip" style="position:static; background:#FDE68A; color:#1F2A44; font-size:38px;">일본주도(日本酒度)</span></div><div id="du-ln0" class="name o" style="top:964px; left:-240px;">사와노이</div><div id="du-ln1" class="name o" style="top:964px; left:240px;">핫카이산</div></div>
-    <div class="capbox"><div id="duel-cap0" class="captext"><span>이거 모르고 사케 사면<br>돈 날립니다!</span></div><div id="duel-cap1" class="captext"><span>이게 '<b style="color:#C2410C">일본주도</b>'예요.<br>+12와 −36, 뭐가 달라요?</span></div></div>
+    <div id="duel-wrap" class="wrap"><div id="du-l" class="card" style="left:220px; top:470px; width:161px; height:466px;"><img src="assets/img/bottles/sawanoi.png" style="height:430px;"></div><div id="du-r" class="card" style="left:700px; top:470px; width:161px; height:466px;"><img src="assets/img/bottles/kijoshu.png" style="height:430px;"></div><div id="du-n0" class="tag" style="left:330px; top:500px; background:#2563EB; font-size:80px;">+12</div><div id="du-n1" class="tag" style="left:800px; top:500px; background:#DB2777; font-size:80px;">−36</div><div style="position:absolute; left:0; right:0; top:930px; display:flex; justify-content:center;"><span id="du-c0" class="chip" style="position:static; background:#FDE68A; color:#1F2A44; font-size:40px;">이 숫자 = 일본주도(日本酒度)</span></div></div>
+    <div class="capbox"><div id="duel-cap0" class="captext"><span>이거 모르고 사케 사면<br>돈 날립니다!</span></div><div id="duel-cap1" class="captext"><span>+12, −36 이 숫자가<br>바로 '<b style="color:#C2410C">일본주도</b>'예요!</span></div></div>
   </div>
   <script>
     const tl = gsap.timeline({ paused: true });
-    tl.fromTo("#duel-wrap", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.12, ease: "power4.out" }, 0); tl.to("#duel-wrap", { opacity: 0, filter: "blur(8px)", duration: 0.1, ease: "power2.in" }, 6.9);
+    tl.fromTo("#duel-wrap", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.12, ease: "power4.out" }, 0); tl.to("#duel-wrap", { opacity: 0, filter: "blur(8px)", duration: 0.1, ease: "power2.in" }, 7.74);
     tl.fromTo("#du-l", { opacity: 0, x: -200, y: 0 }, { opacity: 1, x: 0, y: 0, duration: 0.4, ease: "back.out(1.3)" }, 0.05);
     tl.fromTo("#du-r", { opacity: 0, x: 200, y: 0 }, { opacity: 1, x: 0, y: 0, duration: 0.4, ease: "back.out(1.3)" }, 0.15);
-    tl.fromTo("#du-q0", { scale: 0.5, opacity: 0, rotation: -14 }, { scale: 1, opacity: 1, rotation: -8, duration: 0.38, ease: "back.out(1.7)" }, 0.6);
-    tl.fromTo("#du-q1", { scale: 0.5, opacity: 0, rotation: 2 }, { scale: 1, opacity: 1, rotation: 8, duration: 0.38, ease: "back.out(1.7)" }, 0.75);
+    tl.fromTo("#du-n0", { scale: 0.5, opacity: 0, rotation: -10 }, { scale: 1, opacity: 1, rotation: -4, duration: 0.38, ease: "back.out(1.7)" }, 0.6);
+    tl.fromTo("#du-n1", { scale: 0.5, opacity: 0, rotation: -2 }, { scale: 1, opacity: 1, rotation: 4, duration: 0.38, ease: "back.out(1.7)" }, 0.75);
     tl.to(["#du-l", "#du-r"], { rotation: 3, yoyo: true, repeat: 5, duration: 0.07 }, 1.0);
-    tl.to(["#du-q0", "#du-q1"], { opacity: 0, duration: 0.2 }, 2.77);
-    tl.fromTo("#du-c0", { scale: 0.5, opacity: 0, rotation: -6 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.38, ease: "back.out(1.7)" }, 2.98);
-    tl.fromTo("#du-n0", { scale: 0.5, opacity: 0, rotation: -10 }, { scale: 1, opacity: 1, rotation: -4, duration: 0.38, ease: "back.out(1.7)" }, 4.08);
-    tl.fromTo("#du-n1", { scale: 0.5, opacity: 0, rotation: -2 }, { scale: 1, opacity: 1, rotation: 4, duration: 0.38, ease: "back.out(1.7)" }, 4.78);
-    tl.to(["#du-c0"], { opacity: 0, duration: 0.2 }, 5.08);
-    tl.to("#du-ln0", { opacity: 1, duration: 0.25 }, 5.33);
-    tl.to("#du-ln1", { opacity: 1, duration: 0.25 }, 5.38);
+    tl.to(["#du-n0", "#du-n1"], { scale: 1.18, yoyo: true, repeat: 1, duration: 0.18 }, 3.21);
+    tl.fromTo("#du-c0", { scale: 0.5, opacity: 0, rotation: -6 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.38, ease: "back.out(1.7)" }, 4.31);
     tl.set("#duel-cap0", { opacity: 1 }, 0);
-    tl.to("#duel-cap0", { opacity: 0, filter: "blur(6px)", duration: 0.12, ease: "power2.in" }, 2.755);
-    tl.fromTo("#duel-cap1", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 2.875);
-    tl.set({}, {}, 7.0);
+    tl.to("#duel-cap0", { opacity: 0, filter: "blur(6px)", duration: 0.12, ease: "power2.in" }, 2.988);
+    tl.fromTo("#duel-cap1", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 3.108);
+    tl.set({}, {}, 7.84);
     window.__timelines["duel"] = tl;
   </script>
 </template>

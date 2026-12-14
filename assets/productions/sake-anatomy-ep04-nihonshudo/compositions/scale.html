@@ -24,7 +24,7 @@
   </div>
   <script>
     const tl = gsap.timeline({ paused: true });
-    tl.fromTo("#scale-wrap", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.12, ease: "power4.out" }, 0); tl.to("#scale-wrap", { opacity: 0, filter: "blur(8px)", duration: 0.1, ease: "power2.in" }, 6.58);
+    tl.fromTo("#scale-wrap", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.12, ease: "power4.out" }, 0); tl.to("#scale-wrap", { opacity: 0, filter: "blur(8px)", duration: 0.1, ease: "power2.in" }, 7.74);
     tl.fromTo("#sc-cu0", { opacity: 0, y: -80 }, { opacity: 1, y: 170, duration: 0.35, ease: "power2.in" }, 0.46);
     tl.fromTo("#sc-cu1", { opacity: 0, y: -80 }, { opacity: 1, y: 170, duration: 0.35, ease: "power2.in" }, 0.71);
     tl.fromTo("#sc-cu2", { opacity: 0, y: -80 }, { opacity: 1, y: 170, duration: 0.35, ease: "power2.in" }, 0.96);
@@ -36,16 +36,16 @@
     tl.to("#sc-cu2", { y: 220, duration: 0.6 }, 1.36);
     tl.fromTo("#sc-c0", { scale: 0.5, opacity: 0, rotation: -6 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.38, ease: "back.out(1.7)" }, 1.56);
     tl.fromTo("#sc-c1", { scale: 0.5, opacity: 0, rotation: -6 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.38, ease: "back.out(1.7)" }, 2.26);
-    tl.to(["#sc-c0", "#sc-c1"], { opacity: 0, duration: 0.2 }, 3.38);
-    tl.to("#scale-wrap > svg", { opacity: 0, duration: 0.2 }, 3.38);
-    tl.to("#sc-line", { opacity: 1, duration: 0.25 }, 3.58);
-    tl.fromTo("#sc-l", { scale: 0.5, opacity: 0, rotation: -6 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.38, ease: "back.out(1.7)" }, 4.48);
-    tl.fromTo("#sc-r", { scale: 0.5, opacity: 0, rotation: -6 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.38, ease: "back.out(1.7)" }, 5.38);
-    tl.fromTo("#sc-c2", { scale: 0.5, opacity: 0, rotation: -6 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.38, ease: "back.out(1.7)" }, 3.88);
+    tl.to(["#sc-c0", "#sc-c1"], { opacity: 0, duration: 0.2 }, 3.96);
+    tl.to("#scale-wrap > svg", { opacity: 0, duration: 0.2 }, 3.96);
+    tl.to("#sc-line", { opacity: 1, duration: 0.25 }, 4.17);
+    tl.fromTo("#sc-l", { scale: 0.5, opacity: 0, rotation: -6 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.38, ease: "back.out(1.7)" }, 5.07);
+    tl.fromTo("#sc-r", { scale: 0.5, opacity: 0, rotation: -6 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.38, ease: "back.out(1.7)" }, 5.96);
+    tl.fromTo("#sc-c2", { scale: 0.5, opacity: 0, rotation: -6 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.38, ease: "back.out(1.7)" }, 4.46);
     tl.fromTo("#scale-cap0", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 0.06);
-    tl.to("#scale-cap0", { opacity: 0, filter: "blur(6px)", duration: 0.12, ease: "power2.in" }, 3.46);
-    tl.fromTo("#scale-cap1", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 3.58);
-    tl.set({}, {}, 6.68);
+    tl.to("#scale-cap0", { opacity: 0, filter: "blur(6px)", duration: 0.12, ease: "power2.in" }, 4.045);
+    tl.fromTo("#scale-cap1", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 4.165);
+    tl.set({}, {}, 7.84);
     window.__timelines["scale"] = tl;
   </script>
 </template>

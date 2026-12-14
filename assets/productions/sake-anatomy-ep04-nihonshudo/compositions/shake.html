@@ -24,7 +24,7 @@
   </div>
   <script>
     const tl = gsap.timeline({ paused: true });
-    tl.fromTo("#shake-wrap", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.12, ease: "power4.out" }, 0); tl.to("#shake-wrap", { opacity: 0, filter: "blur(8px)", duration: 0.1, ease: "power2.in" }, 2.79);
+    tl.fromTo("#shake-wrap", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.12, ease: "power4.out" }, 0); tl.to("#shake-wrap", { opacity: 0, filter: "blur(8px)", duration: 0.1, ease: "power2.in" }, 3.3);
     tl.to("#sh-a", { opacity: 1, duration: 0.25 }, 0.05);
     tl.to("#sh-b", { opacity: 1, duration: 0.25 }, 0.05);
     tl.to("#sh-an", { opacity: 1, duration: 0.25 }, 0.1);
@@ -33,7 +33,7 @@
     tl.to("#sh-sign", { rotation: 6, yoyo: true, repeat: 7, duration: 0.08, transformOrigin: "50% 100%" }, 0.8);
     tl.fromTo("#sh-c", { scale: 0.5, opacity: 0, rotation: -6 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.38, ease: "back.out(1.7)" }, 1.5);
     tl.fromTo("#shake-cap0", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 0.06);
-    tl.set({}, {}, 2.89);
+    tl.set({}, {}, 3.4);
     window.__timelines["shake"] = tl;
   </script>
 </template>

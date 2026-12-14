@@ -24,7 +24,7 @@
   </div>
   <script>
     const tl = gsap.timeline({ paused: true });
-    tl.fromTo("#pair-wrap", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.12, ease: "power4.out" }, 0); tl.to("#pair-wrap", { opacity: 0, filter: "blur(8px)", duration: 0.1, ease: "power2.in" }, 7.09);
+    tl.fromTo("#pair-wrap", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.12, ease: "power4.out" }, 0); tl.to("#pair-wrap", { opacity: 0, filter: "blur(8px)", duration: 0.1, ease: "power2.in" }, 8.3);
     tl.to("#pa-src", { opacity: 1, duration: 0.25 }, 0.1);
     tl.fromTo("#pa-a", { opacity: 0, x: -150, y: 0 }, { opacity: 1, x: 0, y: 0, duration: 0.4, ease: "back.out(1.3)" }, 0.05);
     tl.fromTo("#pa-b", { opacity: 0, x: 150, y: 0 }, { opacity: 1, x: 0, y: 0, duration: 0.4, ease: "back.out(1.3)" }, 0.15);
@@ -33,16 +33,16 @@
     tl.fromTo("#pa-ta", { scale: 0.5, opacity: 0, rotation: -6 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.38, ease: "back.out(1.7)" }, 1.66);
     tl.fromTo("#pa-tb", { scale: 0.5, opacity: 0, rotation: -6 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.38, ease: "back.out(1.7)" }, 1.86);
     tl.fromTo("#pa-eq", { scale: 0.5, opacity: 0, rotation: -6 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.38, ease: "back.out(1.7)" }, 2.26);
-    tl.to(["#pa-eq", "#pa-ta", "#pa-tb", "#pa-na", "#pa-nb"], { opacity: 0, duration: 0.2 }, 3.43);
-    tl.to("#pa-a", { x: -90, duration: 0.3 }, 3.53); tl.to("#pa-b", { x: 90, duration: 0.3 }, 3.53);
-    tl.fromTo("#pa-ba", { opacity: 1, scaleY: 0, transformOrigin: "50% 100%" }, { scaleY: 1, duration: 0.5, ease: "power2.out" }, 3.93);
-    tl.fromTo("#pa-bb", { opacity: 1, scaleY: 0, transformOrigin: "50% 100%" }, { scaleY: 1, duration: 0.6, ease: "power2.out" }, 4.43);
-    tl.fromTo("#pa-sa", { scale: 0.5, opacity: 0, rotation: -6 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.38, ease: "back.out(1.7)" }, 4.13);
-    tl.fromTo("#pa-sb", { scale: 0.5, opacity: 0, rotation: -6 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.38, ease: "back.out(1.7)" }, 4.63);
+    tl.to(["#pa-eq", "#pa-ta", "#pa-tb", "#pa-na", "#pa-nb"], { opacity: 0, duration: 0.2 }, 3.98);
+    tl.to("#pa-a", { x: -90, duration: 0.3 }, 4.083); tl.to("#pa-b", { x: 90, duration: 0.3 }, 4.083);
+    tl.fromTo("#pa-ba", { opacity: 1, scaleY: 0, transformOrigin: "50% 100%" }, { scaleY: 1, duration: 0.5, ease: "power2.out" }, 4.48);
+    tl.fromTo("#pa-bb", { opacity: 1, scaleY: 0, transformOrigin: "50% 100%" }, { scaleY: 1, duration: 0.6, ease: "power2.out" }, 4.98);
+    tl.fromTo("#pa-sa", { scale: 0.5, opacity: 0, rotation: -6 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.38, ease: "back.out(1.7)" }, 4.68);
+    tl.fromTo("#pa-sb", { scale: 0.5, opacity: 0, rotation: -6 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.38, ease: "back.out(1.7)" }, 5.18);
     tl.fromTo("#pair-cap0", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 0.06);
-    tl.to("#pair-cap0", { opacity: 0, filter: "blur(6px)", duration: 0.12, ease: "power2.in" }, 3.41);
-    tl.fromTo("#pair-cap1", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 3.53);
-    tl.set({}, {}, 7.19);
+    tl.to("#pair-cap0", { opacity: 0, filter: "blur(6px)", duration: 0.12, ease: "power2.in" }, 3.963);
+    tl.fromTo("#pair-cap1", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 4.083);
+    tl.set({}, {}, 8.4);
     window.__timelines["pair"] = tl;
   </script>
 </template>

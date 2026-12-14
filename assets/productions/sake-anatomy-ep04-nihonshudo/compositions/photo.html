@@ -24,24 +24,24 @@
   </div>
   <script>
     const tl = gsap.timeline({ paused: true });
-    tl.fromTo("#photo-wrap", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.12, ease: "power4.out" }, 0); tl.to("#photo-wrap", { opacity: 0, filter: "blur(8px)", duration: 0.1, ease: "power2.in" }, 7.47);
+    tl.fromTo("#photo-wrap", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.12, ease: "power4.out" }, 0); tl.to("#photo-wrap", { opacity: 0, filter: "blur(8px)", duration: 0.1, ease: "power2.in" }, 8.5);
     tl.to("#ph-src", { opacity: 1, duration: 0.25 }, 0.1);
     tl.fromTo("#ph-a", { opacity: 0, x: 0, y: 80 }, { opacity: 1, x: 0, y: 0, duration: 0.4, ease: "back.out(1.3)" }, 0.05);
     tl.fromTo("#ph-an", { scale: 0.5, opacity: 0, rotation: -10 }, { scale: 1, opacity: 1, rotation: -4, duration: 0.38, ease: "back.out(1.7)" }, 0.56);
     tl.to("#ph-al", { opacity: 1, duration: 0.25 }, 0.76);
     tl.fromTo("#ph-ah", { opacity: 0, scale: 1.3 }, { opacity: 1, scale: 1, duration: 0.3, ease: "back.out(2)" }, 1.66);
     tl.fromTo("#ph-ac", { scale: 0.5, opacity: 0, rotation: -6 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.38, ease: "back.out(1.7)" }, 1.96);
-    tl.to(["#ph-a", "#ph-an", "#ph-ah", "#ph-ac", "#ph-al"], { opacity: 0, duration: 0.2 }, 3.62);
-    tl.fromTo("#ph-b", { opacity: 0, x: 0, y: 80 }, { opacity: 1, x: 0, y: 0, duration: 0.4, ease: "back.out(1.3)" }, 3.82);
-    tl.fromTo("#ph-bn", { scale: 0.5, opacity: 0, rotation: -2 }, { scale: 1, opacity: 1, rotation: 4, duration: 0.38, ease: "back.out(1.7)" }, 4.32);
-    tl.to("#ph-bl", { opacity: 1, duration: 0.25 }, 4.52);
-    tl.fromTo("#ph-bc", { scale: 0.5, opacity: 0, rotation: -6 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.38, ease: "back.out(1.7)" }, 5.62);
-    tl.to("#ph-bt", { opacity: 1, duration: 0.25 }, 6.02);
-    tl.to("#ph-bv", { opacity: 1, duration: 0.25 }, 4.72);
+    tl.to(["#ph-a", "#ph-an", "#ph-ah", "#ph-ac", "#ph-al"], { opacity: 0, duration: 0.2 }, 4.12);
+    tl.fromTo("#ph-b", { opacity: 0, x: 0, y: 80 }, { opacity: 1, x: 0, y: 0, duration: 0.4, ease: "back.out(1.3)" }, 4.32);
+    tl.fromTo("#ph-bn", { scale: 0.5, opacity: 0, rotation: -2 }, { scale: 1, opacity: 1, rotation: 4, duration: 0.38, ease: "back.out(1.7)" }, 4.82);
+    tl.to("#ph-bl", { opacity: 1, duration: 0.25 }, 5.02);
+    tl.fromTo("#ph-bc", { scale: 0.5, opacity: 0, rotation: -6 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.38, ease: "back.out(1.7)" }, 6.12);
+    tl.to("#ph-bt", { opacity: 1, duration: 0.25 }, 6.52);
+    tl.to("#ph-bv", { opacity: 1, duration: 0.25 }, 5.22);
     tl.fromTo("#photo-cap0", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 0.06);
-    tl.to("#photo-cap0", { opacity: 0, filter: "blur(6px)", duration: 0.12, ease: "power2.in" }, 3.7);
-    tl.fromTo("#photo-cap1", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 3.82);
-    tl.set({}, {}, 7.57);
+    tl.to("#photo-cap0", { opacity: 0, filter: "blur(6px)", duration: 0.12, ease: "power2.in" }, 4.195);
+    tl.fromTo("#photo-cap1", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 4.315);
+    tl.set({}, {}, 8.6);
     window.__timelines["photo"] = tl;
   </script>
 </template>

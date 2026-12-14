@@ -41,32 +41,64 @@ if '--resplit' in sys.argv and hp.exists() and '--rehear' not in sys.argv:
 else:
     heard = transcribe_lines(raw)
     hp.write_text(json.dumps(heard, ensure_ascii=False, indent=1), encoding='utf-8')
+# 받아쓰기 시각이 60초를 넘으면 분을 빼고 0부터 다시 세는 일이 있다(2026-12-14 실측: 59.27 다음 1.2) → 단조 증가로 펴 준다.
+off, prev = 0.0, -1.0
+for h in heard:
+    if h['start'] + off < prev - 1:
+        off += 60.0
+    h['start'] += off; h['end'] += off
+    if h['end'] < h['start']:
+        h['end'] += 60.0
+    prev = h['start']
+# 1순위(3편 방식): 덩어리마다 더 닮은 대본 문장에 붙인다 — 한 문장이 여러 덩어리로 나뉘어도 된다.
+def part(line, sent):   # 덩어리 글자 중 문장에 들어 있는 비율
+    a, b = re.sub(r'[\s,.!?]', '', line), re.sub(r'[\s,.!?]', '', sent)
+    return sum(m.size for m in difflib.SequenceMatcher(None, a, b).get_matching_blocks()) / max(1, len(a))
+screen = [t.replace('\n', ' ').replace('−', '-') for _, _, t in BEATS]   # 받아쓰기는 숫자를 '+12'처럼 쓴다 → 화면 글(숫자)과도 비교
+sim = lambda h, j: max(part(h, lines[j]), part(h, screen[j]))
+owner, cur = [], 0
+for h in heard:
+    if cur + 1 < N and sim(h['text'], cur + 1) > sim(h['text'], cur):
+        cur += 1
+    owner.append(cur)
+if owner[-1] == N - 1 and len(set(owner)) == N:
+    exp = []
+    for j in range(N - 1):
+        last = max(i for i, o in enumerate(owner) if o == j)
+        exp.append((heard[last]['end'] + heard[last + 1]['start']) / 2)
+else:
+    exp = None
 # ep04 고침: 받아쓰기가 두 문장을 한 덩어리로 붙이면(8·9번, 쉼이 짧았다) 덩어리-문장 짝짓기가 깨진다.
 # 그래서 덩어리가 아니라 '대본 글자 누적 위치'로 문장 끝을 찾는다 — 덩어리 안이면 글자 비율로 시각을 나눈다.
 def nchar(s):
     return len(re.sub(r'[\s,.!?~]', '', s))
-tot_h = sum(nchar(h['text']) for h in heard)
-tot_s = sum(nchar(x) for x in lines)
-exp, acc = [], 0
-for j in range(N - 1):
-    acc += nchar(lines[j])
-    pos = acc / tot_s * tot_h               # 받아쓰기 글자 위치로 환산
-    run = 0
-    for i, h in enumerate(heard):
-        n = nchar(h['text'])
-        if run + n >= pos - 0.5:
-            if abs(run + n - pos) <= 2 and i + 1 < len(heard):   # 덩어리 끝 = 문장 끝
-                exp.append((h['end'] + heard[i + 1]['start']) / 2)
-            else:                                                 # 덩어리 안 = 비율로
-                exp.append(h['start'] + (h['end'] - h['start']) * (pos - run) / max(1, n))
-            break
-        run += n
+if exp is None:   # 2순위(ep04): 두 문장이 한 덩어리로 붙었을 때 — 대본 글자 누적 위치로
+    tot_h = sum(nchar(h['text']) for h in heard)
+    tot_s = sum(nchar(x) for x in lines)
+    exp, acc = [], 0
+    for j in range(N - 1):
+        acc += nchar(lines[j])
+        pos = acc / tot_s * tot_h               # 받아쓰기 글자 위치로 환산
+        run = 0
+        for i, h in enumerate(heard):
+            n = nchar(h['text'])
+            if run + n >= pos - 0.5:
+                if abs(run + n - pos) <= 2 and i + 1 < len(heard):   # 덩어리 끝 = 문장 끝
+                    exp.append((h['end'] + heard[i + 1]['start']) / 2)
+                else:                                                 # 덩어리 안 = 비율로
+                    exp.append(h['start'] + (h['end'] - h['start']) * (pos - run) / max(1, n))
+                break
+            run += n
 if len(exp) != N - 1:
     raise SystemExit(f'경계 {len(exp)}개 — {N - 1}개가 필요, 자르지 않고 멈춘다')
 cuts = []
 for e in exp:   # 예상 경계에 가장 가까운 쉼(길수록 약간 우대), 순서 유지
     cand = [g for g in gaps if not cuts or g[0] > cuts[-1] + 0.3]
     cuts.append(min(cand, key=lambda g: abs(g[0] - e) - 0.5 * g[1])[0])
+for arg in sys.argv:   # 손 고침: --fix=11:63.26 → 11번째 경계(대본 박자 10번째와 11번째 사이, 0부터 세면 10|11)를 63.26초로. 받아쓰기 시각이 틀렸을 때만(쉼 위치를 ffmpeg silencedetect 로 확인하고 쓴다)
+    if arg.startswith('--fix='):
+        for kv in arg[6:].split(','):
+            i, t = kv.split(':'); cuts[int(i) - 1] = float(t)
 print('자른 곳', [round(c, 2) for c in cuts], '/ 받아쓰기 경계', [round(e, 2) for e in exp])
 bounds = [0.0] + cuts + [dur]
 out = []

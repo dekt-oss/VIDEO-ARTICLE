@@ -25,7 +25,7 @@ IMG = 'assets/img/bottles/'
 # ---------- 시간표: 내레이션이 시계(3편과 같은 규칙) ----------
 VO_ALL = {v['sid']: v for v in json.loads((root / 'assets' / 'vo' / 'vo.json').read_text(encoding='utf-8'))}
 GAP, LEAD, TAIL = 0.1, {'duel': 0.15}, {'outro': 1.7}
-EXTRA = {('duel', 0): 0.3, ('scale', 0): 0.2, ('pair', 1): 0.3, ('table', 0): 0.6, ('table', 1): 0.4}   # 그림을 볼 시간
+EXTRA = {('outro', 1): 0.6, ('duel', 0): 0.3, ('scale', 0): 0.2, ('pair', 1): 0.3, ('table', 0): 0.6, ('table', 1): 0.4}   # 그림을 볼 시간
 ORDER = ['duel', 'scale', 'photo', 'shake', 'acid', 'pair', 'table', 'outro']
 BT, CAP, SCN = {}, {}, {}
 for w in ORDER:
@@ -160,16 +160,13 @@ out = {}
 # ===================== 1 duel: 훅 · +12 와 −36 =====================
 w = 'duel'; D = SCN[w]; b = BT[w]
 body = (card('du-l', 'sawanoi', 300, 470, 430) + card('du-r', 'kijoshu', 780, 470, 430)
-        + tag('du-q0', '?', 368, 480, TOMATO, 90) + tag('du-q1', '?', 848, 480, TOMATO, 90)
         + tag('du-n0', '+12', 330, 500, BLUE, 80) + tag('du-n1', '−36', 800, 500, PINK, 80)
-        + center_chip('du-c0', '일본주도(日本酒度)', 940, YEL, NAVY, 38)
-        + '<div id="du-ln0" class="name o" style="top:964px; left:-240px;">사와노이</div><div id="du-ln1" class="name o" style="top:964px; left:240px;">핫카이산</div>')
+        + center_chip('du-c0', '이 숫자 = 일본주도(日本酒度)', 930, YEL, NAVY, 40))
 js = [wipe(w, D), slide('#du-l', 0.05, -200, 0), slide('#du-r', 0.15, 200, 0),
-      pop('#du-q0', 0.6, -8), pop('#du-q1', 0.75, 8),
+      pop('#du-n0', 0.6, -4), pop('#du-n1', 0.75, 4),   # v4.5: 훅부터 숫자를 보여 준다
       'tl.to(["#du-l", "#du-r"], { rotation: 3, yoyo: true, repeat: 5, duration: 0.07 }, 1.0);',
-      hide(['#du-q0', '#du-q1'], b[1] + 0.1),
-      pop('#du-c0', b[1] + 0.1), pop('#du-n0', b[1] + 1.2, -4), pop('#du-n1', b[1] + 1.9, 4),
-      hide(['#du-c0'], b[1] + 2.4), show('#du-ln0', b[1] + 2.45), show('#du-ln1', b[1] + 2.5)]
+      'tl.to(["#du-n0", "#du-n1"], { scale: 1.18, yoyo: true, repeat: 1, duration: 0.18 }, ' + str(round(b[1] + 0.1, 2)) + ');',
+      pop('#du-c0', b[1] + 1.2)]
 out[w] = scene(w, body, '\n    '.join(js))
 
 # ===================== 2 scale: 무게 숫자 → 숫자 줄 =====================
@@ -351,6 +348,19 @@ else:
           'tl.fromTo("#ot-word", { opacity: 0 }, { opacity: 1, duration: 0.3 }, 0.5);',
           'tl.fromTo("#ot-plane", { opacity: 1, x: -380, y: -40, scale: 0.6 }, { x: 0, y: 0, scale: 1, duration: 0.6, ease: "power2.out" }, 1.0);',
           'tl.to("#ot-plane", { opacity: 0, duration: 0.2 }, 1.7);', slide('#ot-dm', 1.6, 0, 60)]
+# v4.5 끝 홍보(공통 13번): 3편과 같은 앱 실제 녹화(아라마사 편 에뮬 촬영, 판매처별 가격 화면에서 끝남) — 숫자·문구 손대지 않고 축소만.
+APP_VID, APP_VID_SEC, APP_FREEZE = 'assets/video/app_search.mp4', 3.73, 2.73
+PH = 560; PW = round(PH * 1040 / 1444); TA = round(b[1] - 0.05, 2)
+body += (f'<div id="ot-ph" style="position:absolute; left:{540 - PW // 2}px; top:450px; width:{PW}px; height:{PH}px; border:6px solid {INK}; border-radius:30px; overflow:hidden; '
+         f'background:#fff url(assets/img/app_last.jpg) center/cover no-repeat; box-shadow:0 14px 0 rgba(0,0,0,0.35); opacity:0;">'
+         f'<video id="ot-vid" class="clip" src="{APP_VID}" data-start="{TA}" data-duration="{APP_VID_SEC}" data-track-index="0" muted playsinline style="width:100%; height:100%; object-fit:cover; display:block;"></video>'
+         f'<div id="ot-hl" style="position:absolute; left:{round(PW * 0.03)}px; top:{round(PH * 0.55)}px; width:{round(PW * 0.94)}px; height:{round(PH * 0.41)}px; border:6px solid {TOMATO}; border-radius:16px; opacity:0;"></div></div>'
+         + chip('ot-lb', '술째리고 앱 실제 화면', 700, 900, 'rgba(14,21,37,0.85)', '#fff', 28))
+others = ['#ot-card'] if V == 'Y' else ['#ot-cm', '#ot-dm']
+js += [hide(others, b[1]),
+       f'tl.fromTo("#ot-ph", {{ opacity: 0, y: 80, scale: 0.94 }}, {{ opacity: 1, y: 0, scale: 1, duration: 0.3, ease: "back.out(1.4)" }}, {TA});',
+       show('#ot-lb', b[1] + 0.3),
+       f'tl.fromTo("#ot-hl", {{ opacity: 0, scale: 1.15 }}, {{ opacity: 1, scale: 1, duration: 0.25, ease: "back.out(2)" }}, {round(b[1] + APP_FREEZE + 0.1, 2)});']
 out[w] = scene(w, body, '\n    '.join(js))
 
 for w, html in out.items():
@@ -358,7 +368,7 @@ for w, html in out.items():
 
 # ---------- 고정 틀(3편과 같다) ----------
 CHAPTERS = [(0.0, '사케 고르는 숫자'), (ST['scale'], '일본주도란?'), (ST['photo'], '실제 병으로'), (ST['shake'], '그런데!'),
-            (ST['acid'], '산도란?'), (ST['pair'], '같은 주도, 다른 산도'), (ST['table'], '대중 사케 주도'), (ST['outro'], '술째리고')]
+            (ST['acid'], '산도란?'), (ST['pair'], '같은 주도, 다른 산도'), (ST['table'], '대중 사케 주도'), (ST['outro'], '술째리고'), (ST['outro'] + BT['outro'][1], '술째리고 앱')]
 ch_html = ''.join(f'<div id="fr-ch{k}" class="ch">{t}</div>' for k, (s, t) in enumerate(CHAPTERS))
 ch_js = []
 for k, (s, t) in enumerate(CHAPTERS):
@@ -410,7 +420,7 @@ frame = f"""<template>
 # ---------- 소리: 내레이션 + 효과음(3편 소리 재사용, 배경음악 없음) ----------
 BW = lambda w, i: ST[w] + BT[w][i]
 SFX = [('whoosh', 0.05), ('whisky/stamp', 0.6), ('whisky/stamp', 0.75), ('whisky/heavy', 1.0),
-       ('pop', BW('duel', 1) + 1.2), ('pop', BW('duel', 1) + 1.9),
+       ('whisky/tap', BW('duel', 1) + 0.1), ('ping', BW('duel', 1) + 1.2),
        ('whoosh', ST['scale']), *[('whisky/tap', BW('scale', 0) + 0.75 + k * 0.35) for k in range(3)], ('whisky/barrel_knock', BW('scale', 0) + 1.2),
        ('whoosh-short', BW('scale', 1)), ('pop', BW('scale', 1) + 0.9), ('pop', BW('scale', 1) + 1.8),
        ('whoosh', ST['photo']), ('whisky/stamp', BW('photo', 0) + 0.5), ('ping', BW('photo', 0) + 1.6),
@@ -421,6 +431,7 @@ SFX = [('whoosh', 0.05), ('whisky/stamp', 0.6), ('whisky/stamp', 0.75), ('whisky
        ('riser', BW('pair', 1) + 0.3), ('whisky/glass_set', BW('pair', 1) + 1.1),
        ('whoosh', ST['table']), *[('whisky/tap', ST['table'] + 0.3 + k * 0.28) for k in range(7)], ('pop', BW('table', 1) + 0.1),
        ('whoosh', ST['outro'])]
+SFX += [('whoosh-short', BW('outro', 1)), ('whisky/coin', BW('outro', 1) + APP_FREEZE + 0.1)]
 SFX += ([('click', ST['outro'] + 1.0), ('sparkle', ST['outro'] + 1.05), ('click', ST['outro'] + 1.8), ('whisky/coin', ST['outro'] + 2.05)] if V == 'Y'
         else [('click-soft', ST['outro'] + 0.5), ('whisky/swish', ST['outro'] + 1.0), ('sake/ding', ST['outro'] + 1.7)])
 PEAK = {'pop': 0.119, 'click-soft': 0.072, 'click': 0.072, 'impact-bass-2': 0.126, 'whoosh': 0.162, 'whoosh-short': 0.162, 'riser': 1.0, 'sparkle': 0.025,
