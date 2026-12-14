@@ -25,6 +25,7 @@
   - 유튜브 업로드(버튼, 기본 비공개, 언어별 채널) — `docs/deviation-youtube-upload.md`.
     **영어 논문 라인은 일시 중지**(2026-11-24) — 영어 채널이 술째리고 쇼츠 채널이 됐다(주류 발행 계정, 공개 게시).
     — `docs/deviation-drinks-youtube-channel.md`
+  - 술째리고 인스타 댓글 키워드 → 자동 DM + 'DM 보냈어요' 답글 1개(엣지 `ig-comment-dm`, 2026-12-14). 그 밖의 자동 댓글·대량 DM 은 제외. — `docs/deviation-drinks-ig-comment-dm.md`
   - 유튜브 쇼츠 성과 수집(읽기 전용, `analytics` 매일 KST 07:00) — `docs/deviation-youtube-analytics.md`.
   - 표현방식: `comic`(만화식) · `webtoon`(장면 파생). **webtoon 은 9:16 실측(`sample-continuity` → `verify-aspect`)
     전에는 운영에 쓰지 않는다.** `RENDER_BUDGET_CAP_USD` 는 잡 단위라 여러 버전·언어 총액은 ⑤ 확인 모달만 본다.

@@ -83,5 +83,7 @@ jobs:
             fn="$(basename "$dir")"
             case "$fn" in _*) echo "-- skip $fn (공유 모듈)"; continue;; esac
             echo "== deploy $fn =="
-            supabase functions deploy "$fn" --project-ref "$REF"
+            # 메타 웹훅이 부르는 함수는 JWT 를 못 붙인다 → 함수 안에서 서명(X-Hub-Signature-256)으로 검사한다.
+            case "$fn" in ig-comment-dm) extra="--no-verify-jwt";; *) extra="";; esac
+            supabase functions deploy "$fn" --project-ref "$REF" $extra
           done
