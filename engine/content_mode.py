@@ -227,7 +227,7 @@ def block_reasons(plan: dict[str, Any] | None, total_sec: int | float | None) ->
          "코드는 **분할 권고까지만** 낸다. 2편으로 실제 쪼개는 UI·데이터 모델은 범위 밖이다."
          그런데 코드는 승인 차단으로 만들어 놓았다. **없는 기능을 요구하는 차단**이었다.
       ② 화면에 푸는 길이 없다. 저장소 주석 두 곳이 이미 그걸 인정한다
-         (web/app/api/directive-approve/route.ts · VersionOrderBar.tsx):
+         (web/app/api/directive-approve/route.ts):
          "series_split_required 처럼 **운영자가 화면에서 풀 방법이 없는 사유**".
       ③ **실측: 원장이 있는 초안 10건이 100% 여기 걸린다.** 신호가 `main_result` 로 찍힌
          claim 개수인데(factsheet.primary_claim_candidates), 논문은 원래 결과를 여러 개

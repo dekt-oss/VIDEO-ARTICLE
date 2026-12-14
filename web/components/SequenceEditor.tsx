@@ -115,7 +115,7 @@ export default function SequenceEditor({
   const [saving, setSaving] = useState(false);
 
   // 지시서를 새로 만들면 id 가 바뀐다 — 그때만 전면 교체한다(승인 시 status 만 바뀌므로
-  // 편집이 날아가지 않는다. DirectiveClient 가 배운 것과 같은 규칙).
+  // 편집이 날아가지 않는다. 옛 지시서 화면이 배운 것과 같은 규칙).
   const idRef = useRef(directive?.id);
   useEffect(() => {
     if (directive && directive.id !== idRef.current) {
