@@ -3,6 +3,7 @@
 """
 import json
 import re
+import zlib
 from pathlib import Path
 
 import httpx
@@ -219,14 +220,14 @@ def naver_handler(req):
         if start > 1:
             return js({"items": []})
         return js({"items": [
-            {"title": f"<b>발베니</b> 12 후기 {q}", "link": f"https://cafe.naver.com/whiskycognac/{abs(hash(q)) % 9999}",
+            {"title": f"<b>발베니</b> 12 후기 {q}", "link": f"https://cafe.naver.com/whiskycognac/{zlib.crc32(q.encode())}",
              "description": "발베니 12년 부드럽고 좋네요 맥캘란이랑 비교", "cafename": "위스키 코냑 클럽", "cafeurl": "https://cafe.naver.com/whiskycognac"},
             {"title": "와인 후기 발베니 아님", "link": "https://cafe.naver.com/wineclub/1", "description": "발베니", "cafename": "와인클럽",
              "cafeurl": "https://cafe.naver.com/wineclub"},                                   # 화이트리스트 밖
-            {"title": f"화요일 모임 {q}", "link": f"https://cafe.naver.com/sakelove/{abs(hash(q)) % 9999}", "description": "다음 주 화요일",
+            {"title": f"화요일 모임 {q}", "link": f"https://cafe.naver.com/sakelove/{zlib.crc32(q.encode())}", "description": "다음 주 화요일",
              "cafename": "내가사케", "cafeurl": "https://cafe.naver.com/sakelove"},          # 제품 없음
         ]})
-    return js({"items": [news_item("주세 개정 위스키 가격 영향", "위스키", f"https://news.example.kr/{abs(hash(req.url.params['query'])) % 9999}")]})
+    return js({"items": [news_item("주세 개정 위스키 가격 영향", "위스키", f"https://news.example.kr/{zlib.crc32(req.url.params['query'].encode())}")]})
 
 
 def test_run_records_whitelisted_posts_mentions_issues_and_judges_with_cap(monkeypatch):

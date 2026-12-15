@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { decideReseed, afterSave, type ReseedState } from "@/lib/work/reseed";
 import { useToast } from "@/components/Toast";
+import UnsavedGuard from "@/components/UnsavedGuard";
 import { apiErrorText } from "@/lib/apiError";
 
 export default function PublishTitles({
@@ -116,6 +117,7 @@ export default function PublishTitles({
 
   return (
     <div className="section">
+      <UnsavedGuard dirty={dirty} />
       <h3>발행용 제목 (유튜브 업로드)</h3>
       <p className="muted">
         ✏️ <b>아래 칸을 직접 고칠 수 있습니다.</b> 고치면 [제목 저장]이 켜집니다.

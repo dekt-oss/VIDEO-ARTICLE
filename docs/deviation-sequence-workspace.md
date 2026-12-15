@@ -179,11 +179,12 @@ import 를 지우면 된다. `lib/work/sequenceView.ts` 와 라우트의 `visual
 아무 화면도 부르지 않던 `ReviewClient` · `ReportReviewClient` · `DirectiveClient` · `ReportDirectiveClient` ·
 `VersionOrderBar` 를 지웠다. 운영 화면은 그대로다(§7 로 되돌리려면 이 파일들을 git 기록에서 꺼낸다).
 
-**작업 화면에 없는 채로 남은 것** — 이 삭제 때문이 아니라 통합 때부터 없었다. 되살릴지는 운영자가 정한다.
+**통합 때 빠졌다가 2026-12-15 에 작업 화면으로 되살린 것**(운영자 지시)
 
 - 리포트 컴플라이언스 결과(`CompliancePanel`)와 근거 검사 결과(`EvidencePanel`)
-- 리포트 [재검사] 버튼(`/api/report-compliance-check` 는 남아 있다). 화면 문구 "재검사 권장"만 있고 누를 곳이 없다.
+- 리포트 [재검사] 버튼(`/api/report-compliance-check`)
 - 저장하지 않고 나갈 때의 경고(`UnsavedGuard`)
 - V2 설명 엔진 안내(`ExplanationV2Banner`)
 
-위 부품과 API 는 다시 연결할 수 있게 지우지 않았다.
+검사 대상은 **초안 대본**이다. 컷에서 직접 고친 나레이션은 검사하지 않으며, 화면에 그렇게 적었다.
+검사 결과는 참고용이고 승인을 막지 않는다(기존 운영자 결정 그대로).
