@@ -1,0 +1,164 @@
+[
+ {
+  "k": 0,
+  "sid": "hook",
+  "who": "R",
+  "file": "assets/vo/b00.mp3",
+  "sec": 3.096,
+  "head": 0.0,
+  "end": 2.955
+ },
+ {
+  "k": 1,
+  "sid": "hook",
+  "who": "J",
+  "file": "assets/vo/b01.mp3",
+  "sec": 2.76,
+  "head": 0.086,
+  "end": 2.606
+ },
+ {
+  "k": 2,
+  "sid": "meter",
+  "who": "R",
+  "file": "assets/vo/b02.mp3",
+  "sec": 2.784,
+  "head": 0.14,
+  "end": 2.609
+ },
+ {
+  "k": 3,
+  "sid": "meter",
+  "who": "J",
+  "file": "assets/vo/b03.mp3",
+  "sec": 4.248,
+  "head": 0.071,
+  "end": 4.147
+ },
+ {
+  "k": 4,
+  "sid": "meter",
+  "who": "J",
+  "file": "assets/vo/b04.mp3",
+  "sec": 5.016,
+  "head": 0.135,
+  "end": 4.886
+ },
+ {
+  "k": 5,
+  "sid": "label",
+  "who": "R",
+  "file": "assets/vo/b05.mp3",
+  "sec": 2.28,
+  "head": 0.0,
+  "end": 2.065
+ },
+ {
+  "k": 6,
+  "sid": "label",
+  "who": "J",
+  "file": "assets/vo/b06.mp3",
+  "sec": 3.48,
+  "head": 0.204,
+  "end": 3.367
+ },
+ {
+  "k": 7,
+  "sid": "label",
+  "who": "J",
+  "file": "assets/vo/b07.mp3",
+  "sec": 3.432,
+  "head": 0.122,
+  "end": 3.292
+ },
+ {
+  "k": 8,
+  "sid": "mix",
+  "who": "R",
+  "file": "assets/vo/b08.mp3",
+  "sec": 2.304,
+  "head": 0.0,
+  "end": 2.048
+ },
+ {
+  "k": 9,
+  "sid": "mix",
+  "who": "J",
+  "file": "assets/vo/b09.mp3",
+  "sec": 4.248,
+  "head": 0.139,
+  "end": 4.127
+ },
+ {
+  "k": 10,
+  "sid": "mix",
+  "who": "J",
+  "file": "assets/vo/b10.mp3",
+  "sec": 2.856,
+  "head": 0.07,
+  "end": 2.75
+ },
+ {
+  "k": 11,
+  "sid": "mix",
+  "who": "J",
+  "file": "assets/vo/b11.mp3",
+  "sec": 2.256,
+  "head": 0.126,
+  "end": 2.114
+ },
+ {
+  "k": 12,
+  "sid": "mix",
+  "who": "J",
+  "file": "assets/vo/b12.mp3",
+  "sec": 4.488,
+  "head": 0.101,
+  "end": 4.352
+ },
+ {
+  "k": 13,
+  "sid": "water",
+  "who": "J",
+  "file": "assets/vo/b13.mp3",
+  "sec": 4.104,
+  "head": 0.148,
+  "end": 3.971
+ },
+ {
+  "k": 14,
+  "sid": "water",
+  "who": "R",
+  "file": "assets/vo/b14.mp3",
+  "sec": 3.96,
+  "head": 0.0,
+  "end": 3.748
+ },
+ {
+  "k": 15,
+  "sid": "water",
+  "who": "J",
+  "file": "assets/vo/b15.mp3",
+  "sec": 2.112,
+  "head": 0.0,
+  "end": 2.002
+ },
+ {
+  "k": 16,
+  "sid": "end",
+  "who": "J",
+  "file": "assets/vo/b16.mp3",
+  "sec": 2.52,
+  "head": 0.07,
+  "end": 2.408
+ },
+ {
+  "k": 17,
+  "sid": "end",
+  "who": "R",
+  "file": "assets/vo/b17.mp3",
+  "sec": 2.976,
+  "head": 0.0,
+  "end": 2.812
+ }
+]
