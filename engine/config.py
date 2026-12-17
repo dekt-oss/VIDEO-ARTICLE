@@ -4479,6 +4479,11 @@ DRINKS_NAVER_MAX_DISPLAY: int = 30   # 네이버 검색 API 가 한 번에 주�
 #   developers.naver.com(openapi.naver.com) 키와는 서로 호환되지 않는다(공식 이관 가이드). 한시 무료,
 #   검색 카테고리 통합 월 775,000건 한도에 닿으면 자동 차단 — 같은 키를 쓰는 서비스끼리 합산된다.
 DRINKS_NAVER_SEARCH_BASE: str = "https://naverapihub.apigw.ntruss.com/search/v1"
+# 데이터랩 검색어 트렌드(같은 API HUB 키). 요청당 그룹 5개·그룹당 검색어 20개, 값은 응답 안 최댓값=100 인 상댓값.
+#   블로그 검색어 조사용(scripts/naver_keyword_trend.py). https://api.ncloud-docs.com/docs/naver-api-hub-search-trend
+DRINKS_NAVER_TREND_URL: str = "https://naverapihub.apigw.ntruss.com/search-trend/v1/search"
+DRINKS_NAVER_TREND_MAX_GROUPS: int = 5
+DRINKS_NAVER_TREND_SLEEP_S: float = 0.5   # 요청 사이 쉬는 시간(일일 한도 수치는 문서에 없다)
 
 # ── 질문 지도(2026-10-29). docs/주류_질문지도_v1_2026-10-29.md · docs/deviation-drinks-discovery.md ──
 #   "술 낱말로 최근 글 긁기" 대신 주종 3 × 질문 유형 8 = 24칸, 칸마다 사람이 묻는 모양의 검색어 2개(총 48), 정확도순 검색.

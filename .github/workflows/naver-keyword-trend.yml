@@ -1,0 +1,39 @@
+# 일회용: 블로그 검색어 조사(위스키·사케, 네이버 데이터랩 검색어 트렌드, 무료). 운영자 2026-12-17 요청.
+# 이 브랜치에 이 파일이나 스크립트를 푸시하면 한 번 돌고, 결과(docs/research/*.md·json)를 브랜치에 커밋한다.
+# 키는 로그에 남기지 않는다(스크립트가 출력하지 않음). 조사가 끝나면 이 파일은 지운다.
+name: naver-keyword-trend
+
+on:
+  push:
+    branches: [claude/blog-keyword-trend]
+    paths: [.github/workflows/naver-keyword-trend.yml, scripts/naver_keyword_trend.py]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: naver-keyword-trend
+  cancel-in-progress: false
+
+jobs:
+  trend:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # 결과를 이 브랜치에 커밋
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7
+        with: { ref: claude/blog-keyword-trend }
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97  # v7
+        with: { python-version: "3.12" }
+      - run: pip install -q python-dotenv
+      - name: query datalab
+        env:
+          NAVER_CLIENT_ID: ${{ secrets.NAVER_CLIENT_ID }}
+          NAVER_CLIENT_SECRET: ${{ secrets.NAVER_CLIENT_SECRET }}
+        run: python -m scripts.naver_keyword_trend --out docs/research
+      - name: record
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add docs/research
+          git diff --cached --quiet || { git commit -m "research: 네이버 검색어 트렌드(위스키·사케) 결과"; git pull --rebase -q; git push; }
