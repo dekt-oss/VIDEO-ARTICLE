@@ -1,4 +1,5 @@
 adjacent-path-guard-audit
+bulk-change-approval-ledger
 dead-wiring-audit
 deploy-staleness-check
 enforce-by-type-or-test
@@ -9,6 +10,7 @@ log-driven-integration-debug
 magic-number-audit
 platform-constraint-ledger
 render-required-verification-audit
+row-merge-reference-coverage
 value-duplication-drift-audit
 work-completion-report
 skill-router
