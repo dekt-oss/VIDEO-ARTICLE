@@ -9,6 +9,7 @@ from __future__ import annotations
 import re
 
 import base64
+import io
 import os
 from typing import Any
 
@@ -235,15 +236,27 @@ def measure_aspect(path: str) -> tuple[int, int] | None:
 def _extract_inline_image_b64(response: dict[str, Any]) -> str | None:
     """GenerateContentResponse → inlineData base64 문자열(Realtime·Batch 응답 공통 파싱).
 
-    Gemini 3 계열은 중간 생각 그림(thought=true)을 최종 그림보다 앞에 실을 수 있어 건너뛴다."""
+    Gemini 3 계열은 중간 생각 그림(thought=true)을 최종 그림보다 앞에 실을 수 있어 건너뛴다.
+    또 JPEG 로 준다(2026-12-24 실측) — 저장·참조·영상 시작 그림이 모두 PNG 로 적히므로 여기서 PNG 로 바꾼다."""
     parts = response.get("candidates", [{}])[0].get("content", {}).get("parts", [])
     for part in parts:
         if part.get("thought"):
             continue
         inline = part.get("inlineData") or part.get("inline_data")
         if inline and inline.get("data"):
+            if (inline.get("mimeType") or inline.get("mime_type")) == "image/jpeg":
+                return _jpeg_to_png_b64(inline["data"])
             return inline["data"]
     return None
+
+
+def _jpeg_to_png_b64(b64: str) -> str:
+    from PIL import Image  # noqa: PLC0415 — 지연 import
+
+    buf = io.BytesIO()
+    with Image.open(io.BytesIO(base64.b64decode(b64))) as img:
+        img.save(buf, "PNG")
+    return base64.b64encode(buf.getvalue()).decode()
 
 
 @retry(

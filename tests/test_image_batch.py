@@ -66,6 +66,19 @@ def test_thought_image_is_not_taken_as_the_final_image():
     assert image_provider._extract_inline_image_b64({"candidates": [{"content": {"parts": parts}}]}) == "final"
 
 
+def test_jpeg_response_is_stored_as_png():
+    """gemini-3.1-flash-lite-image 는 JPEG 로 준다. 엔진은 모든 그림을 image/png 로 적는다."""
+    import io
+
+    from PIL import Image
+    buf = io.BytesIO()
+    Image.new("RGB", (9, 16), "red").save(buf, "JPEG")
+    part = {"inlineData": {"mimeType": "image/jpeg", "data": base64.b64encode(buf.getvalue()).decode()}}
+    out = base64.b64decode(image_provider._extract_inline_image_b64({"candidates": [{"content": {"parts": [part]}}]}))
+    with Image.open(io.BytesIO(out)) as img:
+        assert (img.format, img.size) == ("PNG", (9, 16))
+
+
 def test_fetch_batch_results_alt_nesting_batch_dest():
     # 문서상 모호한 두 번째 후보 경로(response.batch.dest)도 파싱돼야 함.
     img_b64 = base64.b64encode(b"\x89PNG-fake2").decode()
