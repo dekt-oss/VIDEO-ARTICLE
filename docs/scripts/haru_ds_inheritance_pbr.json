@@ -1,0 +1,327 @@
+{
+ "_note": "DS투자증권 「주가 누르기 방지법 - 어떤 그룹이 먼저 움직일까?」(2026.12.21) 대화형 대본 v3(2026-12-23, 운영자 지시: \"재벌 박살\" 훅 + 여태까지/이제는 비교). 총수 실명·기업 목록은 넣지 않고 리포트의 가상 회사(순자산 1조원·오너 지분 30%) 예시만 쓴다. fact_sheet source_page = PDF 쪽.",
+ "version_type": "haru",
+ "fact_sheet": {
+  "number_facts": [
+   {
+    "fact_id": "d_now",
+    "source_page": 4,
+    "claim": "표2 예시) 시가총액 3천억원, PBR 0.3배, 오너지분 30% 지주회사의 예상 상속세 (지주회사 순자산 1조원). 현재: 지주회사 주가로 과세, 과세 기준 3,000억원, 예상 상속세 540억원"
+   },
+   {
+    "fact_id": "d_rule",
+    "source_page": 1,
+    "claim": "28년 1월 1일부터(2028년) PBR 0.8배 미만인 상장사의 최대주주 주식은 비상장주식처럼 평가한다. 평가액은 최소 순자산가치의 80%로 산출된다. PBR 0.8배 미만 구간에서는 주가가 아무리 낮아도 세금이 같다"
+   },
+   {
+    "fact_id": "d_example",
+    "source_page": 1,
+    "claim": "예를 들어 28년부터는 순자산 1조원에 오너 지분이 30%면 상속세는 이론적으로 1,440억원(1조 x 80% x 30% x 60%)이다. 회사 PBR 0.3배면 지분 가치는 900억원에 불과하다"
+   },
+   {
+    "fact_id": "d_limit",
+    "source_page": 2,
+    "claim": "법이 적용될 경우 이론적으로 요건에 걸린 회사의 PBR이 0.48배 미만이면 오너가 지분을 전부 팔아도 상속세를 낼 수 없다"
+   },
+   {
+    "fact_id": "d_same",
+    "source_page": 1,
+    "claim": "PBR 0.8배 미만 구간에서는 주가가 아무리 낮아도 세금이 같다. PBR이 0.3배이든 0.7배이든 상속세는 순자산의 80%로 같아진다. (그림2, 순자산 1조원·오너 지분 30%) 0.3배 상속세 1,440억원, 0.7배 상속세 1,440억원"
+   },
+   {
+    "fact_id": "d_choice",
+    "source_page": 1,
+    "claim": "요건에 걸린 오너는 1) 배당을 늘리거나 부동산을 매각해 순자산을 줄이거나, 2) 주가를 올려야 한다"
+   },
+   {
+    "fact_id": "d_payout",
+    "source_page": 3,
+    "claim": "배당 확대 유인 커져. 오너 입장에서 세금을 줄이는 방법은 주가 부양 외에 순자산을 줄이는 것이라면 그 방법 중 하나가 배당 확대다"
+   },
+   {
+    "fact_id": "d_exempt",
+    "source_page": 1,
+    "claim": "같은 업종 안에서 PBR 순위가 높으면 대상에서 빠진다. 제외 요건은 1) 최근 6반기 중 3회 이상 업종 PBR 상위 50%, 2) 6반기 모두 하위 25%가 아니면서 배당 확대 등 요건 충족, 3) 경영난 기업인 경우 중 하나. 업종 분류 기준과 주주환원 요건은 시행령에 위임해 1월 발표가 예상된다"
+   }
+  ]
+ },
+ "header": {
+  "title_lines": [
+   "주가 누르는 재벌",
+   "이제 박살난다"
+  ],
+  "tag": "증권사 리포트 · 주가 누르기 방지법",
+  "disclaimer": "※ 리포트를 쉽게 푼 것 · 투자 권유 아님",
+  "cover": {
+   "tag": "증권사 리포트 해부",
+   "lines": [
+    "주가 누르던",
+    "한국 재벌",
+    "박살난다"
+   ],
+   "highlight": "박살난다",
+   "sticker": "꿀 빠는 시대 끝!"
+  },
+  "backgrounds": [
+   {
+    "key": "boardroom",
+    "prompt_en": "An empty wood-paneled corporate boardroom at dusk with one large leather chair at the head of a long table, city lights through the window, no text, no logos."
+   },
+   {
+    "key": "taxdesk",
+    "prompt_en": "A desk with a calculator, a stack of blank documents and a fountain pen under a warm lamp, shallow depth of field, no readable text or digits."
+   },
+   {
+    "key": "vault",
+    "prompt_en": "A heavy open bank vault door with softly lit empty shelves inside, cinematic lighting, no text, no logos."
+   },
+   {
+    "key": "assembly",
+    "prompt_en": "A wide view of an empty modern legislative chamber with curved rows of seats, soft daylight from above, no people, no text, no emblems."
+   }
+  ]
+ },
+ "cuts": [
+  {
+   "bg": "boardroom",
+   "source_facts": [
+    "d_rule"
+   ],
+   "estimated_sec": 6,
+   "lines": [
+    {
+     "who": "guest",
+     "text": "주가 누르는 한국 재벌, 이제 박살난다고요?"
+    },
+    {
+     "who": "host",
+     "text": "네. 상속세 아끼려고 주가 누르는 꼼수, 2028년부터 법으로 막혀요."
+    }
+   ],
+   "motion": {
+    "template": "stamp_card",
+    "cue_words": [
+     "박살난다고요",
+     "법으로 막혀요"
+    ],
+    "slots": {
+     "headline": "주가 누르기 방지법",
+     "stamp": "꿀 끝!",
+     "stamp_sub": "2028년부터",
+     "card_title": "막히는 꼼수",
+     "card_body": "주가를 눌러 상속세 아끼기"
+    }
+   }
+  },
+  {
+   "bg": "taxdesk",
+   "source_facts": [
+    "d_now"
+   ],
+   "estimated_sec": 9,
+   "lines": [
+    {
+     "who": "guest",
+     "text": "여태까진 어떻게 했는데요?"
+    },
+    {
+     "who": "host",
+     "text": "상속세를 주가로 매겼어요. 주가가 바닥이면, 세금도 바닥. 회장님은 굳이 주가를 올릴 이유가 없었죠."
+    },
+    {
+     "who": "guest",
+     "text": "그래서 내 주식이 안 올랐나?!"
+    }
+   ],
+   "motion": {
+    "template": "flow_chain",
+    "cue_words": [
+     "주가가 바닥이면",
+     "올릴 이유가"
+    ],
+    "slots": {
+     "title": "여태까지는",
+     "steps": [
+      "주가가 낮다",
+      "상속세도 적다",
+      "올릴 이유가 없다"
+     ],
+     "tag": "꿀 빠는 구조"
+    }
+   }
+  },
+  {
+   "bg": "assembly",
+   "source_facts": [
+    "d_rule"
+   ],
+   "estimated_sec": 8,
+   "lines": [
+    {
+     "who": "host",
+     "text": "다 그런 건 아니지만요. 이제는 달라요. 너무 싼 회사는 주가 말고, 회사가 가진 재산으로 세금을 매겨요."
+    }
+   ],
+   "motion": {
+    "template": "strike_vs_fact",
+    "cue_words": [
+     "이제는 달라요",
+     "회사가 가진 재산"
+    ],
+    "slots": {
+     "chip": "PBR 0.8배 미만 상장사",
+     "wrong": "주가 기준",
+     "right": "순자산의 80% 이상",
+     "wrong_label": "여태까지",
+     "right_label": "이제는"
+    }
+   }
+  },
+  {
+   "bg": "vault",
+   "source_facts": [
+    "d_now",
+    "d_example",
+    "d_limit"
+   ],
+   "estimated_sec": 8,
+   "lines": [
+    {
+     "who": "guest",
+     "text": "그럼 세금이 얼마나 뛰어요?"
+    },
+    {
+     "who": "host",
+     "text": "리포트 예시를 보면 확 뛰어요. 물려받은 주식을 싹 다 팔아도, 모자랄 정도로요."
+    }
+   ],
+   "motion": {
+    "template": "bar_compare",
+    "cue_words": [
+     "확 뛰어요",
+     "싹 다 팔아도"
+    ],
+    "slots": {
+     "title": "같은 회사, 상속세 비교",
+     "subtitle": "순자산 1조원·지분 30%·PBR 0.3배 예시",
+     "items": [
+      {
+       "label": "여태까지",
+       "value": "540억원"
+      },
+      {
+       "label": "이제는",
+       "value": "1,440억원"
+      }
+     ],
+     "highlight": 1,
+     "badge": "주식값 900억원"
+    }
+   }
+  },
+  {
+   "bg": "boardroom",
+   "source_facts": [
+    "d_same"
+   ],
+   "estimated_sec": 6,
+   "lines": [
+    {
+     "who": "guest",
+     "text": "그럼 주가를 더 누르면요?"
+    },
+    {
+     "who": "host",
+     "text": "소용없어요. 더 눌러도 세금은 그대로. 꿀 빨던 시대는 끝난 거죠."
+    }
+   ],
+   "motion": {
+    "template": "vs_split",
+    "cue_words": [
+     "더 눌러도",
+     "세금은 그대로"
+    ],
+    "slots": {
+     "title": "더 눌러도 상속세는 똑같다",
+     "left": {
+      "label": "PBR 0.7배",
+      "value": "1,440억",
+      "sub": "덜 눌렀을 때"
+     },
+     "right": {
+      "label": "PBR 0.3배",
+      "value": "1,440억",
+      "sub": "더 눌렀을 때"
+     }
+    }
+   }
+  },
+  {
+   "bg": "vault",
+   "source_facts": [
+    "d_choice",
+    "d_payout"
+   ],
+   "estimated_sec": 7,
+   "lines": [
+    {
+     "who": "guest",
+     "text": "그럼 회장님은 이제 어떡해요?"
+    },
+    {
+     "who": "host",
+     "text": "배당을 늘리거나, 주가를 올려야죠. 리포트는 그럴 이유가 커졌다고 봐요."
+    }
+   ],
+   "motion": {
+    "template": "card_stack",
+    "cue_words": [
+     "배당을 늘리거나",
+     "주가를 올려야죠",
+     "그럴 이유가"
+    ],
+    "slots": {
+     "title": "회장님의 선택지",
+     "items": [
+      "배당 늘리기",
+      "주가 올리기"
+     ],
+     "note": "리포트 판단"
+    }
+   }
+  },
+  {
+   "bg": "assembly",
+   "source_facts": [
+    "d_exempt"
+   ],
+   "estimated_sec": 9,
+   "lines": [
+    {
+     "who": "host",
+     "text": "단, 같은 업종에서 덜 싼 회사는 빠질 수 있어요. 자세한 기준은 1월에 나올 예정이고요."
+    },
+    {
+     "who": "guest",
+     "text": "회장님, 꿀은 여기까지! 좋아요랑 팔로우 꼭이요!"
+    }
+   ],
+   "motion": {
+    "template": "flow_chain",
+    "cue_words": [
+     "같은 업종",
+     "자세한 기준은"
+    ],
+    "slots": {
+     "title": "단, 예외도 있다",
+     "steps": [
+      "업종 PBR 상위 50%",
+      "최근 6반기 중 3회 이상",
+      "대상에서 제외"
+     ],
+     "tag": "세부 기준 1월 발표 예상"
+    }
+   }
+  }
+ ]
+}
