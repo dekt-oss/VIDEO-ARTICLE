@@ -17,6 +17,9 @@ def test_unit_price_from_pricing_table():
     assert cost.unit_price("gemini-2.5-flash-image", "image_standard") == Decimal("0.039")
     assert cost.unit_price("gemini-2.5-flash-image", "image_batch") == Decimal("0.0195")
     assert cost.unit_price("veo-3.1-lite-generate-preview", "video_720p_per_sec") == Decimal("0.05")
+    # 기본 그림 모델은 전부 단가가 있고(없으면 원장이 0원), 2027-03-15 종료되는 모델이 아니다.
+    for m in (config.IMAGE_MODEL, config.DRINKS_CLAY_IMAGE_MODEL, config.SCENE_BG_IMAGE_MODEL):
+        assert m != "gemini-2.5-flash-image" and cost.unit_price(m, "image_standard") == Decimal("0.0336")
     # 미등록 모델/단위 → 0(무료 또는 미과금).
     assert cost.unit_price("manim", "video_720p_per_sec") == Decimal("0")
     assert not [m for m in config.PRICING if m.startswith("edge")]   # Edge TTS 제거(2026-12-05)

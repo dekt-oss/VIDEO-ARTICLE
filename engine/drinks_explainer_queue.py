@@ -446,7 +446,7 @@ def _run_buy_clay(job: dict[str, Any], rpc: Rpc, storage: Any, work: str, deps: 
         if through and n > int(through):
             return {"status_code": "scope_done", "through_n": through}
         _heartbeat(job, rpc)
-        item = clay.image_item(n, total, str(spec["visual_prompt"] or ""), ref_id, prompt=str(spec.get("image_prompt") or "") or None)
+        item = clay.image_item(n, total, str(spec["visual_prompt"] or ""), ref_id, prompt=str(spec.get("image_prompt") or "") or None, model=spec.get("image_model"))
         # 참조 그림: 1번은 째리, 째리가 나오는 장면은 '1번 + 째리', 나머지는 1번 그림만(그 장면에 째리가 그려지지 않게)
         ref_path = mascot_path if n == 1 else (sheet if spec.get("mascot_in_scene") else scene1)
         img = dpaid.buy(item, rpc=rpc, storage=storage, approval_id=job["spend_approval_id"], out_dir=out_dir, ref_path=ref_path, lease=_lease(job), generate=adapter.image)
@@ -506,7 +506,7 @@ def _run_buy(job: dict[str, Any], rpc: Rpc, storage: Any, work: str, deps: Deps)
             ref_path = dx.last_frame(got.path, os.path.join(work, "refs", f"A{ref}_last.png"))
             ref_sha = sha256_file(ref_path)
         scene = dict((job.get("plan") or {}).get("scenes", [])[n - 1], visual_prompt=spec["visual_prompt"])
-        img_item = dpaid.image_item(n, spec["role"], spec["visual_prompt"], ref_item=f"A{ref}-last-frame" if ref else None, ref_sha256=ref_sha, scene=scene)
+        img_item = dpaid.image_item(n, spec["role"], spec["visual_prompt"], ref_item=f"A{ref}-last-frame" if ref else None, ref_sha256=ref_sha, scene=scene, model=spec.get("image_model"))
         img = dpaid.buy(img_item, rpc=rpc, storage=storage, approval_id=job["spend_approval_id"], out_dir=os.path.join(work, "images"), ref_path=ref_path,
                         lease=_lease(job), generate=adapter.image)
         if not img.reused:
@@ -568,7 +568,7 @@ def _fetch_clay_images(directive: dict[str, Any], rpc: Rpc, storage: Any, out_di
     ref_id = clay.MASCOT_REF_ID
     for spec in slots:
         n = int(spec["n"])
-        item = clay.image_item(n, len(slots), str(spec["visual_prompt"] or ""), ref_id, prompt=str(spec.get("image_prompt") or "") or None)
+        item = clay.image_item(n, len(slots), str(spec["visual_prompt"] or ""), ref_id, prompt=str(spec.get("image_prompt") or "") or None, model=spec.get("image_model"))
         hit = rpc("drinks_find_generated", {"prompt_hashes": [item.prompt_hash]}) or []
         if not hit:
             raise _Stop("failed", "image_missing", f"{n}번 장면 그림을 찾지 못했습니다 — 구매를 이어서 요청하세요", "blocked_assets")

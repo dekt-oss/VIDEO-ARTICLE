@@ -63,6 +63,8 @@ def test_image_order_has_no_text_mascot_first_and_last_and_hash_follows_referenc
         assert "no text" in it.prompt.lower() and it.aspect == config.DRINKS_CLAY_ASPECT == "1:1" and it.kind == "image"
         assert it.cut["raw_prompt"] == it.prompt, "엔진 실사형 화풍 문장이 붙지 않는다"
     assert clay.image_item(3, 5, "A bottle", "sha-a").prompt_hash != clay.image_item(3, 5, "A bottle", "sha-b").prompt_hash, "1번 그림이 바뀌면 다른 주문"
+    old = clay.image_item(3, 5, "A bottle", "sha-a", model="gemini-2.5-flash-image")
+    assert old.model == "gemini-2.5-flash-image" and old.prompt_hash != clay.image_item(3, 5, "A bottle", "sha-a").prompt_hash, "지시서에 저장된 모델로 산 그림을 찾는다"
     with pytest.raises(Exception, match="visual_prompt"):
         clay.image_item(2, 5, " ", "ref")
 
@@ -229,7 +231,7 @@ def _tts(text, path):
 
 
 @needs_ffmpeg
-def test_buy_then_render_with_fake_provider(tmp_path):
+def test_buy_then_render_with_fake_provider(tmp_path, monkeypatch):
     d = directive()
     rpc, storage, adapter = FakeRpc(d), FakeStorage(tmp_path / "store"), FakeAdapter()
     deps = q.Deps(adapter=adapter, tts_fn=_tts)
@@ -240,6 +242,7 @@ def test_buy_then_render_with_fake_provider(tmp_path):
     assert "drinks_explainer_verdict" not in rpc.calls and "drinks_explainer_open_attempt" not in rpc.calls, "클립 후보를 만들지 않는다"
     assert bought is not None
 
+    monkeypatch.setattr(config, "DRINKS_CLAY_IMAGE_MODEL", "another-model")   # 산 뒤에 기본 모델이 바뀌어도 산 그림을 찾아야 한다
     again = FakeAdapter()   # 다시 돌려도 이미 산 그림은 다시 사지 않는다
     rpc.state = "approved"
     q.process_explainer_job(job("explainer_buy"), rpc, storage, deps=q.Deps(adapter=again, tts_fn=_tts))

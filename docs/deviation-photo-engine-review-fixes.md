@@ -92,7 +92,7 @@ Edge `generate-directive` 는 이제 **요청 검증 + 큐 적재만** 한다(1,
 ## 되돌리는 법
 
 ```
-IMAGE_MODEL_MECHANISM=gemini-2.5-flash-image   # 역할 상향 취소(캐시도 함께 갈린다)
+IMAGE_MODEL_MECHANISM=gemini-3.1-flash-lite-image   # 역할 상향 취소(캐시도 함께 갈린다)
 PROMPT_CONTRACT_VERSION=<옛 값>                 # 캐시 키를 옛 계약으로 되돌린다
 DIRECTIVE_CONTRACT_RETRY=false                  # 재생성 끄기
 CUT_SKELETON_ENABLED=false                      # 컷 골격 끄기

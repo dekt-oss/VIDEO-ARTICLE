@@ -60,6 +60,12 @@ def test_fetch_batch_results_parses_success_and_error():
     assert out["dir1__cut2"][0] is None and "safety" in out["dir1__cut2"][1]
 
 
+def test_thought_image_is_not_taken_as_the_final_image():
+    """Gemini 3 계열은 생각 그림을 최종 그림보다 앞에 실을 수 있다."""
+    parts = [{"thought": True, "inlineData": {"data": "draft"}}, {"inlineData": {"data": "final"}}]
+    assert image_provider._extract_inline_image_b64({"candidates": [{"content": {"parts": parts}}]}) == "final"
+
+
 def test_fetch_batch_results_alt_nesting_batch_dest():
     # 문서상 모호한 두 번째 후보 경로(response.batch.dest)도 파싱돼야 함.
     img_b64 = base64.b64encode(b"\x89PNG-fake2").decode()

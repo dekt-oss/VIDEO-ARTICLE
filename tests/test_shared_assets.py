@@ -69,7 +69,7 @@ def test_gen_still_shared_across_languages(tmp_path, monkeypatch):
     assert (tmp_path / "en_cut1.png").exists()       # EN 도 실제 파일 확보(캐시 다운로드)
     # 원장도 1행만(§6.3): 공유 이미지비가 KO·EN 에 이중 계상되지 않는다.
     assert len(ledger) == 1
-    assert ledger[0]["asset_type"] == "image" and ledger[0]["actual_cost_usd"] == "0.039000"
+    assert ledger[0]["asset_type"] == "image" and ledger[0]["actual_cost_usd"] == "0.033600"
 
 
 def test_content_hash_ignores_localizations():

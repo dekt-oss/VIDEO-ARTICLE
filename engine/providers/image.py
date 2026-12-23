@@ -233,9 +233,13 @@ def measure_aspect(path: str) -> tuple[int, int] | None:
 
 
 def _extract_inline_image_b64(response: dict[str, Any]) -> str | None:
-    """GenerateContentResponse → inlineData base64 문자열(Realtime·Batch 응답 공통 파싱)."""
+    """GenerateContentResponse → inlineData base64 문자열(Realtime·Batch 응답 공통 파싱).
+
+    Gemini 3 계열은 중간 생각 그림(thought=true)을 최종 그림보다 앞에 실을 수 있어 건너뛴다."""
     parts = response.get("candidates", [{}])[0].get("content", {}).get("parts", [])
     for part in parts:
+        if part.get("thought"):
+            continue
         inline = part.get("inlineData") or part.get("inline_data")
         if inline and inline.get("data"):
             return inline["data"]

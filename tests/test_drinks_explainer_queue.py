@@ -51,7 +51,7 @@ def test_directive_matches_the_48_second_plan_and_quote():
     assert sum(s["clip_sec"] for s in d["slots"]) == 64
     assert [s["candidates_planned"] for s in d["slots"]] == [1, 2, 1, 1, 1, 1, 1, 1, 1], "후보 2발은 첫 도해(훅) 하나에만"
     assert d["hook_scene"] == 2 and 47.5 < d["final_ms"] / 1000 < 48.5
-    assert d["estimate"]["estimate_usd"] == dx.quote_explainer("omni")["estimate_usd"] == 7.95, "§3-7 과 같은 금액"
+    assert d["estimate"]["estimate_usd"] == dx.quote_explainer("omni")["estimate_usd"] == 7.92, "견적과 같은 금액(문서 §3-7 의 7.95 에서 그림 모델 교체분 3센트)"
     assert d["estimate"]["suggested_cap_usd"] == dx.quote_explainer("omni")["cap_usd"] == 8.9
     assert [s["boundary_in"] for s in d["slots"]] == ["loop", "cut_to_mechanism", "cut", "cut_to_mechanism", "match", "match", "cut_to_mechanism", "cut_to_mechanism", "match"]
     assert [s["continuity_ref"] for s in d["slots"]][4:6] == [4, 5]
