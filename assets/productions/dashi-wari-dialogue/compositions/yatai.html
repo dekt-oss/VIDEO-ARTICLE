@@ -1,0 +1,49 @@
+<template>
+  <style>
+    @font-face { font-family: 'Wanted Sans'; src: url('assets/fonts/WantedSans-ExtraBold.otf'); font-weight: 800; }
+    @font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-Bold.woff2'); font-weight: 700; }
+    @font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-SemiBold.woff2'); font-weight: 600; }
+    @font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-ExtraBold.woff2'); font-weight: 800; }
+    @font-face { font-family: 'Yuji Syuku'; src: url('assets/fonts/YujiSyuku-sake.woff2'); font-weight: 400; }
+    #root { position: absolute; inset: 0; overflow: hidden; font-family: 'Pretendard'; color: #1F2A44; }
+    .world { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; overflow: visible; }
+    .wwrap { position: absolute; inset: 0; transform: translateY(110px); }
+    .capbox { position: absolute; left: 234px; width: 606px; top: 1052px; height: 176px; }
+    .captext { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 800; font-size: 38px; line-height: 1.4; letter-spacing: -0.03em; color: #1F2A44; opacity: 0; }
+    .captext b { font-weight: 800; }
+    .boombox { position: absolute; width: 600px; height: 120px; display: flex; align-items: center; justify-content: center; }
+    .boom { display: inline-block; font-family: 'Wanted Sans'; font-weight: 800; letter-spacing: -0.03em; -webkit-text-stroke: 6px #0E1525; paint-order: stroke fill; opacity: 0; white-space: nowrap; }
+    .chip { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: 34px; padding: 6px 18px; border-radius: 14px; border: 3px solid #0E1525; background: #FFF8EE; color: #1F2A44; white-space: nowrap; opacity: 0; }
+
+  </style>
+  <div id="root" data-composition-id="yatai" data-width="1080" data-height="1920">
+    <style>
+    .ph { position: absolute; border: 7px solid #FFF8EE; border-radius: 20px; overflow: hidden; box-shadow: 0 14px 0 rgba(0,0,0,0.35), 0 0 0 4px #0E1525; opacity: 0; background: #fff; }
+    .ph img { width: 100%; height: 100%; display: block; }
+    .ph .cr { position: absolute; right: 10px; bottom: 8px; font-size: 19px; font-weight: 700; color: #fff; background: rgba(0,0,0,0.55); padding: 2px 10px; border-radius: 8px; }
+</style><div id="ya-world-wrap" class="wwrap"><div id="ya-p0" class="ph" style="left:105px; top:395px; width:870px; height:490px; transform: rotate(0deg);"><img id="ya-p0-img" src="assets/img/photos/yatai.jpg" style="object-fit:cover;" alt=""><div class="cr" data-layout-ignore>Photo: Nesnad · CC BY-SA 3.0</div></div><div style="position:absolute; left:240px; top:830px; width:600px; display:flex; justify-content:center;"><span id="ya-c0" class="chip" style="border-color:#C2410C; color:#C2410C; font-size:40px;">옛날 오뎅 포장마차</span></div><div id="ya-p1" class="ph" style="left:140px; top:390px; width:660px; height:495px; transform: rotate(-2deg);"><img id="ya-p1-img" src="assets/img/photos/oden.jpg" style="object-fit:cover;" alt=""><div class="cr" data-layout-ignore>Photo: Midori · CC BY-SA 3.0</div></div><svg id="ya-g" viewBox="0 0 220 300" style="position:absolute; left:760px; top:560px; width:220px; height:300px; opacity:0;" xmlns="http://www.w3.org/2000/svg">
+  <path d="M30 20 L190 20 L172 280 L48 280 Z" fill="#ffffff" fill-opacity="0.85" stroke="#0E1525" stroke-width="8" stroke-linejoin="round"/>
+  <path id="ya-liq" d="M38 60 L182 60 L170 272 L50 272 Z" fill="#FFF1C2" stroke="none"/>
+  <line x1="24" y1="130" x2="196" y2="130" stroke="#C2410C" stroke-width="6" stroke-dasharray="14 8"/>
+</svg><div style="position:absolute; left:570px; top:470px; width:600px; display:flex; justify-content:center;"><span id="ya-c1" class="chip" style="border-color:#C2410C; color:#C2410C; font-size:34px;">1/3 마시면</span></div><div style="position:absolute; left:570px; top:880px; width:600px; display:flex; justify-content:center;"><span id="ya-c2" class="chip" style="border-color:#B45309; color:#B45309; font-size:36px;">+ 오뎅 국물</span></div><div class="boombox" style="left:240px; top:580px;"><span id="ya-yay" class="boom" style="font-size:130px; color:#F9A8D4;">일석이조!</span></div></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#ya-world-wrap", { filter: "blur(10px)" }, { filter: "blur(0px)", duration: 0.25, ease: "power3.out" }, 0);
+    tl.fromTo("#ya-p0", { opacity: 0, y: 120, rotation: -4 }, { opacity: 1, x: 0, y: 0, rotation: 0, duration: 0.4, ease: "back.out(1.4)" }, 0.1);
+    tl.fromTo("#ya-p0-img", { scale: 1 }, { scale: 1.08, duration: 2.35, ease: "none" }, 0.1);
+    tl.fromTo("#ya-c0", { scale: 0.5, opacity: 0, rotation: -6 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.38, ease: "back.out(1.7)", transformOrigin: "50% 50%" }, 0.65);
+    tl.to(["#ya-p0", "#ya-c0"], { opacity: 0, duration: 0.15 }, 2.3);
+    tl.fromTo("#ya-p1", { opacity: 0, x: -300, rotation: -6 }, { opacity: 1, x: 0, y: 0, rotation: -2, duration: 0.4, ease: "back.out(1.4)" }, 2.45);
+    tl.fromTo("#ya-p1-img", { scale: 1 }, { scale: 1.08, duration: 6.29, ease: "none" }, 2.45);
+    tl.fromTo("#ya-g", { opacity: 0 }, { opacity: 1, duration: 0.25 }, 2.75);
+    tl.to("#ya-liq", { scaleY: 0.67, duration: 0.6, ease: "power2.inOut", transformOrigin: "50% 100%" }, 3.39);
+    tl.fromTo("#ya-c1", { scale: 0.5, opacity: 0, rotation: -6 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.38, ease: "back.out(1.7)", transformOrigin: "50% 50%" }, 3.39);
+    tl.to("#ya-liq", { scaleY: 1, fill: "#D9A441", duration: 0.7, ease: "power2.inOut", transformOrigin: "50% 100%" }, 4.58);
+    tl.fromTo("#ya-c2", { scale: 0.5, opacity: 0, rotation: -6 }, { scale: 1, opacity: 1, rotation: 0, duration: 0.38, ease: "back.out(1.7)", transformOrigin: "50% 50%" }, 4.58);
+    tl.to(["#ya-g", "#ya-c1", "#ya-c2"], { opacity: 0, duration: 0.15 }, 5.72);
+    tl.to("#ya-p1", { scale: 0.86, y: -20, duration: 0.3 }, 5.821);
+    tl.fromTo("#ya-yay", { scale: 0.5, opacity: 0, rotation: -11 }, { scale: 1, opacity: 1, rotation: -5, duration: 0.38, ease: "back.out(1.7)", transformOrigin: "50% 50%" }, 6.42);
+    window.__timelines["yatai"] = tl;
+  </script>
+</template>
