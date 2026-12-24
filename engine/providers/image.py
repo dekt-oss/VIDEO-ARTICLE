@@ -524,7 +524,11 @@ def fetch_batch_results(poll_response: dict[str, Any]) -> dict[str, tuple[str | 
             out[key] = (None, str(item["error"])[:300])
             continue
         response = item.get("response") or {}
-        b64 = _extract_inline_image_b64(response)
+        try:
+            b64 = _extract_inline_image_b64(response)
+        except Exception as exc:  # noqa: BLE001 — 깨진 그림 한 장이 같은 잡의 정상 그림까지 버리면 안 된다
+            out[key] = (None, f"응답 해석 실패: {type(exc).__name__}")
+            continue
         if b64:
             out[key] = (b64, None)
         else:

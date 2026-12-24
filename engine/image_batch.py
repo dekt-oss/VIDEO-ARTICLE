@@ -110,6 +110,7 @@ def submit_for_approved(limit: int = 5) -> int:
     지시서의 "첫 렌더"는 Batch 가 끝나기 전에 이미 Realtime 로 채워질 가능성이 높다(Batch 는 분~시간
     단위). 절감은 주로 **재렌더**(2번째 언어, 편집 후 재시도, 실패 재큐)에서 실현된다 — 그 시점엔
     첫 렌더가 이미 Batch 를 걸어뒀을 가능성이 있고, 캐시가 남아있으면 재사용된다.
+    렌더가 끝난 편은 훑지 않는다(db.list_recent_approved_directives).
     """
     if config.IMAGE_GENERATION_MODE != "batch" or config.IMAGE_PROVIDER != "gemini":
         return 0

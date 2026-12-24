@@ -445,9 +445,11 @@ def get_directive(directive_id: str) -> dict[str, Any] | None:
 
 
 def list_recent_approved_directives(limit: int = 5) -> list[dict[str, Any]]:
-    """작업 A 자동 Batch 제출 대상(§7): 승인/렌더 흐름에 든 최근 지시서(재렌더·편집 재시도 포함)."""
+    """작업 A 자동 Batch 제출 대상(§7): 승인됐거나 렌더 중인 최근 지시서.
+
+    렌더가 끝난 편(rendered)은 뺀다 — 캐시 키에 모델이 있어, 그림 모델을 바꾸면 완성된 편의 그림을 아무도 안 시켰는데 다시 산다."""
     resp = client().table("directives").select("id").in_(
-        "status", ["approved", "rendering", "rendered"]
+        "status", ["approved", "rendering"]
     ).order("approved_at", desc=True).limit(limit).execute()
     return resp.data or []
 

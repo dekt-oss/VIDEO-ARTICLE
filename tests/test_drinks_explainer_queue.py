@@ -306,6 +306,24 @@ def test_buy_job_with_switch_off_touches_nothing(monkeypatch, tmp_path):
     assert "drinks_explainer_finish_job" in calls
 
 
+def test_clip_start_image_uses_the_model_saved_in_the_directive(monkeypatch, tmp_path):
+    """기본 모델이 바뀌어도 지시서의 모델로 주문해야 이미 산 시작 그림을 찾는다."""
+    d = q.build_directive(PLAN, job(), qr.visual_claims(qr._scenes()), TTS, provider="omni")
+    d["slots"][0]["image_model"] = config.IMAGE_MODEL_PREVIOUS
+    ordered = []
+
+    def buy(item, **_k):
+        ordered.append(item)
+        raise dpaid.PaidError("stop_here", "시험")
+    monkeypatch.setattr(dpaid, "buy", buy)
+    ctx = {"episode": {"state": "buying", "provider": "omni", "directive": d}, "approval": GOOD, "slots": []}
+    rpc = lambda fn, p: ctx if fn == "drinks_explainer_job_context" else {"renderable": True}  # noqa: E731
+    deps = q.Deps(adapter=SimpleNamespace(check_ready=lambda a: None, image=None))
+    with pytest.raises(dpaid.PaidError):
+        q._run_buy({**job(), "job_id": "j", "lease_token": "t", "plan_revision_id": PLAN, "spend_approval_id": "ap"}, rpc, Storage(), str(tmp_path), deps)
+    assert [i.model for i in ordered] == [config.IMAGE_MODEL_PREVIOUS]
+
+
 def test_send_refused_when_switch_off_and_client_untouched():
     class No:
         def post(self, *a, **k):
