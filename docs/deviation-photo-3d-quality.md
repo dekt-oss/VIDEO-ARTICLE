@@ -101,7 +101,7 @@ $6~$19 로 뛰지만, 운영자가 "화질은 낮아도 된다"고 정했으므�
 ## 되돌리는 법
 
 ```
-IMAGE_MODEL_MECHANISM=gemini-2.5-flash-image   # 모델만 되돌리기
+IMAGE_MODEL_MECHANISM=gemini-3.1-flash-lite-image   # 모델만 되돌리기(옛 gemini-2.5-flash-image 는 2027-03-15 종료)
 PHOTO_COST_CAP_USD=3.0                          # 캡 되돌리기
 ```
 화풍 문구는 `config.VISUAL_ROLE_STYLE["MECHANISM"]`, 계약 문구는 `_PHOTO_VIDEO_CLIP_GUIDANCE`

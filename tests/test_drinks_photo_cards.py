@@ -264,7 +264,10 @@ BASE_VIDEO_HASHES = {
 BASE_ORDER_HASH = "1fcbced6ea2d7dd5ef1a5ec41eea96fbe0332890593a86d58d58271f131696c2"
 
 
-def test_existing_video_order_hashes_are_unchanged():
+def test_existing_video_order_hashes_are_unchanged(monkeypatch):
+    # 기본 모델이 바뀐 뒤에도 옛 모델로 산 그림을 찾을 수 있다(도해 사슬까지)
+    assert {i.item_key: i.prior_hash for i in dpaid.build_image_items(SPEC["scenes"])} == BASE_VIDEO_HASHES
+    monkeypatch.setattr(config, "IMAGE_MODEL", config.IMAGE_MODEL_PREVIOUS)   # 기준값을 잰 모델
     items = dpaid.build_image_items(SPEC["scenes"])
     assert {i.item_key: i.prompt_hash for i in items} == BASE_VIDEO_HASHES
     assert dpaid.order_hash(items) == BASE_ORDER_HASH
@@ -276,7 +279,7 @@ def test_card_items_are_4x5_raw_prompt_with_common_style_and_distinct_hash():
     assert it.aspect == "4:5" == config.DRINKS_CARD_ASPECT and it.kind == "image" and it.item_key == "page-02-photo"
     assert it.prompt == f"A hand holding a dropper {config.DRINKS_CARD_IMAGE_STYLE}" == it.cut["raw_prompt"]
     assert "Vertical 4:5" in it.prompt and "9:16" not in it.prompt
-    assert it.model == config.image_model_for("REALITY") and it.est_usd == config.DRINKS_PAID_PRICES["image_reality"]
+    assert it.model == config.image_model_for("REALITY") and it.est_usd == config.PRICING[it.model]["image_standard"]
     video_like = dpaid.image_item(2, "reality", "A hand holding a dropper")
     assert video_like.prompt_hash != it.prompt_hash
     # 종횡비가 해시에 들어간다: 같은 문장·모델이라도 9:16 이면 다른 그림

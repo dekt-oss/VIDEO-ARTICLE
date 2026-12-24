@@ -117,14 +117,15 @@ def image_prompt(visual_prompt: str, n: int, total: int) -> str:
     return f"{ref}{visual_prompt.strip()}{tail} {config.DRINKS_CLAY_STYLE}"
 
 
-def image_item(n: int, total: int, visual_prompt: str, ref_id: str, prompt: Optional[str] = None) -> dpaid.OrderItem:
+def image_item(n: int, total: int, visual_prompt: str, ref_id: str, prompt: Optional[str] = None,
+               model: Optional[str] = None) -> dpaid.OrderItem:
     """그림 1장. ref_id = 참조 그림 이름(1번은 째리 그림, 나머지는 1번 그림 sha256) — 해시에 들어가 1번이 바뀌면 다른 그림이다.
-    prompt 를 주면 그 문장을 쓴다(지시서에 저장된 문장이 정본 — 코드 문장이 바뀌어도 이미 산 그림을 찾는다)."""
+    prompt·model 을 주면 그것을 쓴다(지시서에 저장된 값이 정본 — 코드 문장·기본 모델이 바뀌어도 이미 산 그림을 찾는다)."""
     vp = (visual_prompt or "").strip()
     if not vp:
         raise dpaid.PaidError("visual_prompt_missing", f"{n}번 장면에 영어 그림 지시문(visual_prompt)이 없습니다")
     prompt = prompt or image_prompt(vp, n, total)
-    model = config.DRINKS_CLAY_IMAGE_MODEL
+    model = model or config.DRINKS_CLAY_IMAGE_MODEL
     price = float(config.PRICING.get(model, {}).get("image_standard", 0)) or config.DRINKS_CLAY_IMAGE_USD
     return dpaid.OrderItem(item_key=f"clay-{n:02d}", position=n, role="reality", kind="image", model=model, est_usd=price, prompt=prompt,
                            prompt_hash=dpaid._image_hash(model, prompt, ref_id, config.DRINKS_CLAY_ASPECT),

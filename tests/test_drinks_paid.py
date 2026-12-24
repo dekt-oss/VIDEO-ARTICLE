@@ -21,7 +21,7 @@ def test_prices_match_sql_and_engine_price_table():
     lim = {k: float(v) for k, v in re.findall(r"'(price_[a-z_]+)', ([0-9.]+)", SQL)}
     assert lim == {f"price_{k}": v for k, v in config.DRINKS_PAID_PRICES.items()}
     assert config.PRICING[config.image_model_for("MECHANISM")]["image_standard"] == config.DRINKS_PAID_PRICES["image_mechanism"]
-    assert config.PRICING[config.image_model_for("REALITY")]["image_standard"] == config.DRINKS_PAID_PRICES["image_reality"]
+    assert config.PRICING[config.image_model_for("REALITY")]["image_standard"] <= config.DRINKS_PAID_PRICES["image_reality"]   # 예상은 실제보다 낮으면 안 된다
     assert config.PRICING[config.VEO_MODEL]["video_720p_per_sec"] == config.DRINKS_PAID_PRICES["video_per_sec"]
     assert "cap_usd <= 10" in SQL and "'max_cap_usd', 10" in SQL
     # 화면 예상이 '이미 산 장면'을 알아보는 항목 이름 — 워커와 SQL 이 같은 꼴을 쓴다
@@ -37,7 +37,9 @@ def test_image_item_uses_locked_photo_style_and_no_brand_clause():
     assert config.PHOTO_GLOBAL_STYLE in it.prompt
     assert config.VISUAL_ROLE_NEGATIVE["MECHANISM"] in it.prompt
     r = dpaid.image_item(1, "reality", "A shelf of bottles")
-    assert r.model == config.image_model_for("REALITY") and r.est_usd == 0.039
+    assert r.model == config.image_model_for("REALITY") and r.est_usd == 0.0336
+    old = dpaid.image_item(1, "reality", "A shelf of bottles", model="gemini-2.5-flash-image")   # 지시서에 저장된 모델이 이긴다
+    assert old.model == "gemini-2.5-flash-image" and old.est_usd == 0.039 and old.prompt_hash != r.prompt_hash
     with pytest.raises(dpaid.PaidError) as e:
         dpaid.image_item(3, "text_card", "x")
     assert e.value.code == "invalid_order"
@@ -73,7 +75,7 @@ def test_pilot_spec_is_grounded_and_within_stage_caps():
     from scripts import drinks_pilot as pilot
 
     one = pilot.stage_items(SPEC, "1")
-    assert round(sum(i.est_usd for i in one), 3) == 0.212 <= SPEC["stages"]["1"]["cap_usd"]
+    assert round(sum(i.est_usd for i in one), 3) == 0.201 <= SPEC["stages"]["1"]["cap_usd"]
     two = pilot.stage_items(SPEC, "2")
     assert len(two) == 1 and two[0].kind == "video" and two[0].clip_sec == 6 and two[0].est_usd == 0.3
     assert two[0].ref_item == "scene-02-mechanism" and two[0].est_usd <= SPEC["stages"]["2"]["cap_usd"]
@@ -125,15 +127,15 @@ def test_buy_holds_generates_settles_and_registers(tmp_path, monkeypatch):
 
     def gen(item, out, ref):
         _png(out)
-        return 0.039
+        return 0.0336
     b = dpaid.buy(it, rpc=rpc, storage=st, approval_id="ap", out_dir=str(tmp_path), generate=gen)
     assert rpc.names() == ["drinks_find_generated", "drinks_hold_spend", "drinks_settle_spend", "drinks_register_generated"]
     hold = rpc.calls[1][1]
-    assert hold["approval_id"] == "ap" and hold["est_usd"] == 0.039 and hold["item_key"] == "scene-01-reality"
-    assert rpc.calls[2][1]["outcome"] == "settled" and rpc.calls[2][1]["actual_usd"] == 0.039
+    assert hold["approval_id"] == "ap" and hold["est_usd"] == 0.0336 and hold["item_key"] == "scene-01-reality"
+    assert rpc.calls[2][1]["outcome"] == "settled" and rpc.calls[2][1]["actual_usd"] == 0.0336
     reg = rpc.calls[3][1]
     assert reg["prompt_hash"] == it.prompt_hash and reg["asset"]["storage_key"].startswith("local:drinks/generated/")
-    assert (b.cost_usd, b.reused, b.width, b.height) == (0.039, False, 768, 1344)
+    assert (b.cost_usd, b.reused, b.width, b.height) == (0.0336, False, 768, 1344)
 
 
 def test_buy_reuses_cached_file_without_spending(tmp_path, monkeypatch):
@@ -148,6 +150,26 @@ def test_buy_reuses_cached_file_without_spending(tmp_path, monkeypatch):
                     "asset_id": "a0"}])
     b = dpaid.buy(it, rpc=rpc, storage=st, approval_id="ap", out_dir=str(tmp_path / "o"), generate=lambda *a: pytest.fail("사면 안 된다"))
     assert rpc.names() == ["drinks_find_generated"] and b.reused and b.cost_usd == 0
+
+
+def test_buy_reuses_image_bought_with_previous_default_model(tmp_path, monkeypatch):
+    """기본 모델이 바뀌어도 옛 모델로 산 장면 그림·카드 사진은 다시 사지 않고, 지금 모델로 산 것이 있으면 그것을 쓴다."""
+    from engine.drinks_render import sha256_file
+
+    monkeypatch.setattr(config, "SECRETS", config.Secrets(gemini_api_key=""))
+    old, new = tmp_path / "old.png", tmp_path / "new.png"
+    _png(old)
+    new.write_bytes(old.read_bytes() + b"new")
+    st = FakeStorage({"old.png": old.read_bytes(), "new.png": new.read_bytes()})
+    scene = dpaid.build_image_items([{"visual_type": "gen_image", "visual_role": "reality", "visual_prompt": "A shelf of bottles"}])[0]
+    for it in (scene, dpaid.card_image_item(1, "A shelf of bottles")):
+        rows = [{"prompt_hash": h, "storage_key": f"local:{f.name}", "sha256": sha256_file(str(f)), "asset_id": f.stem}
+                for h, f in ((it.prior_hash, old), (it.prompt_hash, new))]
+        for have, want in ((rows[:1], "old"), (rows, "new")):
+            rpc = FakeRpc(have)
+            b = dpaid.buy(it, rpc=rpc, storage=st, approval_id="ap", out_dir=str(tmp_path / "o"), generate=lambda *a: pytest.fail("사면 안 된다"))
+            assert (b.reused, b.cost_usd, b.asset_id) == (True, 0, want)
+            assert rpc.calls[0][1]["prompt_hashes"] == [it.prompt_hash, it.prior_hash]
 
 
 def test_buy_releases_hold_on_failure_and_settles_billed_video(tmp_path, monkeypatch):

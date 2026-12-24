@@ -338,10 +338,11 @@ def test_boundary_kinds_match_the_migration():
 
 
 def test_quote_matches_the_document_table():
+    # 예상액은 2026-12-23 실사 그림 모델 교체로 문서 표보다 몇 센트 낮다(7.95→7.92, 6.40→6.36). 상한은 그대로다.
     omni = dx.quote_explainer("omni")
     veo = dx.quote_explainer("veo_fast")
-    assert (omni["estimate_usd"], omni["cap_usd"]) == (7.95, 8.90)
-    assert (veo["estimate_usd"], veo["cap_usd"]) == (6.40, 7.20)
+    assert (omni["estimate_usd"], omni["cap_usd"]) == (7.92, 8.90)
+    assert (veo["estimate_usd"], veo["cap_usd"]) == (6.36, 7.20)
     assert omni["as_of"] == "2026-10-31" and omni["per_sec_usd"] == 0.10136
     with pytest.raises(ValueError):
         dx.quote_explainer("veo_lite")
@@ -806,7 +807,7 @@ def test_price_table_is_dated_and_from_the_document():
     assert p["omni"]["model"] == config.DRINKS_EXPLAINER_OMNI_MODEL == "gemini-omni-1.1-flash" and p["veo_fast"]["model"] == config.DRINKS_EXPLAINER_VERTEX_MODEL == "veo-3.1-fast-generate-001"
     assert p["omni"]["output_usd_per_mtok"] == 17.5 and p["omni"]["tokens_per_sec"] == {"720p": 5792, "1080p": 8688}
     assert p["veo_fast"]["video_only_usd_per_sec"] == {"720p": 0.08, "1080p": 0.10}
-    assert p["image"]["mechanism"]["usd"] == 0.134 and p["image"]["reality"]["usd"] == 0.039
+    assert p["image"]["mechanism"]["usd"] == 0.134 and p["image"]["reality"] == {"model": config.IMAGE_MODEL, "usd": config.PRICING[config.IMAGE_MODEL]["image_standard"]}
 
 
 # ── 리허설 자리 표시가 사실을 말하지 않는다 ─────────────────────

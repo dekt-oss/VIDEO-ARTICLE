@@ -60,6 +60,37 @@ def test_fetch_batch_results_parses_success_and_error():
     assert out["dir1__cut2"][0] is None and "safety" in out["dir1__cut2"][1]
 
 
+def test_thought_image_is_not_taken_as_the_final_image():
+    """Gemini 3 계열은 생각 그림을 최종 그림보다 앞에 실을 수 있다."""
+    parts = [{"thought": True, "inlineData": {"data": "draft"}}, {"inlineData": {"data": "final"}}]
+    assert image_provider._extract_inline_image_b64({"candidates": [{"content": {"parts": parts}}]}) == "final"
+
+
+def test_jpeg_response_is_stored_as_png():
+    """gemini-3.1-flash-lite-image 는 JPEG 로 준다. 엔진은 모든 그림을 image/png 로 적는다."""
+    import io
+
+    from PIL import Image
+    buf = io.BytesIO()
+    Image.new("RGB", (9, 16), "red").save(buf, "JPEG")
+    part = {"inlineData": {"mimeType": "image/jpeg", "data": base64.b64encode(buf.getvalue()).decode()}}
+    out = base64.b64decode(image_provider._extract_inline_image_b64({"candidates": [{"content": {"parts": [part]}}]}))
+    with Image.open(io.BytesIO(out)) as img:
+        assert (img.format, img.size) == ("PNG", (9, 16))
+
+
+def test_one_broken_image_does_not_drop_the_whole_batch():
+    good = base64.b64encode(b"\x89PNG-fake").decode()
+    broken = base64.b64encode(b"\xff\xd8 not a jpeg").decode()
+
+    def item(key, mime, data):
+        return {"metadata": {"key": key}, "response": {"candidates": [{"content": {"parts": [{"inlineData": {"mimeType": mime, "data": data}}]}}]}}
+    out = image_provider.fetch_batch_results({"raw": {"response": {"dest": {"inlinedResponses": [
+        item("d__cut1", "image/jpeg", broken), item("d__cut2", "image/png", good)]}}}})
+    assert out["d__cut1"][0] is None and "해석 실패" in out["d__cut1"][1]
+    assert out["d__cut2"] == (good, None)
+
+
 def test_fetch_batch_results_alt_nesting_batch_dest():
     # 문서상 모호한 두 번째 후보 경로(response.batch.dest)도 파싱돼야 함.
     img_b64 = base64.b64encode(b"\x89PNG-fake2").decode()
@@ -142,6 +173,33 @@ def test_submit_dedup_reuses_existing_job(monkeypatch):
 
 
 # ── 자동 제출 게이트(submit_for_approved) ────────────────────────
+def test_auto_submit_never_rebuys_finished_episodes(monkeypatch):
+    """모델이 바뀌면 옛 그림이 전부 캐시 없음이 된다 — 완성된 편이 자동 제출 대상이면 그 그림을 다시 산다."""
+    rows = [{"id": "done", "status": "rendered"}, {"id": "now", "status": "rendering"}, {"id": "new", "status": "approved"}]
+
+    class Query:
+        def __init__(self):
+            self.rows = rows
+
+        def in_(self, col, values):
+            self.rows = [r for r in self.rows if r[col] in values]
+            return self
+
+        def execute(self):
+            return type("R", (), {"data": self.rows})()
+
+        def __getattr__(self, _name):
+            return lambda *a, **k: self
+
+    monkeypatch.setattr(image_batch.db, "client", Query)
+    monkeypatch.setattr(config, "IMAGE_GENERATION_MODE", "batch")
+    monkeypatch.setattr(config, "IMAGE_PROVIDER", "gemini")
+    submitted = []
+    monkeypatch.setattr(image_batch, "submit_for_directive", lambda did: submitted.append(did) or ["batches/x"])
+    image_batch.submit_for_approved()
+    assert submitted == ["now", "new"]
+
+
 def test_submit_for_approved_noop_when_mode_realtime(monkeypatch):
     monkeypatch.setattr(config, "IMAGE_GENERATION_MODE", "realtime")
     monkeypatch.setattr(config, "IMAGE_PROVIDER", "gemini")

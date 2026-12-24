@@ -1,6 +1,6 @@
 """쇼츠 배경 '예상 이미지' 생성 — 제미나이 이미지(9:16). 이미 있으면 건너뛴다(다시 사지 않음).
 python gen_bg.py r3|r4
-python gen_bg.py r4 --plate hormuz   # 배경판(물체만 지운 같은 구도) 1장 — 장당 약 $0.039, 이미 있으면 건너뜀
+python gen_bg.py r4 --plate hormuz   # 배경판(물체만 지운 같은 구도) 1장 — 장당 약 $0.034, 이미 있으면 건너뜀
 """
 import base64
 import json
@@ -15,7 +15,7 @@ from engine import config  # noqa: E402
 from engine.util import gemini_auth  # noqa: E402
 from engine.providers.image import _extract_inline_image_b64  # noqa: E402
 
-MODEL = "gemini-2.5-flash-image"
+MODEL = config.SCENE_BG_IMAGE_MODEL
 STYLE = (" Photorealistic cinematic concept render, vertical 9:16 composition, dark moody lighting, lots of empty dark space "
          "in the upper third for text overlay. Absolutely no text, no letters, no numbers, no logos, no brand marks, no watermarks.")
 SETS = {

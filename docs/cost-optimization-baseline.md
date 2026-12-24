@@ -118,8 +118,8 @@
 ### 4.1 현재 단가 (config)
 | 항목 | 단가 | 출처 |
 |---|---:|---|
-| 이미지(nano banana, Realtime) | $0.039/장 | `GEMINI_IMAGE_COST_USD` |
-| 이미지(Batch) — **미도입** | $0.0195/장(목표) | 명세 §2.1 |
+| 이미지(nano banana 2 lite, Realtime) | $0.0336/장 | `GEMINI_IMAGE_COST_USD` |
+| 이미지(Batch) — **미도입** | $0.0168/장(목표) | 명세 §2.1 |
 | 영상(Veo Lite 720p) | $0.05/초 | `VEO_COST_PER_SEC_USD` |
 | 편당 예산 캡 | $1.2 | `RENDER_BUDGET_CAP_USD` |
 | TTS(Edge) | $0(무료) | `TTS_PROVIDER=edge` |

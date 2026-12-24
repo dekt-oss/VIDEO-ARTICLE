@@ -92,6 +92,8 @@ def _post(model: str, body: dict[str, Any]) -> dict[str, Any]:
 def _inline_image_b64(data: dict[str, Any]) -> str:
     for cand in (data.get("candidates") or []):
         for part in ((cand.get("content") or {}).get("parts") or []):
+            if part.get("thought"):   # 중간 생각 그림은 최종 그림이 아니다
+                continue
             blob = part.get("inlineData") or part.get("inline_data")
             if blob and blob.get("data"):
                 return str(blob["data"])

@@ -2126,12 +2126,14 @@ RENDER_STATUS_ACTIVE: tuple[str, ...] = (
     ("queued",) + RENDER_STATUS_IN_PROGRESS + RENDER_STATUS_AWAITING_HUMAN)
 RENDER_STATUS_TERMINAL: tuple[str, ...] = ("done", "failed")
 # Gemini 이미지(nano banana) — IMAGE_PROVIDER=gemini 일 때. GEMINI_BASE/키 재사용.
-IMAGE_MODEL: str = os.getenv("IMAGE_MODEL", "gemini-2.5-flash-image")
+# ★ 2026-12-23: gemini-2.5-flash-image 가 2027-03-15 종료라 구글이 지정한 대체 모델로 바꿨다(docs/deviation-image-model-2.5-sunset.md).
+IMAGE_MODEL: str = os.getenv("IMAGE_MODEL", "gemini-3.1-flash-lite-image")
+IMAGE_MODEL_PREVIOUS: str = "gemini-2.5-flash-image"   # 새로 부르지 않는다. 주류 라인이 이 모델로 이미 산 그림을 찾을 때만 쓴다
 #: 컷 화면 역할별 이미지 모델 상향(2026-08-28, 운영자 지시: "3D 영상 퀄리티를 올려달라").
 #:
 #: ★ 왜 역할별인가 — 실사형이 약한 지점은 **실사(REALITY)가 아니라 3D 도해(MECHANISM)** 다.
 #:   단면·분해·조립 순서처럼 "화면이 설명을 하는" 그림은 구조를 정확히 그려야 하는데,
-#:   `gemini-2.5-flash-image` 는 공식 문서가 legacy 로 분류한 빠른 모델이라 층·경계가 뭉갠다.
+#:   당시 기본값 `gemini-2.5-flash-image` 는 공식 문서가 legacy 로 분류한 빠른 모델이라 층·경계가 뭉갰다.
 #:   `gemini-3-pro-image` 는 문서가 "복잡한 시각 작업을 위한 프리미엄"으로 지목한 모델이다.
 #: ★ 실사 컷까지 올리지 않는 이유: 현장 사진풍은 지금도 충분히 나오고, 편당 비용만 3배가 된다.
 #:   돈을 설명력이 갈리는 곳에만 쓴다.
@@ -2218,13 +2220,13 @@ def image_cost_for(visual_role: str = "") -> float:
     """그 모델의 장당 단가. 단가표에 없으면 기존 근사값으로 떨어진다(원장이 비지 않게)."""
     model = image_model_for(visual_role)
     return float(PRICING.get(model, {}).get("image_standard", GEMINI_IMAGE_COST_USD))
-GEMINI_IMAGE_COST_USD: float = 0.039           # 이미지 1장 근사 단가(예산 가드용)
+GEMINI_IMAGE_COST_USD: float = 0.0336          # 이미지 1장 근사 단가(예산 가드용)
 GEMINI_IMAGE_MIN_INTERVAL_SEC: float = 6.0     # 무료등급 이미지 RPM 대비 요청 간격
 
 # ─────────────────────────────────────────────────────────────
 # 작업 A: 이미지 Batch (명세 §7). 대량 패널은 Batch(표준가의 50%), 검수 단건은 Realtime.
 # ★ 사용자 승인으로 기본 on(2026-07-16). Batch API 계약(엔드포인트/키 필드)은 공식 문서로 구조를
-# 확인했으나, 이미지 모델(gemini-2.5-flash-image)의 Batch 지원 여부는 문서에 명시되지 않았고 라이브
+# 확인했고 기본 이미지 모델의 Batch 지원·반값도 공식 문서에 있다(2026-12-23 확인). 다만 라이브
 # 키로 실제 검증되지 않았다(§12.6 "Preview 모델 문제 시 기존 경로로 롤백" — 문제 생기면 env 로
 # realtime 복귀). render.py 의 Realtime 경로는 무수정이라 Batch 실패해도 그 컷은 Realtime 폴백.
 # ─────────────────────────────────────────────────────────────
@@ -2584,7 +2586,12 @@ TEXT_PRICING: dict[str, dict[str, float]] = {
 }
 
 PRICING: dict[str, dict[str, float]] = {
+    # 2027-03-15 종료. 기본값으로는 안 쓴다 — 이미 이 모델로 발주한 지시서·원장이 단가를 읽으므로 남긴다.
     "gemini-2.5-flash-image":        {"image_standard": 0.039, "image_batch": 0.0195},
+    # 1K 기준, 2026-12-23 공식 가격표 확인. 입력·생각 토큰은 따로 과금되며 여기 없다(lite 는 생각 $1.50/1M, 나머지 둘은 $7.50/1M).
+    "gemini-3.1-flash-lite-image":   {"image_standard": 0.0336, "image_batch": 0.0168},
+    "gemini-nano-banana-2.1":        {"image_standard": 0.0336, "image_batch": 0.0168},
+    "gemini-nano-banana-3":          {"image_standard": 0.0336, "image_batch": 0.0168},
     # ★ 2026-08-28 공식 확인(ai.google.dev/gemini-api/docs/pricing). 2.5-flash-image 는 공식
     #   문서가 "legacy pioneer" 로 표기하고 전환을 권고한다. 3D 도해처럼 정밀한 그림에서 차이가 크다.
     #   ★ 단가는 **해상도별**이다. 우리는 1K/2K 를 전제한다(운영자 결정: "화질 비율은 낮아도 된다").
@@ -4594,7 +4601,8 @@ DRINKS_DISCOVERY_JEV_PARK_REJECTED: bool = _get_bool("DRINKS_DISCOVERY_JEV_PARK_
 
 # 유료 생성 시험(2026-10-24, 운영자 결재 "승인한다 진행해"). docs/deviation-drinks-paid-pilot.md
 #   단계마다 결재(0054 drink_spend_approvals)를 받고 결재 금액이 상한이다. 아래 단가는 0054 drinks_spend_limits 와
-#   같아야 하고(tests/test_drinks_paid.py 가 대조), 엔진 정가표(PRICING)의 해당 모델 값과도 같아야 한다.
+#   같아야 하고(tests/test_drinks_paid.py 가 대조), 엔진 정가표(PRICING)의 해당 모델 값보다 낮으면 안 된다.
+#   실사 0.039 는 실제 단가(0.0336)보다 높은 쪽이라 그대로 둔다 — 낮추려면 DB 함수도 같이 바꾼다.
 DRINKS_PAID_PRICES: dict[str, float] = {"image_mechanism": 0.134, "image_reality": 0.039, "video_per_sec": 0.05}
 DRINKS_PILOT_CLIP_SEC: int = 6        # 2단계 움직이는 장면 길이(Veo 3.1 티어 4·6·8 중)
 # 주류 그림에 붙이는 구도 규칙 — 실제 상표·제품으로 오인되지 않게. 화풍(VISUAL_ROLE_STYLE)이 아니라 소품 규칙이다.
@@ -4969,8 +4977,8 @@ DRINKS_EXPLAINER_VERTEX_RESOLUTIONS: tuple[str, ...] = ("720p", "1080p")
 # 날짜 붙은 단가표 — 견적은 여기서만 읽는다(§3-7, 위험 1). ★ 전부 문서값이고 청구서와 대조한 적 없다.
 #   ② 의 "1 count = 1초" 해석은 [미검증](§3-2) — S2 청구서로 확정한다.
 DRINKS_EXPLAINER_PRICES: dict = {
-    "as_of": "2026-10-31",
-    "image": {"mechanism": {"model": "gemini-3-pro-image", "usd": 0.134}, "reality": {"model": "gemini-2.5-flash-image", "usd": 0.039}},
+    "as_of": "2026-10-31",   # 실사 그림 단가만 2026-12-23 확인값
+    "image": {"mechanism": {"model": "gemini-3-pro-image", "usd": 0.134}, "reality": {"model": "gemini-3.1-flash-lite-image", "usd": 0.0336}},
     "omni": {"model": DRINKS_EXPLAINER_OMNI_MODEL, "billing": "tokens", "output_usd_per_mtok": 17.50,
              "tokens_per_sec": {"720p": 5792, "1080p": 8688}, "input_image_tokens": 1120, "input_usd_per_mtok": 1.50},
     "veo_fast": {"model": DRINKS_EXPLAINER_VERTEX_MODEL, "billing": "seconds_unverified", "video_only_usd_per_sec": {"720p": 0.08, "1080p": 0.10},
@@ -5156,8 +5164,8 @@ DRINKS_CLAY_PROVIDER: str = "clay"
 DRINKS_EXPLAINER_SEND_PROVIDERS: tuple[str, ...] = tuple(x.strip() for x in os.getenv("DRINKS_EXPLAINER_SEND_PROVIDERS", "").split(",") if x.strip())
 DRINKS_CLAY_RENDERER_VERSION: str = "drinks-explainer-clay-v2"   # v2(2026-11-15): 화면 꽉 채우기 + 그림 움직임
 DRINKS_CLAY_ASPECT: str = "1:1"                    # 그림은 정사각형 카드로 화면 가운데에 앉는다(9:16 화면은 코드가 그린다)
-DRINKS_CLAY_IMAGE_MODEL: str = os.getenv("DRINKS_CLAY_IMAGE_MODEL", "gemini-2.5-flash-image")   # 샘플(2026-11-10) 실측 모델. 장당 정가는 PRICING
-DRINKS_CLAY_IMAGE_USD: float = 0.039               # PRICING 에 없을 때 쓰는 장당 정가(샘플 실측 단가)
+DRINKS_CLAY_IMAGE_MODEL: str = os.getenv("DRINKS_CLAY_IMAGE_MODEL", "gemini-3.1-flash-lite-image")   # 샘플(2026-11-10)은 gemini-2.5-flash-image 로 골랐다. 장당 정가는 PRICING
+DRINKS_CLAY_IMAGE_USD: float = 0.0336              # PRICING 에 없을 때 쓰는 장당 정가
 # 샘플에서 운영자가 고른 화풍. 그림 안 글자는 모델이 엉터리 한자를 그려 넣어서(실측 6장 중 5장) 전부 막는다 — 라벨은 비운다.
 DRINKS_CLAY_STYLE: str = (
     "Handmade claymation stop-motion style: plasticine figures and props with visible fingerprints and soft rounded shapes, "
@@ -5344,7 +5352,7 @@ HARU_TITLE_PANEL: dict = {"left": 40, "top": 92, "w": 1000, "h": 322}
 HARU_STAGE_TRANSFORM: str = "translate(0px, 330px) scale(0.66)"
 
 # ── 장면 배경 예상 이미지 + 2.5D 층 분리(engine/scene_layers.py) ──
-SCENE_BG_IMAGE_MODEL: str = os.getenv("SCENE_BG_IMAGE_MODEL", "gemini-2.5-flash-image")   # 장당 가격은 PRICING
+SCENE_BG_IMAGE_MODEL: str = os.getenv("SCENE_BG_IMAGE_MODEL", "gemini-3.1-flash-lite-image")   # 장당 가격은 PRICING
 SCENE_BG_TIMEOUT_SEC: float = 180.0
 SCENE_BG_STYLE: str = (" Photorealistic cinematic concept render, vertical 9:16 composition, dark moody lighting, lots of empty dark space "
                        "in the upper third for text overlay. Absolutely no text, no letters, no numbers, no logos, no brand marks, no watermarks.")

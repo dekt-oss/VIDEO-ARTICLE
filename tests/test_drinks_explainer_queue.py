@@ -51,7 +51,7 @@ def test_directive_matches_the_48_second_plan_and_quote():
     assert sum(s["clip_sec"] for s in d["slots"]) == 64
     assert [s["candidates_planned"] for s in d["slots"]] == [1, 2, 1, 1, 1, 1, 1, 1, 1], "후보 2발은 첫 도해(훅) 하나에만"
     assert d["hook_scene"] == 2 and 47.5 < d["final_ms"] / 1000 < 48.5
-    assert d["estimate"]["estimate_usd"] == dx.quote_explainer("omni")["estimate_usd"] == 7.95, "§3-7 과 같은 금액"
+    assert d["estimate"]["estimate_usd"] == dx.quote_explainer("omni")["estimate_usd"] == 7.92, "견적과 같은 금액(문서 §3-7 의 7.95 에서 그림 모델 교체분 3센트)"
     assert d["estimate"]["suggested_cap_usd"] == dx.quote_explainer("omni")["cap_usd"] == 8.9
     assert [s["boundary_in"] for s in d["slots"]] == ["loop", "cut_to_mechanism", "cut", "cut_to_mechanism", "match", "match", "cut_to_mechanism", "cut_to_mechanism", "match"]
     assert [s["continuity_ref"] for s in d["slots"]][4:6] == [4, 5]
@@ -304,6 +304,24 @@ def test_buy_job_with_switch_off_touches_nothing(monkeypatch, tmp_path):
     assert res["status"] == "failed" and res["error_code"] == "provider_send_disabled"
     assert not {"drinks_hold_spend", "drinks_explainer_open_attempt", "drinks_explainer_attempt_event", "drinks_find_generated"} & set(calls)
     assert "drinks_explainer_finish_job" in calls
+
+
+def test_clip_start_image_uses_the_model_saved_in_the_directive(monkeypatch, tmp_path):
+    """기본 모델이 바뀌어도 지시서의 모델로 주문해야 이미 산 시작 그림을 찾는다."""
+    d = q.build_directive(PLAN, job(), qr.visual_claims(qr._scenes()), TTS, provider="omni")
+    d["slots"][0]["image_model"] = config.IMAGE_MODEL_PREVIOUS
+    ordered = []
+
+    def buy(item, **_k):
+        ordered.append(item)
+        raise dpaid.PaidError("stop_here", "시험")
+    monkeypatch.setattr(dpaid, "buy", buy)
+    ctx = {"episode": {"state": "buying", "provider": "omni", "directive": d}, "approval": GOOD, "slots": []}
+    rpc = lambda fn, p: ctx if fn == "drinks_explainer_job_context" else {"renderable": True}  # noqa: E731
+    deps = q.Deps(adapter=SimpleNamespace(check_ready=lambda a: None, image=None))
+    with pytest.raises(dpaid.PaidError):
+        q._run_buy({**job(), "job_id": "j", "lease_token": "t", "plan_revision_id": PLAN, "spend_approval_id": "ap"}, rpc, Storage(), str(tmp_path), deps)
+    assert [i.model for i in ordered] == [config.IMAGE_MODEL_PREVIOUS]
 
 
 def test_send_refused_when_switch_off_and_client_untouched():

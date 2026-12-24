@@ -55,6 +55,7 @@ class OrderItem:
     candidate_id: Optional[str] = None   # 설명형 후보(§3-3). 있으면 해시·항목 키에 들어가 후보 1·2가 한 파일로 합쳐지지 않는다
     provider: str = ""            # 설명형 공급자(omni·veo_fast). 비면 옛 경로(gemini·veo)
     resolution: str = ""
+    prior_hash: str = ""          # 직전 기본 모델로 샀다면 붙었을 해시 — 이미 산 그림을 다시 사지 않게 찾기만 한다
 
 
 def _image_hash(model: str, prompt: str, ref_sha256: Optional[str], aspect: str) -> str:
@@ -70,8 +71,11 @@ def _hash(payload: dict[str, Any]) -> str:
 
 
 def image_item(position: int, role: str, visual_prompt: str, *, ref_item: Optional[str] = None,
-               ref_sha256: Optional[str] = None, scene: Optional[dict[str, Any]] = None) -> OrderItem:
+               ref_sha256: Optional[str] = None, scene: Optional[dict[str, Any]] = None,
+               model: Optional[str] = None) -> OrderItem:
     """그림 1장 주문 항목. 참조 그림이 있으면 그 내용(sha256)까지 해시에 넣는다 — 앞 그림이 바뀌면 다른 그림이다.
+
+    model 은 지시서에 저장된 모델 — 기본 모델이 바뀌어도 이미 산 그림을 찾는다.
 
     scene 을 주면 엔진 컷으로 바꿔(drinks_screen) 엔진 자동 보정과 **도해 구조(mechanism)** 를 그대로 싣는다 —
     엔진 그림 프롬프트가 부품·강조 부분을 읽어 "A, B, C 가 한 장면에 다 보이고 X 가 설명 대상" 을 붙인다."""
@@ -88,7 +92,7 @@ def image_item(position: int, role: str, visual_prompt: str, *, ref_item: Option
         cut = engine_cut_for_image(dict(scene, visual_prompt=f"{vp}, {config.DRINKS_PRODUCT_CLAUSE}"), position)
     else:
         cut = {"cut_no": position, "visual_role": ENGINE_ROLE[role], "visual_prompt": f"{vp}, {config.DRINKS_PRODUCT_CLAUSE}"}
-    model = config.image_model_for(cut["visual_role"])
+    model = model or config.image_model_for(cut["visual_role"])
     prompt = image_provider._build_image_prompt(cut, HEADER, referenced=bool(ref_item))
     price = float(config.PRICING.get(model, {}).get("image_standard", 0)) or image_price(role)
     key = f"scene-{position:02d}-{role}"
@@ -110,6 +114,7 @@ def card_image_item(position: int, image_prompt: str) -> OrderItem:
     price = float(config.PRICING.get(model, {}).get("image_standard", 0)) or image_price("reality")
     return OrderItem(item_key=f"page-{position:02d}-photo", position=position, role="reality", kind="image", model=model,
                      est_usd=price, prompt=prompt, prompt_hash=_image_hash(model, prompt, None, config.DRINKS_CARD_ASPECT),
+                     prior_hash=_image_hash(config.IMAGE_MODEL_PREVIOUS, prompt, None, config.DRINKS_CARD_ASPECT),
                      cut={"cut_no": position, "visual_role": "REALITY", "raw_prompt": prompt}, aspect=config.DRINKS_CARD_ASPECT)
 
 
@@ -145,6 +150,9 @@ def build_image_items(scenes: list[dict[str, Any]], positions: Optional[list[int
         it = image_item(i, role, sc.get("visual_prompt") or "",
                         ref_item=by_pos[ref].item_key if ref else None, ref_sha256=by_pos[ref].prompt_hash if ref else None,
                         scene=sc)
+        # 도해는 모델이 그대로여도 이어 그린 앞 그림의 해시가 바뀌므로 사슬째 옛 해시를 만든다.
+        it.prior_hash = _image_hash(config.IMAGE_MODEL_PREVIOUS if it.model == config.IMAGE_MODEL else it.model, it.prompt,
+                                    by_pos[ref].prior_hash if ref else None, config.ASPECT_RATIO)
         by_pos[i] = it
         out.append(it)
     return out
@@ -261,7 +269,9 @@ def buy(item: OrderItem, *, rpc: Rpc, storage: Any, approval_id: str, out_dir: s
     # 후보 id 에는 ':'·'#' 가 있다(윈도우 파일 이름에 못 쓴다). 기존 항목 키(scene-01-reality)는 글자가 그대로다.
     out = os.path.join(out_dir, f"{re.sub(r'[^A-Za-z0-9_-]+', '_', item.item_key)}{ext}")
     # 후보를 채울 때는 캐시를 보지 않는다(§3-3) — 다시 쓰는 길은 fetch_selected 하나다.
-    hit = [] if item.candidate_id else (rpc("drinks_find_generated", {"prompt_hashes": [item.prompt_hash]}) or [])
+    hashes = [item.prompt_hash] + ([item.prior_hash] if item.prior_hash and item.prior_hash != item.prompt_hash else [])
+    hit = [] if item.candidate_id else (rpc("drinks_find_generated", {"prompt_hashes": hashes}) or [])
+    hit.sort(key=lambda h: h.get("prompt_hash") != item.prompt_hash)   # 지금 모델로 산 것이 있으면 그것이 먼저
     if hit:
         _copy_from_storage(storage, hit[0]["storage_key"], out)
         if sha256_file(out) != hit[0]["sha256"]:
