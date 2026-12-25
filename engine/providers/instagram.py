@@ -37,11 +37,13 @@ _GRAPH_METRIC = {"reach": "reach", "saved": "saved", "shares": "shares", "likes"
 class PublishError(Exception):
     """공급자가 거부를 확정한 오류(응답이 왔다). code 는 짧은 기계 코드, message 는 비밀 없는 한국어 문장."""
 
-    def __init__(self, code: str, message: str, *, response_code: Optional[str] = None):
+    def __init__(self, code: str, message: str, *, response_code: Optional[str] = None,
+                 provider_code: Optional[str] = None):
         super().__init__(f"{code}: {message}")
         self.code = code
         self.message = message
         self.response_code = response_code
+        self.provider_code = provider_code   # Graph 오류 번호(예: "4" = 호출 한도). 숫자만 — 비밀이 섞이지 않는다
 
 
 class PublishTimeout(PublishError):
@@ -150,7 +152,7 @@ class FakeInstagram:
             raise PublishError("container_rejected", "컨테이너 생성 거부(가짜)", response_code="400")
         if audio_configuration is not None and kind != "reel":
             raise PublishError("audio_not_for_kind", "음원은 릴스 컨테이너에만 붙습니다(가짜)", response_code="400")
-        if kind in ("image", "reel") and not url:
+        if kind in ("image", "video", "reel") and not url:
             raise PublishError("media_url_missing", "파일 주소가 없습니다")
         if kind == "carousel":
             kids = children or []
@@ -276,7 +278,9 @@ class GraphInstagram:
                 raise AuthError("auth_failed", f"인증·권한 오류(코드 {code})", response_code=str(r.status_code))
             if r.status_code >= 500:
                 raise PublishTimeout("provider_5xx", f"공급자 서버 오류({r.status_code})")
-            raise PublishError("provider_rejected", f"공급자가 거부했습니다(코드 {code})", response_code=str(r.status_code))
+            sub = err.get("error_subcode")   # 원인 찾기용 숫자 세부 코드(문장은 비밀이 섞일 수 있어 싣지 않는다)
+            raise PublishError("provider_rejected", f"공급자가 거부했습니다(코드 {code}" + (f", 세부 {sub}" if sub else "") + ")",
+                               response_code=str(r.status_code), provider_code=code)
         return body
 
     def verify(self, account: dict[str, Any]) -> dict[str, Any]:
@@ -303,6 +307,8 @@ class GraphInstagram:
         data: dict[str, Any] = {}
         if kind == "image":
             data = {"image_url": url, "is_carousel_item": "true"}
+        elif kind == "video":   # 캐러셀 안의 영상 장(움직이는 카드뉴스) — 3~60초 mp4
+            data = {"media_type": "VIDEO", "video_url": url, "is_carousel_item": "true"}
         elif kind == "carousel":
             data = {"media_type": "CAROUSEL", "children": ",".join(children or []), "caption": caption or ""}
         elif kind == "reel":
