@@ -5,13 +5,12 @@
 // 단계인지 보려면 목록을 오가야 했다. 여기서 편마다 **단계 하나**를 정하고, 작업함은 그것을 칩으로 거른다.
 //
 // 순수 모듈 — import 없음(node --test 로 직접 돈다). 테스트: lib/work/inbox.test.ts
-// 보류(낙점 14일 · 초안 없음) 판정은 lib/work/backlog.ts 가 하고 결과만 `onHold` 로 받는다.
+// ★ '보류(낙점·검수 14일 뒤 할 일에서 빼기)' 규칙은 2026-11-29 운영자 지시로 없앴다 — 낙점한 편은 기간과 상관없이 단계대로 보인다.
 
 export type InboxStage =
   | "draft_error"        // 초안 생성 실패
   | "drafting"           // 초안 만드는 중(요청 대기·처리)
   | "draft_missing"      // 낙점했지만 초안 없음
-  | "hold"               // 보류 — 낙점 뒤 14일 · 초안 없음
   | "draft_review"       // 초안은 있고 지시서가 아직 없음
   | "directive_outdated" // 지시서가 옛 엔진 — 재생성 권장
   | "directive_review"   // 지시서 검수(승인 전)
@@ -26,24 +25,13 @@ export interface InboxInput {
   hasDraft: boolean;
   /** 초안 요청 최신 상태 */
   requestStatus: string | null;
-  onHold: boolean;
-  /** 초안·지시서 검수에서 14일 넘게 멈춤(backlog.isStalled) — 검수 단계면 보류로 보낸다. */
-  stalled?: boolean;
   /** 보고 있는 버전의 최신 지시서(없으면 null) */
   directive: { status: string; outdated: boolean } | null;
   /** 그 편의 최신 렌더 상태(없으면 null) */
   render: RenderState;
 }
 
-/** 사람이 검수해야 하는 단계 — 14일 넘게 멈추면 보류로 간다(결정 3-1 을 지시서까지, 2026-09-30). */
-const REVIEW_STAGES: InboxStage[] = ["draft_review", "directive_review", "directive_outdated"];
-
 export function inboxStage(i: InboxInput): InboxStage {
-  const s = stageBeforeHold(i);
-  return i.stalled && REVIEW_STAGES.includes(s) ? "hold" : s;
-}
-
-function stageBeforeHold(i: InboxInput): InboxStage {
   // 렌더가 있으면 그것이 가장 뒤 단계다.
   if (i.render === "failed") return "render_failed";
   if (i.render === "running") return "rendering";
@@ -52,7 +40,7 @@ function stageBeforeHold(i: InboxInput): InboxStage {
   if (!i.hasDraft) {
     if (i.requestStatus === "queued" || i.requestStatus === "processing") return "drafting";
     if (i.requestStatus === "error") return "draft_error";
-    return i.onHold ? "hold" : "draft_missing";
+    return "draft_missing";
   }
   if (!i.directive) return i.requestStatus === "queued" || i.requestStatus === "processing" ? "drafting" : "draft_review";
   if (i.directive.status === "draft") return i.directive.outdated ? "directive_outdated" : "directive_review";
@@ -60,7 +48,7 @@ function stageBeforeHold(i: InboxInput): InboxStage {
   return "rendering"; // approved · rendering · rendered(잡 없음) — 사람 손을 떠났다
 }
 
-export type InboxChip = "todo" | "draft_missing" | "directive" | "rendering" | "upload" | "done" | "hold" | "all";
+export type InboxChip = "todo" | "draft_missing" | "directive" | "rendering" | "upload" | "done" | "all";
 
 export const INBOX_CHIPS: { key: InboxChip; label: string }[] = [
   { key: "todo", label: "할 것" },
@@ -69,7 +57,6 @@ export const INBOX_CHIPS: { key: InboxChip; label: string }[] = [
   { key: "rendering", label: "렌더 중" },
   { key: "upload", label: "업로드 대기" },
   { key: "done", label: "완료" },
-  { key: "hold", label: "보류" },
   { key: "all", label: "전체" },
 ];
 
@@ -80,7 +67,6 @@ export const STAGE_META: Record<InboxStage, { label: string; tone: Tone; chip: E
   draft_error:        { label: "초안 오류",        tone: "bad",   chip: "draft_missing", todo: true },
   drafting:           { label: "초안 만드는 중",   tone: "muted", chip: "draft_missing", todo: false },
   draft_missing:      { label: "초안 없음",        tone: "muted", chip: "draft_missing", todo: true },
-  hold:               { label: "보류",             tone: "muted", chip: "hold",          todo: false },
   draft_review:       { label: "초안 검수",        tone: "blue",  chip: "directive",     todo: true },
   directive_outdated: { label: "지시서 · 옛 엔진", tone: "bad",   chip: "directive",     todo: true },
   directive_review:   { label: "지시서 검수",      tone: "warn",  chip: "directive",     todo: true },
