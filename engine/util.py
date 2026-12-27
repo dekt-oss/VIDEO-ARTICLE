@@ -96,6 +96,12 @@ def gemini_auth() -> dict[str, str]:
     return {"x-goog-api-key": config.SECRETS.gemini_api_key}
 
 
+def openalex_auth() -> dict[str, str]:
+    """OpenAlex 인증 헤더(키가 없으면 빈 dict). `?api_key=` 는 로그에 남으므로 쓰지 않는다(`gemini_auth` 와 같은 이유)."""
+    key = config.SECRETS.openalex_api_key
+    return {"Authorization": f"Bearer {key}"} if key else {}
+
+
 class RateLimiter:
     """요청 간 최소 간격 보장(예: arXiv 3초, Gemini 무료등급 4.5초).
 

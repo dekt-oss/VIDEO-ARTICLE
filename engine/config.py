@@ -4373,6 +4373,7 @@ class Secrets:
     supabase_url: str = field(default_factory=lambda: os.getenv("SUPABASE_URL", ""))
     supabase_service_key: str = field(default_factory=lambda: os.getenv("SUPABASE_SERVICE_KEY", ""))
     openalex_mailto: str = field(default_factory=lambda: os.getenv("OPENALEX_MAILTO", ""))
+    openalex_api_key: str = field(default_factory=lambda: os.getenv("OPENALEX_API_KEY", ""))
     # 리포트 팩토리 — ARIA HTTP API 키(설정 시 HTTP 클라이언트, 없으면 fixture 모드).
     aria_api_key: str = field(default_factory=lambda: os.getenv("ARIA_API_KEY", ""))
     arxiv_contact: str = field(default_factory=lambda: os.getenv("ARXIV_CONTACT", ""))

@@ -29,7 +29,7 @@ from typing import Any
 import httpx
 
 from . import config, db
-from .util import RateLimiter, log
+from .util import RateLimiter, log, openalex_auth
 
 # arXiv 는 요청 간 3초 규약(CLAUDE.md 레이트리밋). export API 와 같은 호스트 정책을 따른다.
 _arxiv_limiter = RateLimiter(config.ARXIV_REQUEST_INTERVAL_SEC)
@@ -263,9 +263,10 @@ def _ua() -> dict[str, str]:
 
 
 def _get(url: str, *, params: dict[str, Any] | None = None,
-         accept: str | None = None) -> httpx.Response | None:
+         accept: str | None = None,
+         auth: dict[str, str] | None = None) -> httpx.Response | None:
     """단발 GET. 4xx/5xx 는 예외 대신 None — 확보 체인은 실패를 다음 확보처로 넘긴다."""
-    headers = _ua()
+    headers = {**_ua(), **(auth or {})}
     if accept:
         headers["Accept"] = accept
     try:
@@ -318,7 +319,7 @@ def openalex_record(doi: str) -> dict[str, Any] | None:
     mailto = config.SECRETS.openalex_mailto
     resp = _get(f"{config.OPENALEX_BASE}/doi:{doi}",
                 params={"mailto": mailto} if mailto else None,
-                accept="application/json")
+                accept="application/json", auth=openalex_auth())
     if resp is None:
         return None
     try:

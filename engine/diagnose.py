@@ -15,7 +15,7 @@ from typing import Any
 
 from . import config
 from .sources.openalex import _FLAGSHIP_IDS, _source_id
-from .util import http_get, log, normalize_doi
+from .util import http_get, log, normalize_doi, openalex_auth
 
 
 def lookup_doi(doi: str) -> dict[str, Any]:
@@ -24,7 +24,7 @@ def lookup_doi(doi: str) -> dict[str, Any]:
     url = f"https://api.openalex.org/works/doi:{norm}"
     params = {"select": config.OPENALEX_SELECT_FIELDS, "mailto": config.SECRETS.openalex_mailto}
     try:
-        resp = http_get(url, params=params)
+        resp = http_get(url, params=params, headers=openalex_auth())
         w = resp.json()
     except Exception as exc:  # noqa: BLE001 — 조회 자체 실패도 진단 결과
         return {"doi_normalized": norm, "lookup_status": f"error: {str(exc)[:120]}"}
