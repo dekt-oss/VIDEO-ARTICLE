@@ -1,6 +1,7 @@
 """OpenAlex 수집 (명세 2-1).
 
-인증 키 불필요. polite pool 을 위해 mailto 파라미터를 붙인다(리뷰 D1).
+무료 API 키(`OPENALEX_API_KEY`)를 헤더로 보낸다 — 커서로 2쪽부터 받으려면 키가 필수다(없으면 401).
+연락처로 mailto 파라미터도 붙인다(리뷰 D1).
 초록은 abstract_inverted_index(단어→위치 맵)로 오므로 평문 복원이 필요하다.
 """
 
@@ -12,7 +13,7 @@ from typing import Any, Optional
 from .. import config
 from ..attribution import strip_markup
 from ..models import Paper
-from ..util import http_get, log, normalize_doi
+from ..util import http_get, log, normalize_doi, openalex_auth
 
 
 def reconstruct_abstract(inverted_index: dict[str, list[int]] | None) -> str:
@@ -117,7 +118,8 @@ def _run_query(filters: list[str], sort: str, label: str, max_results: int | Non
     }
     page = 0
     while cursor and len(papers) < cap:
-        resp = http_get(config.OPENALEX_BASE, params=dict(base_params, cursor=cursor))
+        resp = http_get(config.OPENALEX_BASE, params=dict(base_params, cursor=cursor),
+                        headers=openalex_auth())
         data = resp.json()
         results = data.get("results", [])
         for w in results:

@@ -87,7 +87,7 @@ python -m scripts.verify_image_aspect    # 폐기된 웹툰용 9:16 실측 (라�
 분석용 조회 스코프 토큰은 업로드 토큰과 분리한다. 업로드·분석 OAuth 설정은 `docs/deviation-youtube-upload.md`·`docs/deviation-youtube-analytics.md`.
 
 ## 환경변수 (`.env.example`, 값은 커밋 금지)
-- 엔진: `OPENALEX_MAILTO`(이메일, API 키 아님) · `ANTHROPIC_API_KEY` · `REDDIT_CLIENT_ID/SECRET` · `SUPABASE_URL` ·
+- 엔진: `OPENALEX_MAILTO`(이메일) · `OPENALEX_API_KEY`(무료 키, 헤더로만 보낸다) · `ANTHROPIC_API_KEY` · `REDDIT_CLIENT_ID/SECRET` · `SUPABASE_URL` ·
   `SUPABASE_ANON_KEY`(공개 가능) · `SUPABASE_SERVICE_KEY`(서버 전용) · `TIMEZONE=Asia/Seoul` · `COLLECT_WINDOW_DAYS`
 - 대시보드(Vercel) 서버 전용 — `NEXT_PUBLIC_` 금지:
   - `OPERATOR_KEY` — `/unlock` 운영자 키. **미설정이면 전부 막힌다**(fail-closed).

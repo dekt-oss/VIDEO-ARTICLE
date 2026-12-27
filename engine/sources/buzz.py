@@ -14,7 +14,7 @@ from datetime import date, datetime, timezone
 
 from .. import config
 from ..models import BuzzSignal, Paper
-from ..util import RateLimiter, extract_external_ids, http_get, log
+from ..util import RateLimiter, extract_external_ids, http_get, log, openalex_auth
 from . import openalex
 
 _arxiv_limiter = RateLimiter(config.ARXIV_REQUEST_INTERVAL_SEC)
@@ -133,7 +133,8 @@ def collect(window_days: int | None = None) -> dict[str, dict[str, Any]]:
 def _fetch_doi_paper(doi: str, buzz_raw: dict[str, Any]) -> Paper | None:
     try:
         resp = http_get(f"{config.OPENALEX_BASE}/doi:{doi}",
-                        params={"mailto": config.SECRETS.openalex_mailto})
+                        params={"mailto": config.SECRETS.openalex_mailto},
+                        headers=openalex_auth())
         w = resp.json()
     except Exception as exc:
         log.warning("buzz DOI 메타 실패(%s): %s", doi, exc)

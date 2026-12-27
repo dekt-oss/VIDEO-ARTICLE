@@ -63,6 +63,7 @@ jobs:
       MODEL_SCRIPT: ${{ inputs.draft_model || 'claude-haiku-5-5' }}
       MODEL_SELFCHECK: 'claude-haiku-5-5'   # 판정용 — 2026-09-28 결정으로 싼 모델 고정
       OPENALEX_MAILTO: ${{ secrets.OPENALEX_MAILTO }}
+      OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
       ARXIV_CONTACT: ${{ secrets.OPENALEX_MAILTO }}
       REDDIT_CLIENT_ID: ${{ secrets.REDDIT_CLIENT_ID }}
       REDDIT_CLIENT_SECRET: ${{ secrets.REDDIT_CLIENT_SECRET }}
