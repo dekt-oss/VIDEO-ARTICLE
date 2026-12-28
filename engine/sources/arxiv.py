@@ -99,11 +99,12 @@ def _collect_oai(start: date, end: date) -> list[Paper]:
     papers: dict[str, Paper] = {}   # 여러 분야에 걸친 논문은 분야마다 다시 온다
     since = (end - timedelta(days=config.ARXIV_OAI_DAYS)).isoformat()
     for oai_set in config.ARXIV_OAI_SETS:
+        metas = list(_oai_records("arXiv", oai_set, since))   # 날짜보다 먼저 받아야 그 사이 등록된 논문도 날짜가 있다
         first = {raw.findtext("r:id", "", _NS): _first_submitted(raw)
                  for raw in _oai_records("arXivRaw", oai_set, since)}
-        for meta in _oai_records("arXiv", oai_set, since):
-            published = first.get(meta.findtext("a:id", "", _NS))
-            if published and start <= published <= end:
+        for meta in metas:
+            published = first[meta.findtext("a:id", "", _NS)]   # 없으면 KeyError → 검색 API 로 넘어간다
+            if start <= published <= end:
                 paper = _oai_paper(meta, published)
                 papers[paper.external_id] = paper
     # 제출 시각이 없어 날짜만으로는 먼저 받은 분야가 뒤의 상위 N 컷을 독차지한다. 번호는 접수 순서라 이것으로 섞는다.

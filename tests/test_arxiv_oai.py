@@ -65,7 +65,7 @@ def test_follows_token_and_asks_only_recent_days(serve):
                    "t1": _page(_rec("2612.00002", "2026-12-24"))})
     assert [p.external_id for p in arxiv.collect(START, END)] == ["arxiv:2612.00002", "arxiv:2612.00001"]
     assert calls[0]["from"] == "2026-12-25"          # 최근 3일
-    assert calls[1] == {"verb": "ListRecords", "resumptionToken": "arXivRaw|t1"}   # 토큰은 다른 인자와 같이 못 보낸다
+    assert calls[1] == {"verb": "ListRecords", "resumptionToken": "arXiv|t1"}   # 토큰은 다른 인자와 같이 못 보낸다
     assert len(calls) == 2 * (1 + len(config.ARXIV_OAI_SETS))   # 형식 둘
 
 
@@ -82,6 +82,19 @@ def test_drops_revisions_of_old_papers_and_cross_list_duplicates(serve):
     serve({"cs": _page(_rec("2403.07721", "2024-03-12", last="2026-12-24"), _rec("2612.00001", "2026-12-24")),
            "stat": _page(_rec("2612.00001", "2026-12-24"))})
     assert [p.external_id for p in arxiv.collect(START, END)] == ["arxiv:2612.00001"]
+
+
+def test_published_date_is_first_version_not_last(serve):
+    serve({"cs": _page(_rec("2612.00001", "2026-12-20", last="2026-12-29"))})   # 마지막 판은 윈도우 밖
+    p, = arxiv.collect(START, END)
+    assert p.published_date == date(2026, 12, 20)
+
+
+def test_missing_first_date_falls_back(serve, monkeypatch):
+    only_content = _rec("2612.00001", "2026-12-24").split("</record>", 1)[1]
+    serve({"cs": _page(only_content)})
+    monkeypatch.setattr(arxiv, "_collect_search", lambda s, e, n: ["search"])
+    assert arxiv.collect(START, END) == ["search"]
 
 
 def test_mixes_fields_newest_first_and_caps(serve):
