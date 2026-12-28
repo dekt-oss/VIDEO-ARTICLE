@@ -1,12 +1,13 @@
 """arXiv 수집 (명세 2-1).
 
-Atom API. 키 불필요. 요청 간 3초 간격 + User-Agent 연락처.
-arXiv API 는 submittedDate 범위 쿼리를 지원하므로 최신순 정렬로 받아 윈도우로 필터한다.
+키 불필요. 요청 간 3초 간격 + User-Agent 연락처.
+OAI-PMH(대량 수집용)로 받고, 실패하면 검색 API(Atom)로 한 번 더 시도한다.
 """
 
 from __future__ import annotations
 
-from datetime import date, datetime, timezone
+import xml.etree.ElementTree as ET
+from datetime import date, datetime, timedelta, timezone
 from typing import Optional
 
 try:
@@ -19,6 +20,11 @@ from ..models import Paper
 from ..util import RateLimiter, arxiv_external_id, http_get, log
 
 _limiter = RateLimiter(config.ARXIV_REQUEST_INTERVAL_SEC)
+_NS = {"o": "http://www.openarchives.org/OAI/2.0/", "a": "http://arxiv.org/OAI/arXiv/"}
+
+
+def _headers() -> dict[str, str]:
+    return {"User-Agent": f"video-article/0.1 (mailto:{config.SECRETS.arxiv_contact})"}
 
 
 def _search_query() -> str:
@@ -36,12 +42,65 @@ def _parse_published(entry) -> Optional[date]:
 
 
 def collect(start: date, end: date, *, max_results: int = 2000) -> list[Paper]:
-    """submittedDate 최신순으로 받아 [start, end] 범위만 채택."""
+    """[start, end] 에 처음 제출된 논문을 최신순으로 max_results 편까지."""
+    if config.ARXIV_CATEGORIES:   # 세부 분야 지정은 검색 API 만 지원한다
+        return _collect_search(start, end, max_results)
+    try:
+        papers = _collect_oai(start, end)[:max_results]
+    except Exception as exc:  # noqa: BLE001
+        log.warning("arXiv OAI-PMH 실패 — 검색 API 로 다시 시도: %s", exc)
+        return _collect_search(start, end, max_results)
+    log.info("arXiv(OAI-PMH): %d papers (%s~%s)", len(papers), start, end)
+    return papers
+
+
+def _oai_paper(meta: ET.Element) -> Paper:
+    def text(tag: str, el: ET.Element = meta) -> str:
+        return " ".join((el.findtext(f"a:{tag}", "", _NS) or "").split())
+
+    return Paper(
+        external_id=arxiv_external_id(text("id")),
+        source="arxiv",
+        title=text("title"),
+        abstract=text("abstract"),
+        authors=[{"name": " ".join(filter(None, (text(t, a) for t in ("forenames", "keyname", "suffix"))))}
+                 for a in meta.iterfind("a:authors/a:author", _NS)],
+        venue="arXiv",
+        published_date=date.fromisoformat(text("created")),
+        url=f"https://arxiv.org/abs/{text('id')}",
+    )
+
+
+def _collect_oai(start: date, end: date) -> list[Paper]:
+    """최근 ARXIV_OAI_DAYS 일 사이 등록·수정된 것을 받아, 처음 제출일이 [start, end] 인 것만 채택(옛 논문 수정본 제외)."""
+    papers: dict[str, Paper] = {}   # 여러 분야에 걸친 논문은 분야마다 다시 온다
+    since = (end - timedelta(days=config.ARXIV_OAI_DAYS)).isoformat()
+    for oai_set in config.ARXIV_OAI_SETS:
+        params = {"verb": "ListRecords", "metadataPrefix": "arXiv", "set": oai_set, "from": since}
+        while params:
+            _limiter.wait()
+            root = ET.fromstring(http_get(config.ARXIV_OAI_BASE, params=params, headers=_headers()).content)
+            if not root.tag.endswith("}OAI-PMH"):   # 200 으로 온 차단·점검 페이지를 "0편 성공"으로 넘기지 않는다
+                raise RuntimeError(f"OAI-PMH 응답이 아님: <{root.tag}>")
+            error = root.find("o:error", _NS)
+            if error is not None and error.get("code") != "noRecordsMatch":
+                raise RuntimeError(f"OAI-PMH {error.get('code')}: {error.text}")
+            for meta in root.iterfind(".//a:arXiv", _NS):
+                paper = _oai_paper(meta)
+                if start <= paper.published_date <= end:
+                    papers[paper.external_id] = paper
+            token = (root.findtext(".//o:resumptionToken", "", _NS) or "").strip()
+            params = {"verb": "ListRecords", "resumptionToken": token} if token else None
+    # 제출 시각이 없어 날짜만으로는 먼저 받은 분야가 뒤의 상위 N 컷을 독차지한다. 번호는 접수 순서라 이것으로 섞는다.
+    return sorted(papers.values(), key=lambda p: p.external_id, reverse=True)
+
+
+def _collect_search(start: date, end: date, max_results: int) -> list[Paper]:
+    """검색 API: submittedDate 최신순으로 받아 [start, end] 범위만 채택."""
     if feedparser is None:
         log.warning("feedparser 미설치 — arXiv 수집 건너뜀(OpenAlex 만 사용)")
         return []
     papers: list[Paper] = []
-    headers = {"User-Agent": f"video-article/0.1 (mailto:{config.SECRETS.arxiv_contact})"}
     step = 100
     for offset in range(0, max_results, step):
         _limiter.wait()
@@ -52,7 +111,7 @@ def collect(start: date, end: date, *, max_results: int = 2000) -> list[Paper]:
             "start": offset,
             "max_results": step,
         }
-        resp = http_get(config.ARXIV_BASE, params=params, headers=headers)
+        resp = http_get(config.ARXIV_BASE, params=params, headers=_headers())
         feed = feedparser.parse(resp.text)
         if not feed.entries:
             break
@@ -79,5 +138,5 @@ def collect(start: date, end: date, *, max_results: int = 2000) -> list[Paper]:
             ))
         if stop:
             break
-    log.info("arXiv: %d papers (%s~%s)", len(papers), start, end)
+    log.info("arXiv(검색 API): %d papers (%s~%s)", len(papers), start, end)
     return papers
