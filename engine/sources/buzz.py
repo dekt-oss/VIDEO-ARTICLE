@@ -153,10 +153,9 @@ def _fetch_arxiv_paper(arxiv_id: str, buzz_raw: dict[str, Any]) -> Paper | None:
     bare = arxiv_id.replace("arxiv:", "")
     ns = {"a": "http://www.w3.org/2005/Atom"}
     arxiv._limiter.wait()   # arXiv 제한은 통로를 가리지 않고 합산이라 하나를 같이 쓴다
-    headers = {"User-Agent": f"video-article/0.1 (mailto:{config.SECRETS.arxiv_contact})"}
     try:
         resp = http_get(config.ARXIV_BASE, params={"id_list": bare, "max_results": 1},
-                        headers=headers)
+                        headers=arxiv._headers())
         entry = ET.fromstring(resp.text).find("a:entry", ns)
         summary = " ".join((entry.findtext("a:summary", "", ns) if entry is not None else "").split())
         if not summary:
@@ -191,7 +190,11 @@ def fetch_buzz_papers(buzz_map: dict[str, dict[str, Any]], collected: list[Paper
     ★ 화제 글은 며칠씩 남아 매일 같은 논문이 온다(2026-12 실측: 약 90%가 전날과 같음). 저장된 것은 다시 조회하지 않는다."""
     have = {p.external_id for p in collected}
     wanted = {ext: raw for ext, raw in buzz_map.items() if ext not in have}
-    papers = db.get_papers_by_external(wanted)
+    try:
+        papers = db.get_papers_by_external(wanted)
+    except Exception as exc:  # noqa: BLE001  아끼려는 조회일 뿐이라 실패해도 수집을 멈추지 않는다
+        log.warning("저장된 화제 논문 읽기 실패 — 모두 새로 조회: %s", exc)
+        papers = []
     for p in papers:
         p.buzz_raw = wanted.pop(p.external_id)
     stored = len(papers)
