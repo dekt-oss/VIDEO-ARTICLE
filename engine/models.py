@@ -29,6 +29,12 @@ class Paper:
     source_created_date: Optional[date] = None  # OpenAlex 등록일(created_date, 지연 진단)
     is_flagship: bool = False                 # 플래그십 저널 여부(프리스티지 바이패스)
 
+    @classmethod
+    def from_row(cls, row: dict[str, Any]) -> "Paper":
+        """`to_row` 의 역. papers 행 → Paper."""
+        dates = {k: date.fromisoformat(row[k]) if row[k] else None for k in ("published_date", "source_created_date")}
+        return cls(**{**row, **dates, "authors": row["authors"] or []})
+
     def to_row(self) -> dict[str, Any]:
         """Supabase papers 테이블 upsert 용 dict."""
         return {

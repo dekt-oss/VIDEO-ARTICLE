@@ -10,6 +10,7 @@ from functools import lru_cache
 from typing import TYPE_CHECKING, Any, Iterable
 
 from . import config
+from .models import Paper
 from .util import log
 
 if TYPE_CHECKING:
@@ -100,6 +101,17 @@ def existing_external_ids(external_ids: Iterable[str]) -> set[str]:
         resp = client().table("papers").select("external_id").in_("external_id", chunk).execute()
         found.update(r["external_id"] for r in (resp.data or []))
     return found
+
+
+def get_papers_by_external(external_ids: Iterable[str]) -> list[Paper]:
+    """이미 저장된 논문(메타데이터 재조회를 아끼는 용도)."""
+    ids = list(external_ids)
+    cols = ", ".join(Paper("", "", "", "").to_row())
+    out: list[Paper] = []
+    for i in range(0, len(ids), 200):
+        resp = client().table("papers").select(cols).in_("external_id", ids[i:i + 200]).execute()
+        out.extend(Paper.from_row(r) for r in (resp.data or []))
+    return out
 
 
 def upsert_papers(rows: list[dict[str, Any]]) -> int:

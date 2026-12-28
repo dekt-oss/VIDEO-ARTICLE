@@ -122,7 +122,7 @@ def run() -> list[str]:
     # buzz 신호 수집 + 과학 언론 RSS(P2) 합류 → HN-우선 인테이크(화제 논문 메타 fetch)
     buzz_map = buzz.collect()
     _merge_press(buzz_map, papers)
-    papers += buzz.fetch_buzz_papers(buzz_map)
+    papers += buzz.fetch_buzz_papers(buzz_map, papers)
     attach_buzz(papers, buzz_map)
     log.info("HN·언론 인테이크 포함 합계: %d papers", len(papers))
 
