@@ -8,7 +8,8 @@ from __future__ import annotations
 
 import xml.etree.ElementTree as ET
 from datetime import date, datetime, timedelta, timezone
-from typing import Optional
+from email.utils import parsedate_to_datetime
+from typing import Iterator, Optional
 
 try:
     import feedparser  # type: ignore
@@ -20,7 +21,8 @@ from ..models import Paper
 from ..util import RateLimiter, arxiv_external_id, http_get, log
 
 _limiter = RateLimiter(config.ARXIV_REQUEST_INTERVAL_SEC)
-_NS = {"o": "http://www.openarchives.org/OAI/2.0/", "a": "http://arxiv.org/OAI/arXiv/"}
+_NS = {"o": "http://www.openarchives.org/OAI/2.0/", "a": "http://arxiv.org/OAI/arXiv/",
+       "r": "http://arxiv.org/OAI/arXivRaw/"}
 
 
 def _headers() -> dict[str, str]:
@@ -54,7 +56,7 @@ def collect(start: date, end: date, *, max_results: int = 2000) -> list[Paper]:
     return papers
 
 
-def _oai_paper(meta: ET.Element) -> Paper:
+def _oai_paper(meta: ET.Element, published: date) -> Paper:
     def text(tag: str, el: ET.Element = meta) -> str:
         return " ".join((el.findtext(f"a:{tag}", "", _NS) or "").split())
 
@@ -66,9 +68,30 @@ def _oai_paper(meta: ET.Element) -> Paper:
         authors=[{"name": " ".join(filter(None, (text(t, a) for t in ("forenames", "keyname", "suffix"))))}
                  for a in meta.iterfind("a:authors/a:author", _NS)],
         venue="arXiv",
-        published_date=date.fromisoformat(text("created")),
+        published_date=published,
         url=f"https://arxiv.org/abs/{text('id')}",
     )
+
+
+def _oai_records(prefix: str, oai_set: str, since: str) -> Iterator[ET.Element]:
+    params: dict[str, str] | None = {"verb": "ListRecords", "metadataPrefix": prefix, "set": oai_set, "from": since}
+    while params:
+        _limiter.wait()
+        root = ET.fromstring(http_get(config.ARXIV_OAI_BASE, params=params, headers=_headers()).content)
+        if not root.tag.endswith("}OAI-PMH"):   # 200 으로 온 차단·점검 페이지를 "0편 성공"으로 넘기지 않는다
+            raise RuntimeError(f"OAI-PMH 응답이 아님: <{root.tag}>")
+        error = root.find("o:error", _NS)
+        if error is not None and error.get("code") != "noRecordsMatch":
+            raise RuntimeError(f"OAI-PMH {error.get('code')}: {error.text}")
+        yield from root.iterfind(".//o:metadata/*", _NS)
+        token = (root.findtext(".//o:resumptionToken", "", _NS) or "").strip()
+        params = {"verb": "ListRecords", "resumptionToken": token} if token else None
+
+
+def _first_submitted(raw: ET.Element) -> date:
+    """★ arXiv 형식의 `created` 는 처음 제출일이 아니라 **마지막 판의 날짜**다(1507.05724 → 2016-02-08).
+    v1 날짜는 arXivRaw 의 판 이력에만 있다. 반대로 arXivRaw 는 기호·저자명이 TeX 원문이라 내용은 arXiv 형식에서 받는다."""
+    return parsedate_to_datetime(raw.findtext("r:version[@version='v1']/r:date", "", _NS)).date()
 
 
 def _collect_oai(start: date, end: date) -> list[Paper]:
@@ -76,21 +99,13 @@ def _collect_oai(start: date, end: date) -> list[Paper]:
     papers: dict[str, Paper] = {}   # 여러 분야에 걸친 논문은 분야마다 다시 온다
     since = (end - timedelta(days=config.ARXIV_OAI_DAYS)).isoformat()
     for oai_set in config.ARXIV_OAI_SETS:
-        params = {"verb": "ListRecords", "metadataPrefix": "arXiv", "set": oai_set, "from": since}
-        while params:
-            _limiter.wait()
-            root = ET.fromstring(http_get(config.ARXIV_OAI_BASE, params=params, headers=_headers()).content)
-            if not root.tag.endswith("}OAI-PMH"):   # 200 으로 온 차단·점검 페이지를 "0편 성공"으로 넘기지 않는다
-                raise RuntimeError(f"OAI-PMH 응답이 아님: <{root.tag}>")
-            error = root.find("o:error", _NS)
-            if error is not None and error.get("code") != "noRecordsMatch":
-                raise RuntimeError(f"OAI-PMH {error.get('code')}: {error.text}")
-            for meta in root.iterfind(".//a:arXiv", _NS):
-                paper = _oai_paper(meta)
-                if start <= paper.published_date <= end:
-                    papers[paper.external_id] = paper
-            token = (root.findtext(".//o:resumptionToken", "", _NS) or "").strip()
-            params = {"verb": "ListRecords", "resumptionToken": token} if token else None
+        first = {raw.findtext("r:id", "", _NS): _first_submitted(raw)
+                 for raw in _oai_records("arXivRaw", oai_set, since)}
+        for meta in _oai_records("arXiv", oai_set, since):
+            published = first.get(meta.findtext("a:id", "", _NS))
+            if published and start <= published <= end:
+                paper = _oai_paper(meta, published)
+                papers[paper.external_id] = paper
     # 제출 시각이 없어 날짜만으로는 먼저 받은 분야가 뒤의 상위 N 컷을 독차지한다. 번호는 접수 순서라 이것으로 섞는다.
     return sorted(papers.values(), key=lambda p: p.external_id, reverse=True)
 
