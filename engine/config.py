@@ -439,7 +439,12 @@ OPENALEX_MAX_RESULTS: int = _get_int("OPENALEX_MAX_RESULTS", 1000)
 # 동료 리뷰(peer-reviewed) 한정: type=article + 저널 소스만 수집(프리프린트·세미나·데이터셋 제외).
 # 품질을 크게 올리는 핵심 토글. ko 논문 유지를 위해 언어는 1차 필터에서 따로 처리.
 PEER_REVIEWED_ONLY: bool = _get_bool("PEER_REVIEWED_ONLY", True)
-ARXIV_BASE: str = "http://export.arxiv.org/api/query"
+ARXIV_BASE: str = "https://export.arxiv.org/api/query"   # http 로 부르면 301 로 요청이 두 번 나간다
+# 기본 수집은 대량 수집용 OAI-PMH 로 받는다. 검색 API(ARXIV_BASE)는 429 로 통째로 비는 날이 잦아
+# (2026-12-17~28 에 12번 중 4번) OAI-PMH 가 실패했을 때만 쓴다.
+ARXIV_OAI_BASE: str = "https://oaipmh.arxiv.org/oai"
+ARXIV_OAI_SETS: tuple[str, ...] = ("cs", "stat", "q-bio", "physics:physics")   # _search_query 의 분야와 같다
+ARXIV_OAI_DAYS: int = 3                   # 최근 며칠 사이 등록·수정된 것을 받을지(운영자 결정 2026-12-28)
 ARXIV_CATEGORIES: tuple[str, ...] = ()  # 비면 전체. 예: ("cs.AI", "cs.LG")
 HN_ALGOLIA_BASE: str = "https://hn.algolia.com/api/v1/search_by_date"
 REDDIT_SUBREDDITS: tuple[str, ...] = ("science", "EverythingScience")
