@@ -59,9 +59,12 @@ def _oai(prefix: str, body: str) -> str:
             f"</metadata></record></GetRecord></OAI-PMH>")
 
 
-def test_rejected_search_falls_back_to_oai(monkeypatch):
+@pytest.mark.parametrize("empty", [None, "<feed/>", '<feed xmlns="http://www.w3.org/2005/Atom"><entry/></feed>'])
+def test_rejected_or_empty_search_falls_back_to_oai(monkeypatch, empty):
     def fake_get(url, *, params=None, headers=None):
         if url == config.ARXIV_BASE:
+            if empty:
+                return SimpleNamespace(text=empty)
             raise httpx.HTTPStatusError("429", request=None, response=None)
         assert params["identifier"] == "oai:arXiv.org:1507.05724"
         body = {"arXiv": "<created>2016-02-08</created><title>HORNET</title><abstract>abs</abstract>",

@@ -151,12 +151,16 @@ def _fetch_doi_paper(doi: str, buzz_raw: dict[str, Any]) -> Paper | None:
 
 def _fetch_arxiv_paper(arxiv_id: str, buzz_raw: dict[str, Any]) -> Paper | None:
     bare = arxiv_id.replace("arxiv:", "")
+    ns = {"a": "http://www.w3.org/2005/Atom"}
     arxiv._limiter.wait()   # arXiv 제한은 통로를 가리지 않고 합산이라 하나를 같이 쓴다
     headers = {"User-Agent": f"video-article/0.1 (mailto:{config.SECRETS.arxiv_contact})"}
     try:
         resp = http_get(config.ARXIV_BASE, params={"id_list": bare, "max_results": 1},
                         headers=headers)
-        root = ET.fromstring(resp.text)
+        entry = ET.fromstring(resp.text).find("a:entry", ns)
+        summary = " ".join((entry.findtext("a:summary", "", ns) if entry is not None else "").split())
+        if not summary:
+            raise ValueError("응답에 초록이 없음")
     except Exception as exc:
         log.info("buzz arXiv 검색 API 실패(%s) — OAI-PMH 로 다시 시도: %s", arxiv_id, exc)
         try:
@@ -166,14 +170,7 @@ def _fetch_arxiv_paper(arxiv_id: str, buzz_raw: dict[str, Any]) -> Paper | None:
             return None
         paper.buzz_raw = buzz_raw
         return paper
-    ns = {"a": "http://www.w3.org/2005/Atom"}
-    entry = root.find("a:entry", ns)
-    if entry is None:
-        return None
     title = (entry.findtext("a:title", default="", namespaces=ns) or "").replace("\n", " ").strip()
-    summary = (entry.findtext("a:summary", default="", namespaces=ns) or "").replace("\n", " ").strip()
-    if not summary:
-        return None
     published = entry.findtext("a:published", default="", namespaces=ns)
     pub: date | None = None
     if published:
