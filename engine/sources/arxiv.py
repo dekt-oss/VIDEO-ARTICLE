@@ -80,6 +80,8 @@ def _collect_oai(start: date, end: date) -> list[Paper]:
         while params:
             _limiter.wait()
             root = ET.fromstring(http_get(config.ARXIV_OAI_BASE, params=params, headers=_headers()).content)
+            if not root.tag.endswith("}OAI-PMH"):   # 200 으로 온 차단·점검 페이지를 "0편 성공"으로 넘기지 않는다
+                raise RuntimeError(f"OAI-PMH 응답이 아님: <{root.tag}>")
             error = root.find("o:error", _NS)
             if error is not None and error.get("code") != "noRecordsMatch":
                 raise RuntimeError(f"OAI-PMH {error.get('code')}: {error.text}")

@@ -76,9 +76,10 @@ def test_mixes_fields_newest_first_and_caps(serve):
     assert got == ["3", "2"]
 
 
-@pytest.mark.parametrize("broken", ["http", "oai_error", "bad_xml"])
+@pytest.mark.parametrize("broken", ["http", "oai_error", "bad_xml", "other_page"])
 def test_falls_back_to_search_api(serve, monkeypatch, broken):
-    serve({"cs": _page(error="badArgument") if broken == "oai_error" else "<html>"})
+    bodies = {"oai_error": _page(error="badArgument"), "other_page": "<html></html>"}
+    serve({"cs": bodies.get(broken, "<html>")})
     if broken == "http":
         def boom(*a, **k):
             raise httpx.HTTPStatusError("429", request=None, response=None)
