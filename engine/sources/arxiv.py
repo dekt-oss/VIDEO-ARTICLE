@@ -73,8 +73,7 @@ def _oai_paper(meta: ET.Element, published: date) -> Paper:
     )
 
 
-def _oai_records(prefix: str, oai_set: str, since: str) -> Iterator[ET.Element]:
-    params: dict[str, str] | None = {"verb": "ListRecords", "metadataPrefix": prefix, "set": oai_set, "from": since}
+def _oai_records(params: dict[str, str] | None) -> Iterator[ET.Element]:
     while params:
         _limiter.wait()
         root = ET.fromstring(http_get(config.ARXIV_OAI_BASE, params=params, headers=_headers()).content)
@@ -94,14 +93,23 @@ def _first_submitted(raw: ET.Element) -> date:
     return parsedate_to_datetime(raw.findtext("r:version[@version='v1']/r:date", "", _NS)).date()
 
 
+def fetch_oai_paper(arxiv_id: str) -> Paper:
+    """논문 한 편을 OAI-PMH 로(요청 2번). 없으면 예외."""
+    query = {"verb": "GetRecord", "identifier": f"oai:arXiv.org:{arxiv_id}"}
+    meta, = _oai_records({**query, "metadataPrefix": "arXiv"})
+    raw, = _oai_records({**query, "metadataPrefix": "arXivRaw"})
+    return _oai_paper(meta, _first_submitted(raw))
+
+
 def _collect_oai(start: date, end: date) -> list[Paper]:
     """최근 ARXIV_OAI_DAYS 일 사이 등록·수정된 것을 받아, 처음 제출일이 [start, end] 인 것만 채택(옛 논문 수정본 제외)."""
     papers: dict[str, Paper] = {}   # 여러 분야에 걸친 논문은 분야마다 다시 온다
     since = (end - timedelta(days=config.ARXIV_OAI_DAYS)).isoformat()
     for oai_set in config.ARXIV_OAI_SETS:
-        metas = list(_oai_records("arXiv", oai_set, since))   # 날짜보다 먼저 받아야 그 사이 등록된 논문도 날짜가 있다
+        query = {"verb": "ListRecords", "set": oai_set, "from": since}
+        metas = list(_oai_records({**query, "metadataPrefix": "arXiv"}))   # 날짜보다 먼저 받아야 그 사이 등록된 논문도 날짜가 있다
         first = {raw.findtext("r:id", "", _NS): _first_submitted(raw)
-                 for raw in _oai_records("arXivRaw", oai_set, since)}
+                 for raw in _oai_records({**query, "metadataPrefix": "arXivRaw"})}
         for meta in metas:
             published = first[meta.findtext("a:id", "", _NS)]   # 없으면 KeyError → 검색 API 로 넘어간다
             if start <= published <= end:

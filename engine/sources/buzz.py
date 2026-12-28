@@ -12,12 +12,10 @@ from typing import Any
 import xml.etree.ElementTree as ET
 from datetime import date, datetime, timezone
 
-from .. import config
+from .. import config, db
 from ..models import BuzzSignal, Paper
-from ..util import RateLimiter, extract_external_ids, http_get, log, openalex_auth
-from . import openalex
-
-_arxiv_limiter = RateLimiter(config.ARXIV_REQUEST_INTERVAL_SEC)
+from ..util import extract_external_ids, http_get, log, openalex_auth
+from . import arxiv, openalex
 
 
 def _from_hn(window_days: int) -> list[BuzzSignal]:
@@ -153,15 +151,21 @@ def _fetch_doi_paper(doi: str, buzz_raw: dict[str, Any]) -> Paper | None:
 
 def _fetch_arxiv_paper(arxiv_id: str, buzz_raw: dict[str, Any]) -> Paper | None:
     bare = arxiv_id.replace("arxiv:", "")
-    _arxiv_limiter.wait()
+    arxiv._limiter.wait()   # arXiv 제한은 통로를 가리지 않고 합산이라 하나를 같이 쓴다
     headers = {"User-Agent": f"video-article/0.1 (mailto:{config.SECRETS.arxiv_contact})"}
     try:
         resp = http_get(config.ARXIV_BASE, params={"id_list": bare, "max_results": 1},
                         headers=headers)
         root = ET.fromstring(resp.text)
     except Exception as exc:
-        log.warning("buzz arXiv 메타 실패(%s): %s", arxiv_id, exc)
-        return None
+        log.info("buzz arXiv 검색 API 실패(%s) — OAI-PMH 로 다시 시도: %s", arxiv_id, exc)
+        try:
+            paper = arxiv.fetch_oai_paper(bare)
+        except Exception as oai_exc:
+            log.warning("buzz arXiv 메타 실패(%s): %s", arxiv_id, oai_exc)
+            return None
+        paper.buzz_raw = buzz_raw
+        return paper
     ns = {"a": "http://www.w3.org/2005/Atom"}
     entry = root.find("a:entry", ns)
     if entry is None:
@@ -184,15 +188,23 @@ def _fetch_arxiv_paper(arxiv_id: str, buzz_raw: dict[str, Any]) -> Paper | None:
     )
 
 
-def fetch_buzz_papers(buzz_map: dict[str, dict[str, Any]]) -> list[Paper]:
-    """buzz 매칭 식별자 → 메타데이터 채운 Paper 목록(buzz_raw 부착)."""
-    papers: list[Paper] = []
-    for ext, raw in buzz_map.items():
+def fetch_buzz_papers(buzz_map: dict[str, dict[str, Any]], collected: list[Paper]) -> list[Paper]:
+    """buzz 매칭 식별자 → 메타데이터 채운 Paper 목록(buzz_raw 부착). 이번에 받은 `collected` 에 있는 것은 뺀다.
+
+    ★ 화제 글은 며칠씩 남아 매일 같은 논문이 온다(2026-12 실측: 약 90%가 전날과 같음). 저장된 것은 다시 조회하지 않는다."""
+    have = {p.external_id for p in collected}
+    wanted = {ext: raw for ext, raw in buzz_map.items() if ext not in have}
+    papers = db.get_papers_by_external(wanted)
+    for p in papers:
+        p.buzz_raw = wanted.pop(p.external_id)
+    stored = len(papers)
+    for ext, raw in wanted.items():
         if ext.startswith("arxiv:"):
             p = _fetch_arxiv_paper(ext, raw)
         else:
             p = _fetch_doi_paper(ext, raw)
         if p:
             papers.append(p)
-    log.info("HN-우선 인테이크: %d/%d papers 메타데이터 확보", len(papers), len(buzz_map))
+    log.info("HN-우선 인테이크: 화제 %d편 = 이번 수집 %d + 저장분 %d + 새로 조회 %d(성공 %d)", len(buzz_map),
+             len(buzz_map) - stored - len(wanted), stored, len(wanted), len(papers) - stored)
     return papers
