@@ -37,11 +37,13 @@ def _page(*recs: str, token: str = "", error: str = "") -> str:
 def serve(monkeypatch):
     """(set 또는 이어받기 토큰) → 응답. 부른 params 를 순서대로 돌려준다."""
     calls: list[dict] = []
+    waits: list[int] = []
 
     def install(pages: dict[str, str]):
         def fake_get(url, *, params=None, headers=None):
             assert url == config.ARXIV_OAI_BASE
             calls.append(params)
+            assert len(waits) == len(calls), "3초 대기 없이 요청했다"
             prefix, _, token = (params.get("resumptionToken") or "").partition("|")
             prefix = prefix or params["metadataPrefix"]
             body = pages.get(token or params.get("set"), _page(error="noRecordsMatch"))
@@ -55,7 +57,7 @@ def serve(monkeypatch):
                 body = ET.tostring(root, encoding="unicode")
             return SimpleNamespace(content=body.encode())
         monkeypatch.setattr(arxiv, "http_get", fake_get)
-        monkeypatch.setattr(arxiv._limiter, "wait", lambda: None)
+        monkeypatch.setattr(arxiv._limiter, "wait", lambda: waits.append(1))
         return calls
     return install
 
