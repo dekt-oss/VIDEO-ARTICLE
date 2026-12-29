@@ -130,7 +130,7 @@ TOP_VENUE_KEYWORDS: tuple[str, ...] = (
 # ─────────────────────────────────────────────────────────────
 # ⑤ buzz 정규화  (D7 — 로그 스케일 권장)
 # ─────────────────────────────────────────────────────────────
-# buzz_raw(예: HN points + Reddit score 합) → 0~10.
+# buzz_raw(예: HN points + 언론 언급 가중) → 0~10.
 # score10 = min(10, BUZZ_LOG_COEFF * log1p(raw))  형태.
 BUZZ_LOG_COEFF: float = 2.5
 BUZZ_SCORE_MAX: float = 10.0
@@ -447,8 +447,7 @@ ARXIV_OAI_SETS: tuple[str, ...] = ("cs", "stat", "q-bio", "physics:physics")   #
 ARXIV_OAI_DAYS: int = 3                   # 최근 며칠 사이 등록·수정된 것을 받을지(운영자 결정 2026-12-28)
 ARXIV_CATEGORIES: tuple[str, ...] = ()  # 비면 전체. 예: ("cs.AI", "cs.LG")
 HN_ALGOLIA_BASE: str = "https://hn.algolia.com/api/v1/search_by_date"
-REDDIT_SUBREDDITS: tuple[str, ...] = ("science", "EverythingScience")
-# buzz 수집 시 논문 링크로 인정할 도메인(HN/Reddit 글에서 추출).
+# buzz 수집 시 논문 링크로 인정할 도메인(HN 글에서 추출).
 PAPER_LINK_DOMAINS: tuple[str, ...] = ("arxiv.org", "doi.org", "biorxiv.org", "medrxiv.org")
 # 응답 대역폭 절감: OpenAlex select 로 필요한 필드만 받는다(수집지시서 v2 §3-4).
 OPENALEX_SELECT_FIELDS: str = (
@@ -3446,7 +3445,7 @@ PERF_TOP_N: int = _get_int("PERF_TOP_N", 3)
 # ─────────────────────────────────────────────────────────────
 # 리포트 팩토리 (PF0~)  — 두 번째 "공장"  (docs/deviation-report-factory.md)
 # ─────────────────────────────────────────────────────────────
-# ARIA 신호 → 4축 경량 채점 → 리포트 대시보드. 수집 블록(OpenAlex/arXiv/HN/Reddit)이
+# ARIA 신호 → 4축 경량 채점 → 리포트 대시보드. 수집 블록(OpenAlex/arXiv/HN)이
 # ARIA MCP 호출 몇 개로 압축된다(명세 §2). 논문 공장과 테이블/화면 모두 완전 분리(report_*, /finance).
 #
 # ★ PFD3(ARIA 연동): 로컬/크론 엔진은 이 세션의 MCP 를 못 쓴다. 사용자의 ARIA 는 REST 가 아니라
@@ -4382,9 +4381,6 @@ class Secrets:
     # 리포트 팩토리 — ARIA HTTP API 키(설정 시 HTTP 클라이언트, 없으면 fixture 모드).
     aria_api_key: str = field(default_factory=lambda: os.getenv("ARIA_API_KEY", ""))
     arxiv_contact: str = field(default_factory=lambda: os.getenv("ARXIV_CONTACT", ""))
-    reddit_client_id: str = field(default_factory=lambda: os.getenv("REDDIT_CLIENT_ID", ""))
-    reddit_client_secret: str = field(default_factory=lambda: os.getenv("REDDIT_CLIENT_SECRET", ""))
-    reddit_user_agent: str = field(default_factory=lambda: os.getenv("REDDIT_USER_AGENT", "video-article/0.1"))
     # 유튜브 업로드 OAuth(채널 공통 클라이언트 + 언어별 리프레시 토큰).
     youtube_client_id: str = field(default_factory=lambda: os.getenv("YOUTUBE_CLIENT_ID", ""))
     youtube_client_secret: str = field(default_factory=lambda: os.getenv("YOUTUBE_CLIENT_SECRET", ""))

@@ -1,6 +1,6 @@
 """화제성 신호 수집 (명세 2-2, 리뷰 2-2 역방향 매칭).
 
-순서: 소셜(HN/Reddit) 최신 글을 먼저 수집 → 글의 링크/본문에서 DOI·arXiv ID 추출
+순서: 소셜(HN) 최신 글을 먼저 수집 → 글의 링크/본문에서 DOI·arXiv ID 추출
 → 정규화된 external_id 별로 점수 집계. papers 와의 조인은 merge 단계에서 수행한다.
 """
 
@@ -46,78 +46,22 @@ def _from_hn(window_days: int) -> list[BuzzSignal]:
     return signals
 
 
-def _reddit_token() -> str | None:
-    s = config.SECRETS
-    if not (s.reddit_client_id and s.reddit_client_secret):
-        return None
-    import httpx
-    try:
-        resp = httpx.post(
-            "https://www.reddit.com/api/v1/access_token",
-            auth=(s.reddit_client_id, s.reddit_client_secret),
-            data={"grant_type": "client_credentials"},
-            headers={"User-Agent": s.reddit_user_agent},
-            timeout=config.HTTP_TIMEOUT_SEC,
-        )
-        resp.raise_for_status()
-        return resp.json().get("access_token")
-    except Exception as exc:
-        log.warning("Reddit 토큰 실패: %s", exc)
-        return None
-
-
-def _from_reddit() -> list[BuzzSignal]:
-    s = config.SECRETS
-    token = _reddit_token()
-    headers = {"User-Agent": s.reddit_user_agent}
-    if token:
-        headers["Authorization"] = f"bearer {token}"
-        host = "https://oauth.reddit.com"
-    else:
-        host = "https://www.reddit.com"  # 공개 JSON 폴백
-    signals: list[BuzzSignal] = []
-    for sub in config.REDDIT_SUBREDDITS:
-        url = f"{host}/r/{sub}/new.json"
-        try:
-            resp = http_get(url, params={"limit": 100}, headers=headers)
-        except Exception as exc:
-            log.warning("Reddit fetch 실패(%s): %s", sub, exc)
-            continue
-        for child in resp.json().get("data", {}).get("children", []):
-            d: dict[str, Any] = child.get("data", {})
-            text = " ".join(filter(None, [d.get("url"), d.get("title"), d.get("selftext")]))
-            for ext in extract_external_ids(text or ""):
-                signals.append(BuzzSignal(
-                    external_id=ext,
-                    source="reddit",
-                    score=int(d.get("score") or 0),
-                    num_comments=int(d.get("num_comments") or 0),
-                    permalink=f"https://reddit.com{d.get('permalink', '')}",
-                ))
-    return signals
-
-
 def collect(window_days: int | None = None) -> dict[str, dict[str, Any]]:
     """external_id → buzz_raw dict 집계.
 
-    buzz_raw = {"hn_points","hn_comments","reddit_score","reddit_comments","total","links":[...]}
+    buzz_raw = {"hn_points","hn_comments","total","links":[...]}
     """
     n = window_days if window_days is not None else config.COLLECT_WINDOW_DAYS
-    signals = _from_hn(n) + _from_reddit()
+    signals = _from_hn(n)
     agg: dict[str, dict[str, Any]] = {}
     for sig in signals:
         a = agg.setdefault(sig.external_id, {
             "hn_points": 0, "hn_comments": 0,
-            "reddit_score": 0, "reddit_comments": 0,
             "total": 0, "links": [],
         })
-        if sig.source == "hn":
-            a["hn_points"] += sig.score
-            a["hn_comments"] += sig.num_comments
-        else:
-            a["reddit_score"] += sig.score
-            a["reddit_comments"] += sig.num_comments
-        a["total"] = a["hn_points"] + a["reddit_score"]
+        a["hn_points"] += sig.score
+        a["hn_comments"] += sig.num_comments
+        a["total"] = a["hn_points"]
         if sig.permalink:
             a["links"].append(sig.permalink)
     log.info("buzz: %d signals → %d papers matched", len(signals), len(agg))

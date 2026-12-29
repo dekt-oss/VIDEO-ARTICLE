@@ -18,7 +18,7 @@
 ## 흐름
 
 ```
-① 수집        arXiv · OpenAlex · HN · Reddit  /  ARIA 포털(증권사 리포트)
+① 수집        arXiv · OpenAlex · HN  /  ARIA 포털(증권사 리포트)
 ② 채점        5축 LLM 채점 → 일별 배치(상위 N)
 ③ 최종선별    사람이 대시보드에서 한 편 낙점
 ④ 초안        Fact Sheet 추출 → 대본 → 자기검증(환각 게이트)

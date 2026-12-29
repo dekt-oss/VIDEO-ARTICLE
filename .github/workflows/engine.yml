@@ -3,7 +3,7 @@ name: engine
 # 엔진(수집 → Gemini 채점)을 클라우드에서 실행.
 # 비밀은 레포 Settings → Secrets(프로젝트별 격리)에서 주입한다.
 # 필수 Secret: GEMINI_API_KEY, SUPABASE_SERVICE_KEY
-# 선택 Secret: SUPABASE_URL, OPENALEX_MAILTO, REDDIT_CLIENT_ID/SECRET (없으면 기본값)
+# 선택 Secret: SUPABASE_URL, OPENALEX_MAILTO (없으면 기본값)
 
 on:
   workflow_dispatch:
@@ -65,8 +65,6 @@ jobs:
       OPENALEX_MAILTO: ${{ secrets.OPENALEX_MAILTO }}
       OPENALEX_API_KEY: ${{ secrets.OPENALEX_API_KEY }}
       ARXIV_CONTACT: ${{ secrets.OPENALEX_MAILTO }}
-      REDDIT_CLIENT_ID: ${{ secrets.REDDIT_CLIENT_ID }}
-      REDDIT_CLIENT_SECRET: ${{ secrets.REDDIT_CLIENT_SECRET }}
       COLLECT_WINDOW_DAYS: ${{ inputs.window_days || '10' }}
       SCORE_LIMIT: ${{ inputs.score_limit || '150' }}
       MODEL_SCORING: ${{ inputs.score_model || 'claude-haiku-5-5' }}

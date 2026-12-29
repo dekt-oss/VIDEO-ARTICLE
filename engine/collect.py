@@ -52,8 +52,8 @@ def _record_discovery(papers: list) -> None:
 
 def _press_signal(bm: dict, ext: str, route: str) -> None:
     """언론 언급을 buzz_map 에 화제성 신호로 합류(품질 아님, 가중 작게)."""
-    a = bm.setdefault(ext, {"hn_points": 0, "hn_comments": 0, "reddit_score": 0,
-                            "reddit_comments": 0, "total": 0, "links": [], "press_mentions": 0})
+    a = bm.setdefault(ext, {"hn_points": 0, "hn_comments": 0, "total": 0,
+                            "links": [], "press_mentions": 0})
     a["press_mentions"] = a.get("press_mentions", 0) + 1
     a["total"] = a.get("total", 0) + config.PRESS_SIGNAL_WEIGHT
 

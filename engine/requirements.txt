@@ -1,6 +1,6 @@
 # video-article 엔진 의존성
 anthropic>=0.40.0        # LLM 채점·추출·대본 생성
-httpx>=0.27.0            # HTTP 클라이언트 (OpenAlex/arXiv/HN/Reddit)
+httpx>=0.27.0            # HTTP 클라이언트 (OpenAlex/arXiv/HN)
 supabase>=2.7.0          # Supabase Postgres 적재
 python-dotenv>=1.0.0     # .env 로딩
 feedparser>=6.0.0        # arXiv Atom 파싱
