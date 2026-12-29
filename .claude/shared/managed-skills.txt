@@ -6,6 +6,8 @@ enforce-by-type-or-test
 error-vs-empty-audit
 gate-prompt-feedback-parity
 gemini-structured-output-guard
+heuristic-sample-table-first
+llm-provider-switch-checklist
 log-driven-integration-debug
 magic-number-audit
 platform-constraint-ledger
