@@ -480,8 +480,8 @@ FLAGSHIP_ALLOWED_TYPES: tuple[str, ...] = ("article", "review")
 FLAGSHIP_PUB_LOOKBACK_DAYS: int = _get_int("FLAGSHIP_PUB_LOOKBACK_DAYS", 30)
 # 초기 백필: 배포 직후 과거 누락분을 이 기간만큼 1회 메운다(LHS 1140b 등 즉시 구제).
 FLAGSHIP_BACKFILL_DAYS: int = _get_int("FLAGSHIP_BACKFILL_DAYS", 90)
-# 플래그십 수집 상한(주 수집 1000 과 별도). 6개 저널 롤링창이라 넉넉히(백필 90일 ≈ 1900편 대비).
-FLAGSHIP_MAX_RESULTS: int = _get_int("FLAGSHIP_MAX_RESULTS", 3000)
+# 플래그십 수집 상한(주 수집 1000 과 별도). 초록 없는 글까지 센다 — 90일 백필 실측 2,974편(2026-12-29).
+FLAGSHIP_MAX_RESULTS: int = _get_int("FLAGSHIP_MAX_RESULTS", 5000)
 
 # ─ 과학 언론 RSS(P2, §6) — 발견 + 화제성 신호 전용(품질 근거 아님, 본문 복제 금지) ─
 # 파서 실패 시 로그+무시(전체 중단 금지). content_type 으로 역할 구분.
