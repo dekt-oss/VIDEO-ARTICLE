@@ -14,13 +14,14 @@ from datetime import date, datetime, timezone
 
 from .. import config, db
 from ..models import BuzzSignal, Paper
-from ..util import extract_external_ids, http_get, log, openalex_auth
+from ..util import extract_external_ids, failed_sources, http_get, log, openalex_auth
 from . import arxiv, openalex
 
 
 def _from_hn(window_days: int) -> list[BuzzSignal]:
     since = int(time.time()) - window_days * 86400
     signals: list[BuzzSignal] = []
+    failed = False
     for domain in config.PAPER_LINK_DOMAINS:
         params = {
             "query": domain,
@@ -29,11 +30,12 @@ def _from_hn(window_days: int) -> list[BuzzSignal]:
             "hitsPerPage": 200,
         }
         try:
-            resp = http_get(config.HN_ALGOLIA_BASE, params=params)
+            hits = http_get(config.HN_ALGOLIA_BASE, params=params).json().get("hits", [])
         except Exception as exc:  # 한 도메인 실패가 전체를 죽이지 않게
             log.warning("HN fetch 실패(%s): %s", domain, exc)
+            failed = True
             continue
-        for hit in resp.json().get("hits", []):
+        for hit in hits:
             text = " ".join(filter(None, [hit.get("url"), hit.get("title"), hit.get("story_text")]))
             for ext in extract_external_ids(text or ""):
                 signals.append(BuzzSignal(
@@ -43,6 +45,8 @@ def _from_hn(window_days: int) -> list[BuzzSignal]:
                     num_comments=int(hit.get("num_comments") or 0),
                     permalink=f"https://news.ycombinator.com/item?id={hit.get('objectID')}",
                 ))
+    if failed or not signals:
+        failed_sources.append("화제 글(HN)")
     return signals
 
 

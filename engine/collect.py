@@ -13,13 +13,14 @@ OpenAlex(주 수집 + 플래그십 created_date 워터마크) + arXiv → buzz �
 
 from __future__ import annotations
 
+import os
 import sys
 from datetime import timedelta
 
 from . import config, db
 from .pipeline import attach_buzz, dedupe, primary_filter
 from .sources import arxiv, buzz, openalex, press
-from .util import collection_window, log, today_local
+from .util import collection_window, failed_sources, log, today_local
 
 
 def _route_of(p) -> str:
@@ -96,9 +97,12 @@ def _safe_collect(name: str, fn, *args) -> list:
     try:
         out = fn(*args) or []
         log.info("%s 수집: %d papers", name, len(out))
+        if not out:   # 예외 없이 0편인 것도 정상이 아니다
+            failed_sources.append(name)
         return out
     except Exception as exc:  # noqa: BLE001
         log.exception("%s 수집 실패(다른 소스로 계속): %s", name, exc)
+        failed_sources.append(name)
         return []
 
 
@@ -116,8 +120,11 @@ def run() -> list[str]:
         flagship = openalex.collect_flagship(pub_from)
         papers += flagship
         log.info("플래그십 수집: %d papers (게재일 ≥ %s)", len(flagship), pub_from)
+        if not flagship:
+            failed_sources.append("플래그십 저널")
     except Exception as exc:  # noqa: BLE001
         log.exception("플래그십 수집 실패(주 수집은 계속): %s", exc)
+        failed_sources.append("플래그십 저널")
 
     # buzz 신호 수집 + 과학 언론 RSS(P2) 합류 → HN-우선 인테이크(화제 논문 메타 fetch)
     buzz_map = buzz.collect()
@@ -153,12 +160,21 @@ def run_flagship_backfill(days: int | None = None) -> list[str]:
     return [p.external_id for p in papers]
 
 
+def _report_failures() -> None:
+    """실패한 소스를 다음 스텝에 넘긴다. 여기서 죽이면 채점까지 멈추므로 알리기만 한다."""
+    path = os.getenv("GITHUB_OUTPUT")
+    if failed_sources and path:
+        with open(path, "a", encoding="utf-8") as f:
+            f.write(f"failed={', '.join(failed_sources)}\n")
+
+
 if __name__ == "__main__":
     try:
         if len(sys.argv) > 1 and sys.argv[1] == "backfill":
             run_flagship_backfill()
         else:
             run()
+        _report_failures()
     except Exception as exc:  # 운영 가시성
         log.exception("collect 실패: %s", exc)
         sys.exit(1)

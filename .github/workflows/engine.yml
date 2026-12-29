@@ -79,6 +79,7 @@ jobs:
       - name: Install deps
         run: python -m pip install -r engine/requirements.txt
       - name: Collect (수집 + HN-우선 인테이크)
+        id: collect
         run: python -m engine.collect
       - name: Score (Gemini 채점 + daily_batch)
         run: python -m engine.score
@@ -98,3 +99,13 @@ jobs:
         # 수동 실행에서 run_draft 가 true 이거나, 무인 스케줄 실행이면 처리.
         if: ${{ inputs.run_draft || github.event_name == 'schedule' }}
         run: python -m engine.draft
+
+      # ★ 2026-10-14~12-27 주요 저널 수집이 매일 401 로 실패했는데 실행은 "성공"이라 아무도 몰랐다.
+      #   GitHub 는 실행이 실패로 끝나야 메일을 보낸다. 할 일을 다 마친 **맨 마지막**에만 실패로 만든다.
+      - name: 수집 실패 알림 (채점·초안은 이미 끝났다)
+        if: ${{ !cancelled() && steps.collect.outputs.failed }}
+        env:
+          FAILED: ${{ steps.collect.outputs.failed }}
+        run: |
+          echo "::error title=수집 실패::$FAILED"
+          exit 1

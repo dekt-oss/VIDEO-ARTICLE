@@ -26,6 +26,9 @@ logging.basicConfig(
 )
 log = logging.getLogger("engine")
 
+#: 이번 수집에서 실패한 소스 이름. engine.yml 의 마지막 스텝이 이것을 보고 실행을 "실패"로 끝낸다(알림 메일).
+failed_sources: list[str] = []
+
 
 # ─────────────────────────────────────────────────────────────
 # 타임존 / 수집 윈도우  (config.TIMEZONE 기준 통일)
