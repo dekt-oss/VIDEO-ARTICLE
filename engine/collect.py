@@ -128,8 +128,6 @@ def run() -> list[str]:
 
     # buzz 신호 수집 + 과학 언론 RSS(P2) 합류 → HN-우선 인테이크(화제 논문 메타 fetch)
     buzz_map = buzz.collect()
-    if not buzz_map:
-        failed_sources.append("화제 글(HN)")
     _merge_press(buzz_map, papers)
     papers += buzz.fetch_buzz_papers(buzz_map, papers)
     attach_buzz(papers, buzz_map)
