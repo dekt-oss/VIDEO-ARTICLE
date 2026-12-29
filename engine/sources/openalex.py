@@ -14,7 +14,7 @@ from typing import Any, Optional
 from .. import config
 from ..attribution import strip_markup
 from ..models import Paper
-from ..util import http_get, log, normalize_doi, openalex_auth
+from ..util import failed_sources, http_get, log, normalize_doi, openalex_auth
 
 
 def reconstruct_abstract(inverted_index: dict[str, list[int]] | None) -> str:
@@ -170,6 +170,7 @@ def _fill_abstracts(papers: list[Paper]) -> None:
                     filled += 1
     except Exception as exc:  # noqa: BLE001 — 보충 실패가 플래그십 수집을 막지 않게
         log.warning("초록 보충 중단(Europe PMC): %s", exc)
+        failed_sources.append("Europe PMC(초록 보충)")
     log.info("초록 보충(Europe PMC): 초록 없는 %d편 중 %d편 채움", len(papers), filled)
 
 
