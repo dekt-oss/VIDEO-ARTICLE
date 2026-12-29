@@ -7,6 +7,7 @@
 
 from __future__ import annotations
 
+import html
 from datetime import date
 from typing import Any, Optional
 
@@ -147,6 +148,31 @@ def collect(start: date, end: date) -> list[Paper]:
     return _run_query(filters, sort="publication_date:desc", label=f"main {start}~{end}")
 
 
+def _fill_abstracts(papers: list[Paper]) -> None:
+    """OpenAlex 에 초록이 없는 논문을 Europe PMC 에서 DOI 로 채운다(in-place). 실패하면 채운 데까지만 쓴다.
+
+    2026-12-29 실측: 최근 한 달 Nature 연구 논문 86편 중 35편, Cell 37편 중 20편이 OpenAlex 에 초록이 없었고
+    Europe PMC 에는 모두 있었다. 뉴스·논평은 거기에도 초록이 없어 호출부에서 걸러진다.
+    """
+    by_doi = {p.external_id: p for p in papers}
+    dois = list(by_doi)
+    filled = 0
+    try:
+        for i in range(0, len(dois), 40):   # 40개 ≈ URL 2KB
+            query = " OR ".join(f'DOI:"{d}"' for d in dois[i:i + 40])
+            resp = http_get(f"{config.EUROPEPMC_REST_BASE}/search",
+                            params={"query": query, "format": "json", "resultType": "core", "pageSize": 100})
+            for hit in resp.json()["resultList"]["result"]:
+                paper = by_doi.get(normalize_doi(hit.get("doi") or ""))
+                text = (hit.get("abstractText") or "").replace("</h4>", ": ")   # 소제목이 본문에 붙지 않게
+                if paper and text and not paper.abstract:
+                    paper.abstract = html.unescape(strip_markup(text)).strip()
+                    filled += 1
+    except Exception as exc:  # noqa: BLE001 — 보충 실패가 플래그십 수집을 막지 않게
+        log.warning("초록 보충 중단(Europe PMC): %s", exc)
+    log.info("초록 보충(Europe PMC): 초록 없는 %d편 중 %d편 채움", len(papers), filled)
+
+
 def collect_flagship(pub_from: date) -> list[Paper]:
     """플래그십 저널을 게재일 넓은 롤링 창으로 수집(무료 티어).
 
@@ -166,7 +192,8 @@ def collect_flagship(pub_from: date) -> list[Paper]:
         f"type:{types}",
         "is_paratext:false",
         "is_retracted:false",
-        "has_abstract:true",
     ]
-    return _run_query(filters, sort="publication_date:desc",
-                      label=f"flagship pub≥{pub_from}", max_results=config.FLAGSHIP_MAX_RESULTS)
+    papers = _run_query(filters, sort="publication_date:desc",
+                        label=f"flagship pub≥{pub_from}", max_results=config.FLAGSHIP_MAX_RESULTS)
+    _fill_abstracts([p for p in papers if not p.abstract])
+    return [p for p in papers if p.abstract]

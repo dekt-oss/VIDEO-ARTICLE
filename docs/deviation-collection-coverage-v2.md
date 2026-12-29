@@ -32,6 +32,7 @@
 >   무료 방식으로 대체: **플래그십 6개 source_id 로만 좁힌 넓은 게재일 롤링 창**(기본 30일, 백필 90일)을
 >   매 실행 훑는다. 소스가 좁아 볼륨이 작으므로 주 수집의 1000컷 손실이 없고, 게재 당시 미색인이던
 >   논문도 창이 넓어 다음 실행에서 반드시 잡힌다(멱등 upsert 라 재수집 안전). LHS 1140b 로 실측 검증.
+- (2026-12-29) 초록이 OpenAlex 에 없어도 받는다. 빠진 초록은 Europe PMC 에서 DOI 로 채우고, 거기에도 없으면(뉴스·논평) 버린다.
 - `openalex.collect_flagship(pub_from)`: `primary_location.source.id:(목록)` +
   `from_publication_date` + `type:(article|review)` + paratext/retracted 제외, `FLAGSHIP_MAX_RESULTS`.
 - 워터마크(`collection_state`)·`get/set_watermark` 는 미사용(향후 유료 전환 대비 코드/테이블만 유지).
