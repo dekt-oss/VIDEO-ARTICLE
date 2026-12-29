@@ -109,7 +109,7 @@ class BuzzSignal:
     """소셜에서 추출한 화제성 신호(논문 식별자로 매칭)."""
 
     external_id: str                 # 정규화된 DOI 또는 'arxiv:ID'
-    source: str                      # 'hn' | 'reddit'
-    score: int                       # HN points 또는 Reddit score
+    source: str                      # 'hn'
+    score: int                       # HN points
     num_comments: int = 0
     permalink: Optional[str] = None
