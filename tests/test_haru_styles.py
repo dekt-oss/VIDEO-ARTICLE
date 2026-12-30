@@ -1,4 +1,4 @@
-"""3D·카툰·낙서 샘플(assets/templates/haru-styles)과 shorts-video 스킬이 저장소만으로 도는지(0원, 음성 호출 없음)."""
+"""3D·카툰·낙서 샘플(assets/templates/haru-styles), 째리 3D(jjeri-3d)와 shorts-video 스킬이 저장소만으로 도는지(0원, 음성 호출 없음)."""
 
 import json
 import re
@@ -11,12 +11,15 @@ import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
 STYLES = ROOT / "assets/templates/haru-styles"
+JJERI = ROOT / "assets/templates/jjeri-3d"
 SKILL = ROOT / ".claude/skills/shorts-video/SKILL.md"
 
 
 def test_no_paths_outside_repo():
     # 옮기기 전에는 남의 임시 작업 폴더를 가리켜, 그 폴더가 지워지면 다시 만들 수 없었다(2026-12-30)
-    for f in [*STYLES.rglob("*.py"), *STYLES.rglob("scene3d.js")]:
+    jjeri = [f for g in ("*.py", "*.js", "*.mjs", "*.html", "thumb/*.py", "thumb/*.html") for f in JJERI.glob(g)]
+    assert len(jjeri) >= 10
+    for f in [*STYLES.rglob("*.py"), *STYLES.rglob("scene3d.js"), *jjeri]:
         assert not re.search(r"[A-Z]:[\\/]|\.claude[\\/]worktrees", f.read_text(encoding="utf-8")), f
 
 
@@ -61,6 +64,20 @@ def test_failed_voice_keeps_lines_already_bought(tmp_path, monkeypatch):
     with pytest.raises(RuntimeError):
         kit.make_voice(tmp_path, lines)
     assert kit.stale(tmp_path, lines) == [1]
+
+
+def test_jjeri_3d_sources_are_complete():
+    # 물리 계산은 npm 설치와 몇 분이 걸려 여기서 돌리지 않는다 — 만들 때 읽는 파일이 저장소에 있는지만 본다
+    made = {"lib/gsap.min.js", "lib/bake.js", "lib/scene.js", "mix.wav"}   # build.py 가 만든다
+    src = set(re.findall(r'src="([^"]+)"', (JJERI / "index.html").read_text(encoding="utf-8"))) - made
+    assert src and [s for s in src if not (JJERI / s).is_file()] == []
+    sfx = set(re.findall(r"'([\w-]+\.mp3)'", (JJERI / "sfx.mjs").read_text(encoding="utf-8")))
+    assert sfx and [s for s in sfx if not (ROOT / "assets/motion/sfx" / s).is_file()] == []
+    imports = {m for f in [*JJERI.glob("*.js"), *JJERI.glob("*.mjs")] for m in re.findall(r"from '\./([^']+)'", f.read_text(encoding="utf-8"))}
+    fonts = set(re.findall(r'"([\w-]+\.(?:otf|woff2))"', (JJERI / "build.py").read_text(encoding="utf-8")))
+    thumb = set(re.findall(r'src="([^"]+)"', (JJERI / "thumb/thumb.html").read_text(encoding="utf-8")))
+    need = [JJERI / m for m in imports] + [ROOT / "assets/templates/jjeri-class/assets/fonts" / f for f in fonts] + [JJERI / "thumb" / t for t in thumb] + [JJERI / "narration.flac"]
+    assert len(need) >= 9 and [n for n in need if not n.is_file()] == []
 
 
 def test_skill_points_to_real_files():

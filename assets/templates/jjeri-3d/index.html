@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="ko" data-resolution="portrait">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=1080, height=1920">
+<script src="lib/gsap.min.js"></script>
+<style>
+@font-face{font-family:'WS';src:url('fonts/WantedSans-ExtraBold.otf') format('opentype');font-weight:800}
+@font-face{font-family:'PT';src:url('fonts/Pretendard-Bold.woff2') format('woff2');font-weight:700}
+*{margin:0;padding:0;box-sizing:border-box}
+body{width:1080px;height:1920px;overflow:hidden;background:#141C33}
+#root{position:relative;width:1080px;height:1920px;overflow:hidden;font-family:'WS',sans-serif;color:#FFF7E8;word-break:keep-all}
+#gl{position:absolute;left:0;top:0;width:1080px;height:1920px}
+.txt{position:absolute;left:0;width:1080px;text-align:center;font-weight:800;text-shadow:0 4px 22px rgba(4,8,20,.95),0 2px 5px rgba(4,8,20,.9);letter-spacing:-.02em}
+b{color:#F28C28;font-weight:800}
+#names{position:absolute;left:0;top:170px;width:1080px;display:flex;justify-content:center;align-items:center;gap:26px;font-size:58px}
+#names span{padding:8px 30px 10px;border-radius:18px;border:4px solid #FFF7E8}
+#names span:first-child{background:#F28C28;border-color:#F28C28;color:#141C33}
+#names i{font-style:normal;font-size:44px;color:#E8E2D4}
+#t1{top:274px;font-size:112px;line-height:1.14;white-space:nowrap}
+#note{position:absolute;top:1558px;left:0;width:1080px;text-align:center;font:700 24px 'PT',sans-serif;color:#C9C6C0;text-shadow:0 1px 4px #000}
+#sub{position:absolute;left:318px;top:1332px;width:632px;height:208px;white-space:nowrap;display:flex;align-items:center;justify-content:center;text-align:center;background:#fff;border-radius:44px;color:#1F2A44;font-size:80px;line-height:1.16;transform-origin:0 50%;box-shadow:0 10px 30px rgba(0,0,0,.45)}
+#subt{display:inline-block}
+#subt b{color:#E2700F}
+.price{position:absolute;white-space:nowrap;font-size:50px;padding:6px 18px 8px;border-radius:14px;background:#FFF7E8;color:#141C33;box-shadow:0 6px 18px rgba(0,0,0,.5)}
+#p23{font-size:68px;background:#F28C28;border:4px solid #FFF7E8}
+svg{position:absolute;left:0;top:0}
+line{stroke:#FFF7E8;stroke-width:3}
+circle{fill:#F28C28;stroke:#FFF7E8;stroke-width:3}
+#tag1{position:absolute;left:60px;top:424px;font-size:44px;white-space:nowrap;padding:12px 24px;border-radius:14px;background:rgba(14,20,40,.92);border:2px solid rgba(255,247,232,.55);transform-origin:0 50%}
+#taste{color:#F28C28}
+#pct{top:926px}
+#pctn{font-size:100px;line-height:1;font-variant-numeric:tabular-nums;color:#F28C28}
+#pctl{font:700 28px 'PT',sans-serif;color:#E8E2D4}
+#slots{position:absolute;left:0;width:1080px;top:1060px;display:flex;justify-content:center;gap:28px}
+.slot{width:160px;height:60px;line-height:56px;text-align:center;font-size:46px;border-radius:14px;border:2px solid rgba(255,247,232,.35);color:rgba(255,247,232,.3)}
+.slot.on{color:#FFF7E8;border-color:#FFF7E8;background:rgba(255,247,232,.14)}
+#s23.on{color:#F28C28;border-color:#F28C28;background:rgba(242,140,40,.18)}
+#tails{pointer-events:none}
+#jjc{position:absolute;left:0;top:0}
+#logo{position:absolute;left:384px;top:158px;width:300px;height:94px}
+#phonewrap{position:absolute;left:0;top:420px;width:1080px;height:710px;overflow:hidden}
+#phone{position:absolute;background:#05070c;border:3px solid #5a6178;box-shadow:0 0 0 2px #05070c,14px 18px 40px rgba(0,0,0,.65);box-sizing:content-box;margin:-3px}
+#phone{box-sizing:border-box;margin:0}
+#screen{position:relative;overflow:hidden;background:#fff}
+#screen img{position:absolute;left:0;display:block}
+#hl,#row{position:absolute;border-radius:18px}
+#hl{border:7px solid #E2560F;box-shadow:0 0 0 5px rgba(242,140,40,.35)}
+#row{background:rgba(242,140,40,.13);border:4px solid rgba(226,86,15,.75)}
+#tap{position:absolute;border-radius:50%;border:8px solid #F28C28;background:rgba(242,140,40,.25)}
+#cta{position:absolute;left:0;top:950px;width:1080px;display:flex;flex-direction:column;align-items:center;gap:14px;transform-origin:540px 90px}
+#cta img{width:390px;height:122px}
+#cta div{font-size:58px;background:#FFF7E8;color:#1F2A44;padding:8px 34px 12px;border-radius:22px;white-space:nowrap}
+#xmark{position:absolute;left:318px;top:1132px;font-size:150px;line-height:1;color:#F28C28;text-shadow:0 6px 18px #000}
+#price45,#price23{top:468px}
+#price45{left:110px;font-size:62px}#price23{left:650px;font-size:76px;background:#F28C28;border:4px solid #FFF7E8}
+.note{position:absolute;top:1558px;left:0;width:1080px;text-align:center;font:700 24px 'PT',sans-serif;color:#C9C6C0;text-shadow:0 1px 4px #000}
+#note8{font-size:28px}
+#map{position:absolute;left:0;top:1062px;width:1080px;height:80px;font-size:34px}
+#map .end{position:absolute;top:2px;white-space:nowrap}
+#map .line{position:absolute;left:290px;top:22px;width:500px;height:5px;background:rgba(255,247,232,.35)}
+#map.full .line{background:#F28C28;box-shadow:0 0 16px #F28C28}
+#map .d{position:absolute;top:8px;width:96px;text-align:center;color:rgba(255,247,232,.45);transform-origin:50% 16px}
+#map .d::before{content:'';display:block;margin:0 auto 2px;width:32px;height:32px;border-radius:50%;background:#2a3454;border:3px solid rgba(255,247,232,.5)}
+#map .d.on{color:#FFF7E8}
+#map .d.on::before{background:#F28C28;border-color:#FFF7E8;box-shadow:0 0 18px #F28C28}
+#cta,#tap,#xmark,#price45,#price23,#logo,#note4,#note8,#note9,#map,#phonewrap{opacity:0}
+#logo,#cta img{background:#C2410C;border-radius:30px;padding:6px 14px;box-sizing:content-box}
+</style>
+</head>
+<body>
+<div id="root" data-composition-id="main" data-start="0" data-duration="50.133333" data-width="1080" data-height="1920">
+  <audio id="mix" src="mix.wav" data-start="0" data-duration="50.133333" data-track-index="1" data-volume="1"></audio>
+  <canvas id="gl" width="1080" height="1920"></canvas>
+  <div id="phonewrap"><div id="phone"><div id="screen"><img id="s0" src="app/0home.png"><img id="s1" src="app/1search.png"><img id="s2" src="app/3long.png"><div id="hl"></div><div id="row"></div></div></div></div>
+  <div id="cta"><div>앱은 프로필 링크에서</div></div>
+  <div id="tap"></div>
+  <div id="names"><span>닷사이 23</span><i>vs</i><span>닷사이 45</span></div>
+  <div id="t1" class="txt">맛도 <b>2배</b> 더 좋을까?</div>
+  <div id="note">같은 양을 빚는 데 드는 쌀 · 일본 공식가 720ml</div>
+  <svg id="lead" width="1080" height="1920" viewBox="0 0 1080 1920"><line id="l1"/><circle id="l1d" r="10"/></svg>
+  <div id="tag1">단백질·지방<span id="taste"> → 잡맛</span></div>
+  <div id="pct" class="txt"><div id="pctn">100%</div><div id="pctl">남은 쌀</div></div>
+  <div id="slots"><div id="s45" class="slot">45</div><div id="s39" class="slot">39</div><div id="s23" class="slot">23</div></div>
+  <div id="p45" class="price">2,475엔</div>
+  <div id="p23" class="price">6,380엔</div>
+  <img id="logo" src="logo-horizontal-on-tomato.svg">
+  <div id="xmark">✕</div>
+  <div id="price45" class="price">2,475엔</div>
+  <div id="price23" class="price">6,380엔</div>
+  <div id="note4" class="note">같은 양을 빚을 때 드는 쌀(계산값) · 일본 공식가 720ml</div>
+  <div id="note8" class="note">10~12℃ · 작은 와인잔 · 개봉 후 냉장 1주일</div>
+  <div id="note9" class="note">2026.12.30 앱 화면 · 직구가 환산 · 배송비·세금은 판매처마다 다름</div>
+  <div id="map" class="txt"><span class="end" style="left:120px">진한 맛</span><div class="line"></div><span class="end" style="left:838px">맑은 맛</span>
+    <div id="m45" class="d" style="left:340px">45</div><div id="m39" class="d" style="left:540px">39</div><div id="m23" class="d" style="left:740px">23</div></div>
+  <canvas id="jjc" width="1080" height="1920"></canvas>
+  <div id="sub"><div id="subt"></div></div>
+  <svg id="tails" width="1080" height="1920" viewBox="0 0 1080 1920"><path id="tail" fill="#fff"/></svg>
+</div>
+<script>window.__timelines = window.__timelines || {}; window.__timelines["main"] = gsap.timeline({ paused: true }).to({}, { duration: 50.133333 });</script>
+<script src="lib/bake.js"></script>
+<script src="lib/scene.js"></script>
+</body>
+</html>
