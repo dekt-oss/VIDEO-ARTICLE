@@ -1,0 +1,8 @@
+# 만들 때마다 다시 생기는 것(0원) — 음성(audio/)만 저장한다
+shorts/
+proj/
+a/
+b/
+*.mp4
+*.png
+cover.html
