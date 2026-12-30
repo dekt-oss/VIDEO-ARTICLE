@@ -98,7 +98,8 @@ def build(st):
         js.append(f"tl.fromTo('#s{i} .sw',{{y:-6,opacity:1}},{{y:46,opacity:.55,duration:.5,stagger:.09,repeat:{max(0, int((z - a - .3) / .5) - 1)}}},{a:.3f});")
         js.append(f"tl.set('#s{i} .calm .pain,#s{i} .calm .sw',{{display:'none'}},0);tl.set('#s{i} .calm .mo',{{opacity:0}},0);")
         if i in (0, 6):
-            js.append(f"tl.fromTo('#s{i} .wag',{{rotation:-16,svgOrigin:'{"416 500" if st == "b" else "312 500"}'}},{{rotation:16,duration:.13,repeat:{int((z - a) / .13)},yoyo:true}},{a:.3f});")
+            org = "416 500" if st == "b" else "312 500"
+            js.append(f"tl.fromTo('#s{i} .wag',{{rotation:-16,svgOrigin:'{org}'}},{{rotation:16,duration:.13,repeat:{int((z - a) / .13)},yoyo:true}},{a:.3f});")
         if st == "b" and i:
             js.append(f"tl.fromTo('#s{i} .cap span',{{scale:.7}},{{scale:1,duration:.16,ease:'back.out(2.5)'}},{a:.3f});")
             if i in (3, 5, 6):
