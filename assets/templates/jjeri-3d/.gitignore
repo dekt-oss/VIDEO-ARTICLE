@@ -1,0 +1,12 @@
+# 만들 때마다 다시 생기는 것(0원)
+node_modules/
+lib/
+fonts/
+voice/
+hits.json
+*.wav
+*.mp4
+sheet.png
+표지.png
+.hyperframes/
+.raw.*
