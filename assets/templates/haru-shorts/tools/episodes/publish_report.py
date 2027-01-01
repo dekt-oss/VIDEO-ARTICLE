@@ -14,6 +14,7 @@ python publish_report.py r3 ig   # 예약 시각에 윈도우 작업 스케줄�
 import json
 import os
 import sys
+import time
 from datetime import datetime
 from pathlib import Path
 
@@ -120,6 +121,28 @@ EPISODES = {
 {DISCLAIMER}
 
 #현대차 #로봇 #휴머노이드 #아틀라스 #보스턴다이내믹스 #현대모비스 #현대오토에버 #삼성증권 #증권사리포트 #쇼츠 #하루지식하나"""),
+    "r10": dict(   # 대본 docs/scripts/haru_ds_inheritance_pbr.json — 운영자 지시 2026-12-24 "오후 6시 업로드"
+        mp4="r10_ds_inheritance.mp4", storage="manual/haru_report_ds_inheritance.mp4", thumb="r10_thumb.png",
+        publish_at="2026-12-24T09:00:00Z",   # = 18:00 KST
+        title="내 주식이 안 오른 이유, 회장님 상속세 때문? #shorts",
+        tags=["주가누르기방지법", "상속세", "저PBR", "재벌", "증권사리포트", "하루지식하나"],
+        desc=f"""주가가 낮으면 상속세도 적었습니다. 2028년부터는 이 계산법이 바뀝니다. '주가 누르기 방지법'을 증권사 리포트로 쉽게 풀었습니다.
+
+📌 이 영상에서 다루는 것
+- 여태까지: 주가가 낮으면 상속세도 적었다
+- 이제는: 너무 싼 회사(PBR 0.8배 미만)는 순자산 기준으로 계산
+- 리포트 예시: 상속세 540억원 → 1,440억원
+- 예외도 있고, 세부 기준은 1월 발표 예상
+
+※ PBR은 순자산에 비해 주가가 싼지 보는 값입니다. 금액은 이론상 예시이며, 모든 저평가 기업이 일부러 주가를 눌렀다는 뜻은 아닙니다.
+
+📄 출처
+DS투자증권 김수현·김수연, 「주가 누르기 방지법 - 어떤 그룹이 먼저 움직일까?」(2026.12.21)
+배경 이미지는 AI 생성 이미지입니다.
+
+{DISCLAIMER}
+
+#주가누르기방지법 #상속세 #재벌 #저PBR #배당 #증권사리포트 #쇼츠 #하루지식하나"""),
 }
 
 
@@ -169,19 +192,25 @@ class Run:
             print("youtube", r["youtube"])
             assert r["youtube"]["channel_id"] == HARU_CHANNEL_ID, "하루지식하나가 아닌 채널에 올라감 — 스튜디오 확인"
             assert r["youtube"]["publish_at"] == ep["publish_at"], "예약 시각이 반영되지 않음 — 스튜디오 확인"
-        if ep.get("thumb") and "thumbnail_set" not in r:
-            api = build("youtube", "v3", credentials=yc.load_credentials("report_ko"), cache_discovery=False)
-            try:   # 섬네일 실패가 업로드 결과를 되돌리지 않는다
-                api.thumbnails().set(videoId=r["youtube"]["video_id"],
-                                     media_body=MediaFileUpload(str(HERE / "shorts" / ep["thumb"]), mimetype="image/png")).execute()
-                r["thumbnail_set"] = True
-                self.save()
-            except Exception as exc:  # noqa: BLE001
-                print("thumbnail failed", type(exc).__name__, str(exc)[:200])
         if "video_url" not in r:
             r["video_url"] = db.upload_render(str(self.mp4), ep["storage"])
             self.save()
             print("storage", r["video_url"])
+        if ep.get("thumb") and "thumbnail_set" not in r:
+            api = build("youtube", "v3", credentials=yc.load_credentials("report_ko"), cache_discovery=False)
+            try:   # 섬네일 실패가 업로드 결과를 되돌리지 않는다
+                for wait in (60, 120, 240, 480, 0):   # 영상 처리 전에 부르면 쇼츠 세로 표지만 조용히 빠진다(2026-12-13 r7~r9) — 세로 크기가 응답에 올 때까지
+                    res = api.thumbnails().set(videoId=r["youtube"]["video_id"],
+                                               media_body=MediaFileUpload(str(HERE / "shorts" / ep["thumb"]), mimetype="image/png")).execute()
+                    if "shortsAspectRatio" in res["items"][0]:
+                        r["thumbnail_set"] = True
+                        self.save()
+                        break
+                    time.sleep(wait)
+                else:
+                    print("thumbnail failed: 쇼츠 세로 표지가 안 붙음 — 나중에 같은 명령을 다시 실행")
+            except Exception as exc:  # noqa: BLE001
+                print("thumbnail failed", type(exc).__name__, str(exc)[:200])
 
     def ig(self):
         from engine.publish import post_instagram_reel, build_instagram_caption
