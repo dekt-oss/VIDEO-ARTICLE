@@ -5,7 +5,6 @@ import Link from "next/link";
 import { dayLabelWithDate, seoulDateTimeLabel } from "@/lib/date";
 import { groupForReview, type ReviewSort } from "@/lib/reviewSort";
 import { INBOX_CHIPS, STAGE_META, chipCounts, inChip, type InboxChip, type InboxStage } from "@/lib/work/inbox";
-import { HOLD_AFTER_DAYS } from "@/lib/work/backlog";
 
 export interface InboxRow {
   id: string;
@@ -52,10 +51,7 @@ export default function InboxList({
       <div className="inbox-chips" role="group" aria-label="단계로 거르기">
         {INBOX_CHIPS.map((c) => (
           <Link key={c.key} href={hrefWith(base, c.key, sort)} scroll={false}
-            className={`chip${c.key === chip ? " chip-on" : ""}`}
-            title={c.key === "hold"
-              ? `낙점 뒤 ${HOLD_AFTER_DAYS}일 동안 초안이 없거나, 초안·지시서가 ${HOLD_AFTER_DAYS}일 넘게 승인되지 않은 편 — 초안·지시서를 새로 만들면 되살아납니다`
-              : undefined}>
+            className={`chip${c.key === chip ? " chip-on" : ""}`}>
             {c.label} <b>{counts[c.key]}</b>
           </Link>
         ))}

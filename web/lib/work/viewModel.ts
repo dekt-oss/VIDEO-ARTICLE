@@ -6,16 +6,16 @@
 // 단계 판정 사슬(기존 화면 흐름과 같다):
 //   미결정 후보 → 낙점(초안 없음) → 초안 있음·대본 미승인 → 대본 승인·지시서 미승인 → 렌더
 import type { DirectiveStatusMap } from "@/lib/queries";
-import { classifyRenderJob, type QueueJob } from "@/lib/work/renderQueue";
+// 상대 경로 + .ts: node --test 가 별칭(@/)을 못 풀어서 이 모듈은 직접 테스트할 수 없었다(viewModel.test.ts, 2026-11-29)
+import { classifyRenderJob, type QueueJob } from "./renderQueue.ts";
 import type { WorkCounts } from "@/lib/work/nextAction";
-import { isOnHold, isStalled } from "@/lib/work/backlog";
 
 /** 공장 무관 최소 입력. 논문·리포트 어댑터가 각자 자기 타입에서 이 모양으로 줄인다. */
 export interface WorkInput {
   /** 이번 배치 후보의 결정 상태(null = 미결정) */
   candidateDecisions: (string | null)[];
-  /** 낙점된 편: 초안 유무 · 낙점 시각 · 마지막 산출물 시각(보류 판정 — lib/work/backlog.ts) */
-  picked: { paperId: string; hasDraft: boolean; decidedAt?: string | null; lastMadeAt?: string | null }[];
+  /** 낙점된 편: 초안 유무(보류 규칙은 2026-11-29 운영자 지시로 없앴다 — 낙점한 편은 기간과 상관없이 센다) */
+  picked: { paperId: string; hasDraft: boolean }[];
   /** 대본 승인(=published 기록)이 있는 편 id */
   approvedScriptIds: Set<string>;
   /** 편별 지시서 상태맵(getDirectiveStatusMap 결과) */
@@ -39,15 +39,10 @@ export function workCounts(input: WorkInput, now: Date = new Date()): WorkCounts
   let draftPending = 0;
   let directivePending = 0;
   for (const p of input.picked) {
-    // ★ 보류(낙점 14일 · 초안 없음)는 할 일로 세지 않는다(결정 3-1). 작업함 [보류] 칩에서 본다.
-    if (isOnHold({ hasDraft: p.hasDraft, decidedAt: p.decidedAt }, now)) continue;
     if (!p.hasDraft) {
       draftMissing += 1;
       continue;
     }
-    // ★ 검수에서 14일 넘게 멈춘 편도 보류(2026-09-30 "지시서도 같은 규칙") — 작업함 inboxStage 와 같은 판정.
-    //   승인·렌더로 넘어간 편은 여기서 세지 않으므로 먼저 거른다.
-    if (!directiveHandedOff(input.directiveStatus.get(p.paperId)) && isStalled(p.lastMadeAt, now)) continue;
     if (!input.approvedScriptIds.has(p.paperId)) {
       draftPending += 1;
       continue;
