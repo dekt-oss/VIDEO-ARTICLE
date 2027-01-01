@@ -1,0 +1,19 @@
+<template>
+  <style>
+    @font-face { font-family: 'Wanted Sans'; src: url('assets/fonts/WantedSans-ExtraBold.otf'); font-weight: 800; }
+    @font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-Bold.woff2'); font-weight: 700; }
+    @font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-SemiBold.woff2'); font-weight: 600; }
+    @font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-ExtraBold.woff2'); font-weight: 800; }
+    #root { position: absolute; inset: 0; overflow: hidden; background: #120A05; }
+    #fr-counter { position: absolute; left: 0; top: 1330px; width: 1080px; height: 590px; }
+    #fr-handle { position: absolute; left: 0; right: 0; top: 1376px; text-align: center; font-family: 'Pretendard'; font-weight: 700; font-size: 32px; color: #F6D9B8; opacity: 0.85; }
+  </style>
+  <div id="root" data-composition-id="frame" data-width="1080" data-height="1920">
+
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.set({}, {}, 46.01);
+    window.__timelines["frame"] = tl;
+  </script>
+</template>

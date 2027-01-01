@@ -1,0 +1,8 @@
+renders/
+.hyperframes/
+assets/vo/_raw*.mp3
+deliver/*.mp4
+assets/img/photos/
+handoff/*.png
+handoff/*.jpg
+deliver/_cover.html

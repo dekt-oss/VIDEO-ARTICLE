@@ -1,0 +1,84 @@
+# 일회용: 술째리고 사케 명가 EP.02 아라마사 예약 업로드(운영자 2026-12-09 "내일 18시에 업로드 예약으로 올려", 워크플로 생성 승인).
+# 이 파일을 브랜치에 푸시하면 한 번 돈다. 유튜브는 비공개 업로드 + 2026-12-10 18:00 KST 공개 예약,
+# 인스타는 지금 컨테이너를 만들어 두고 18:00 KST 에 게시한다(API 에 예약 게시가 없다). 잡 하나 최대 6시간이라 기다림을 넷으로 잇는다.
+# 중복 방지: 스크립트가 deliver/youtube_id.txt · ig_container.txt · ig_media_id.txt 가 있으면 멈춘다(기록은 브랜치에 커밋).
+# 키는 로그에 남기지 않는다(스크립트가 출력하지 않음). 게시가 끝나면 이 파일은 지운다.
+name: aramasa-ep02-upload
+
+on:
+  push:
+    branches: [claude/gracious-turing-mph7ll]
+    paths: [.github/workflows/aramasa-ep02-upload.yml]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: aramasa-ep02-upload
+  cancel-in-progress: false
+
+env:
+  AT: "2026-12-10T09:00:00Z"   # = 2026-12-10 18:00 KST
+  D: assets/productions/sake-meika-ep02-aramasa
+
+jobs:
+  upload:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: claude/gracious-turing-mph7ll }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q -r engine/requirements.txt google-api-python-client google-auth httpx
+      - name: youtube — private upload, scheduled public at AT
+        env:
+          YOUTUBE_REFRESH_TOKEN_EN: ${{ secrets.YOUTUBE_REFRESH_TOKEN_EN }}
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+        run: python $D/tools/yt_upload.py --go
+      - name: instagram — stage reel container
+        env:
+          SOOLJJERIGO_FB_TOKEN: ${{ secrets.SOOLJJERIGO_FB_TOKEN }}
+        run: python $D/tools/ig_reel.py --stage
+      - name: record
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add -f $D/deliver/youtube_id.txt $D/deliver/ig_container.txt 2>/dev/null || true
+          git diff --cached --quiet || { git commit -m "aramasa EP.02: 유튜브 예약 업로드·인스타 컨테이너 기록"; git pull --rebase -q; git push; }
+
+  wait1:
+    needs: upload
+    runs-on: ubuntu-latest
+    timeout-minutes: 355
+    steps: &wait
+      - run: |
+          left=$(( $(date -u -d "$AT" +%s) - $(date -u +%s) - 30 ))
+          s=$(( left < 0 ? 0 : (left > 20700 ? 20700 : left) )); echo "남은 $left 초, $s 초 대기"; sleep $s
+  wait2: { needs: wait1, runs-on: ubuntu-latest, timeout-minutes: 355, steps: *wait }
+  wait3: { needs: wait2, runs-on: ubuntu-latest, timeout-minutes: 355, steps: *wait }
+  wait4: { needs: wait3, runs-on: ubuntu-latest, timeout-minutes: 355, steps: *wait }
+
+  publish:
+    needs: wait4
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with: { ref: claude/gracious-turing-mph7ll }
+      - uses: actions/setup-python@v5
+        with: { python-version: "3.12" }
+      - run: pip install -q httpx
+      - name: wait the last seconds, then publish the reel
+        env:
+          SOOLJJERIGO_FB_TOKEN: ${{ secrets.SOOLJJERIGO_FB_TOKEN }}
+        run: |
+          left=$(( $(date -u -d "$AT" +%s) - $(date -u +%s) )); if [ $left -gt 0 ]; then sleep $left; fi
+          python $D/tools/ig_reel.py --publish "$(tr -d '[:space:]' < $D/deliver/ig_container.txt)"
+      - name: record
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"; git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add -f $D/deliver/ig_media_id.txt 2>/dev/null || true
+          git diff --cached --quiet || { git commit -m "aramasa EP.02: 인스타 릴스 게시 기록"; git pull --rebase -q; git push; }

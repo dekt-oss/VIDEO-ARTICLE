@@ -1,0 +1,159 @@
+<template>
+  <style>
+    @font-face { font-family: 'Wanted Sans'; src: url('assets/fonts/WantedSans-ExtraBold.otf'); font-weight: 800; }
+    @font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-Bold.woff2'); font-weight: 700; }
+    @font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-SemiBold.woff2'); font-weight: 600; }
+    @font-face { font-family: 'Pretendard'; src: url('assets/fonts/Pretendard-ExtraBold.woff2'); font-weight: 800; }
+    #root { position: absolute; inset: 0; overflow: hidden; font-family: 'Pretendard'; color: #1F2A44; }
+    .world { position: absolute; left: 0; top: 0; width: 1080px; height: 1920px; overflow: visible; }
+    .wwrap { position: absolute; inset: 0; transform: translateY(110px); }
+    .capbox { position: absolute; left: 234px; width: 606px; top: 1052px; height: 176px; }
+    .captext { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; font-weight: 800; font-size: 38px; line-height: 1.4; letter-spacing: -0.03em; color: #1F2A44; opacity: 0; }
+    .captext b { font-weight: 800; }
+    .boombox { position: absolute; width: 600px; height: 120px; display: flex; align-items: center; justify-content: center; }
+    .boom { display: inline-block; font-family: 'Wanted Sans'; font-weight: 800; letter-spacing: -0.03em; -webkit-text-stroke: 6px #0E1525; paint-order: stroke fill; opacity: 0; white-space: nowrap; }
+    .chip { display: inline-flex; align-items: center; gap: 8px; font-weight: 800; font-size: 34px; padding: 6px 18px; border-radius: 14px; border: 3px solid #0E1525; background: #FFF8EE; color: #1F2A44; white-space: nowrap; opacity: 0; }
+
+    #root { color: #FFF8EE; }
+    #fr-top { position: absolute; left: 0; top: 0; width: 1080px; height: 640px; background: linear-gradient(180deg, rgba(10,6,3,0.55) 0%, rgba(10,6,3,0.35) 60%, rgba(10,6,3,0) 100%); }
+    #fr-badgebox { position: absolute; left: 0; right: 0; top: 330px; text-align: center; }
+    #fr-badge { display: inline-block; font-weight: 700; font-size: 30px; color: #fff; background: #C2410C; border-radius: 999px; padding: 6px 24px; }
+    .ch { position: absolute; left: 0; right: 0; top: 384px; text-align: center; font-family: 'Wanted Sans'; font-weight: 800; font-size: 76px; line-height: 1.1; letter-spacing: -0.035em; color: #FFF8EE; opacity: 0; }
+    #fr-jjeri { position: absolute; left: 14px; top: 1094px; width: 188px; }
+    #fr-bubble { position: absolute; left: 222px; top: 1040px; width: 630px; height: 200px; background: #FFF8EE; border: 5px solid #0E1525; border-radius: 30px; box-shadow: 0 8px 0 rgba(0,0,0,0.25); }
+    #fr-tailJ { position: absolute; left: 184px; top: 1114px; width: 44px; height: 52px; }
+    #fr-tailR { position: absolute; left: 846px; top: 1114px; width: 44px; height: 52px; }
+    #jr { position: absolute; left: 872px; top: 1044px; width: 146px; height: 190px; }
+    #jr-f { position: absolute; left: 3px; top: 0; width: 140px; height: 140px; border-radius: 50%; background: #FF8FB8; border: 4px solid #0E1525; }
+    #jr-f .e { position: absolute; top: 50px; width: 16px; height: 24px; border-radius: 8px; background: #0E1A2B; }
+    #jr-f .gl { position: absolute; top: 42px; width: 42px; height: 38px; border: 5px solid #0E1A2B; border-radius: 12px; }
+    #jr-m { position: absolute; left: 46px; top: 94px; width: 40px; height: 16px; border-radius: 0 0 20px 20px; background: #0E1A2B; }
+    #jr-n { position: absolute; left: 0; top: 146px; width: 146px; text-align: center; font-size: 28px; font-weight: 800; color: #FF8FB8; -webkit-text-stroke: 5px #0E1525; paint-order: stroke fill; }
+    #jr-bow { position: absolute; left: 92px; top: -6px; width: 62px; height: 40px; transform: rotate(18deg); }
+    #jr-f .bl { position: absolute; top: 88px; width: 22px; height: 12px; border-radius: 50%; background: #F43F5E; opacity: 0.45; }
+    #jr-crown { position: absolute; left: 33px; top: -62px; width: 80px; height: 64px; opacity: 0; }
+    #fr-jn { position: absolute; left: 14px; top: 1300px; width: 188px; text-align: center; font-size: 30px; font-weight: 800; color: #FDE68A; -webkit-text-stroke: 5px #0E1525; paint-order: stroke fill; }
+    #fr-counter { position: absolute; left: 0; top: 1330px; width: 1080px; height: 590px; }
+    #fr-handle { position: absolute; left: 0; right: 0; top: 1376px; text-align: center; font-family: 'Pretendard'; font-weight: 700; font-size: 32px; color: #F6D9B8; opacity: 0.85; }
+  </style>
+  <div id="root" data-composition-id="front" data-width="1080" data-height="1920">
+    <div id="fr-chrome">
+    <svg id="fr-counter" viewBox="0 0 1080 590" xmlns="http://www.w3.org/2000/svg">
+      <rect x="0" y="0" width="1080" height="590" fill="#8A4A26"/><rect x="0" y="0" width="1080" height="30" fill="#A8693A"/><rect x="0" y="30" width="1080" height="8" fill="#5A2E14"/><path d="M0 90 C300 80 700 102 1080 86" fill="none" stroke="#6E3A1C" stroke-width="5"/><path d="M0 170 C300 160 700 182 1080 166" fill="none" stroke="#6E3A1C" stroke-width="5"/><path d="M0 260 C300 250 700 272 1080 256" fill="none" stroke="#6E3A1C" stroke-width="5"/><path d="M0 360 C300 350 700 372 1080 356" fill="none" stroke="#6E3A1C" stroke-width="5"/><path d="M0 470 C300 460 700 482 1080 466" fill="none" stroke="#6E3A1C" stroke-width="5"/>
+    </svg>
+    <div id="fr-handle" data-layout-ignore>술째리고 &nbsp;@sooljjerigo</div>
+      <div id="fr-top"></div>
+      <div id="fr-badgebox"><span id="fr-badge">째리의 술 해부 · 위스키</span></div>
+      <div id="fr-ch0" class="ch">비싼 만큼 맛있을까?</div><div id="fr-ch1" class="ch">하이볼 블라인드 시음</div><div id="fr-ch2" class="ch">안 묻히는 위스키는?</div><div id="fr-ch3" class="ch">하이볼 대표 위스키</div><div id="fr-ch4" class="ch">편의점 위스키 근황</div><div id="fr-ch5" class="ch">가성비 추천</div><div id="fr-ch6" class="ch"></div><div id="fr-ch7" class="ch">도움 됐다면?</div>
+      <img id="fr-jjeri" src="assets/img/jjeri.svg" alt="째리">
+      <div id="jr">
+        <div id="jr-f"><div class="e" style="left:40px"></div><div class="e" style="left:84px"></div><div class="gl" style="left:18px"></div><div class="gl" style="left:76px"></div><div class="bl" style="left:12px"></div><div class="bl" style="left:106px"></div><div id="jr-m"></div></div>
+        <svg id="jr-bow" viewBox="0 0 70 44" xmlns="http://www.w3.org/2000/svg"><path d="M35 22 L6 4 C0 14 0 30 6 40 Z M35 22 L64 4 C70 14 70 30 64 40 Z" fill="#E11D48" stroke="#0E1525" stroke-width="4" stroke-linejoin="round"/><circle cx="35" cy="22" r="8" fill="#FB7185" stroke="#0E1525" stroke-width="4"/></svg>
+        <svg id="jr-crown" viewBox="0 0 80 64" xmlns="http://www.w3.org/2000/svg"><path d="M6 58 L12 14 L28 34 L40 6 L52 34 L68 14 L74 58 Z" fill="#FACC15" stroke="#0E1525" stroke-width="5" stroke-linejoin="round"/><circle cx="40" cy="6" r="5" fill="#FDE68A" stroke="#0E1525" stroke-width="3"/></svg>
+        <div id="jr-n">주린이</div>
+      </div>
+      <div id="fr-bubble"></div>
+      <svg id="fr-tailJ" viewBox="0 0 44 52" xmlns="http://www.w3.org/2000/svg"><polygon points="44,4 4,26 44,48" fill="#FFF8EE"/><polyline points="40,6 4,26 40,46" fill="none" stroke="#0E1525" stroke-width="5" stroke-linejoin="round"/></svg>
+      <svg id="fr-tailR" viewBox="0 0 44 52" xmlns="http://www.w3.org/2000/svg"><polygon points="0,4 40,26 0,48" fill="#FFF8EE"/><polyline points="4,6 40,26 4,46" fill="none" stroke="#0E1525" stroke-width="5" stroke-linejoin="round"/></svg>
+    </div>
+    <div class="capbox"><div id="hook-cap0" class="captext" ><span>하이볼 위스키,<br><b style="color:#DC2626">비싼 만큼</b> 더 맛있어?</span></div></div><div class="capbox"><div id="test-cap0" class="captext" ><span>미국 술 기자가<br>하이볼 <b style="color:#7C3AED">블라인드</b>를 했는데,</span></div><div id="test-cap1" class="captext" style="font-size:32px; line-height:1.3;"><span>어떤 건 <b style="color:#64748B">탄산에 묻혀</b><br>위스키 맛이 사라졌고,<br>마지막 모금까지 <b style="color:#B45309">또렷</b>한 게<br>1등을 했대.</span></div><div id="test-cap2" class="captext" ><span>탄산을 이겨야<br>1등이구나!</span></div><div id="test-cap3" class="captext" ><span>맞아. 하이볼은 위스키 1에<br>탄산수 4라서,<br><b style="color:#1D4ED8">탄산이랑</b> 어울리는 게 <b style="color:#DC2626">핵심</b>이야.</span></div></div><div class="capbox"><div id="why-cap0" class="captext" ><span>탄산에 안 묻히는 건<br>뭐가 달라?</span></div><div id="why-cap1" class="captext" ><span>1·2위 토키랑 컴퍼스박스는<br>맛이 <b style="color:#B45309">풍성</b>하고 <b style="color:#B45309">균형</b> 잡혔고,<br>꼴찌는 맛이 <b style="color:#64748B">밋밋</b>했대.</span></div><div id="why-cap2" class="captext" ><span>너무 달거나<br>너무 스파이시한 것도<br>하이볼에선 <b style="color:#DC2626">감점</b>이었어.</span></div></div><div class="capbox"><div id="famous-cap0" class="captext" ><span>그럼 하이볼로<br>유명한 위스키는?</span></div><div id="famous-cap1" class="captext" style="font-size:32px; line-height:1.3;"><span>깔끔한 산토리 <b style="color:#B45309">가쿠빈</b>,<br>스모키한 <b style="color:#B45309">조니워커 블랙</b>,<br>부드러운 <b style="color:#15803D">제임슨</b>이<br>대표적이야.</span></div></div><div class="capbox"><div id="market-cap0" class="captext" style="font-size:32px; line-height:1.3;"><span>그리고 세븐일레븐<br>위스키 매출 중 3만 원 미만이<br>2021년 <b style="color:#64748B">37.5%</b>에서<br>올해 8월 <b style="color:#C2410C">76.9%</b>가 됐대.</span></div><div id="market-cap1" class="captext" style="font-size:32px; line-height:1.3;"><span>매출의 <b style="color:#C2410C">4분의 3</b> 넘게가<br>3만 원 아래란 뜻이야.<br>편의점도 하이볼·홈술용<br>싼 위스키를 밀고 있고.</span></div></div><div class="capbox"><div id="budget-cap0" class="captext" ><span>그럼 싼 것 중엔<br>뭐가 좋아?</span></div><div id="budget-cap1" class="captext" style="font-size:32px; line-height:1.3;"><span>편의점에서 쉽게 사는<br><b style="color:#1D4ED8">짐빔 화이트</b>,<br>운 좋으면 2만 원 초반인<br>43도 <b style="color:#B45309">에반 윌리엄스 블랙</b>!</span></div></div><div class="capbox"><div id="end-cap0" class="captext" ><span>방금 본 위스키들,<br><b style="color:#C2410C">술째리고</b> 앱에서<br>가격 확인해 봐!</span></div><div id="end-cap1" class="captext" ><span>오 꿀팁! 도움 됐으면<br>좋아요랑 팔로우 꾹!</span></div></div>
+  </div>
+  <script>
+    const tl = gsap.timeline({ paused: true });
+    tl.fromTo("#fr-chrome", { opacity: 0 }, { opacity: 1, duration: 0.2 }, 0.40);
+    tl.set("#fr-jjeri", { y: 0 }, 0);
+        tl.set("#fr-tailJ", { opacity: 1 }, 0); tl.set("#fr-tailR", { opacity: 0 }, 0); tl.set("#jr-m", { scaleY: 0.3, transformOrigin: "50% 0%" }, 0);
+    tl.set("#fr-tailJ", { opacity: 0 }, 0.75); tl.set("#fr-tailR", { opacity: 1 }, 0.75);
+    tl.to("#jr", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 0.75);
+    tl.to("#jr-m", { scaleY: 1, duration: 0.12, yoyo: true, repeat: 17, ease: "sine.inOut" }, 0.75);
+    tl.set("#fr-tailJ", { opacity: 1 }, 3.35); tl.set("#fr-tailR", { opacity: 0 }, 3.35);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 3.35);
+    tl.set("#fr-tailJ", { opacity: 1 }, 5.68); tl.set("#fr-tailR", { opacity: 0 }, 5.68);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 5.68);
+    tl.set("#fr-tailJ", { opacity: 0 }, 10.2); tl.set("#fr-tailR", { opacity: 1 }, 10.2);
+    tl.to("#jr", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 10.2);
+    tl.to("#jr-m", { scaleY: 1, duration: 0.12, yoyo: true, repeat: 15, ease: "sine.inOut" }, 10.2);
+    tl.set("#fr-tailJ", { opacity: 1 }, 12.3); tl.set("#fr-tailR", { opacity: 0 }, 12.3);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 12.3);
+    tl.set("#fr-tailJ", { opacity: 0 }, 16.9); tl.set("#fr-tailR", { opacity: 1 }, 16.9);
+    tl.to("#jr", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 16.9);
+    tl.to("#jr-m", { scaleY: 1, duration: 0.12, yoyo: true, repeat: 15, ease: "sine.inOut" }, 16.9);
+    tl.set("#fr-tailJ", { opacity: 1 }, 19.2); tl.set("#fr-tailR", { opacity: 0 }, 19.2);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 19.2);
+    tl.set("#fr-tailJ", { opacity: 1 }, 23.66); tl.set("#fr-tailR", { opacity: 0 }, 23.66);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 23.66);
+    tl.set("#fr-tailJ", { opacity: 0 }, 27.08); tl.set("#fr-tailR", { opacity: 1 }, 27.08);
+    tl.to("#jr", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 27.08);
+    tl.to("#jr-m", { scaleY: 1, duration: 0.12, yoyo: true, repeat: 13, ease: "sine.inOut" }, 27.08);
+    tl.set("#fr-tailJ", { opacity: 1 }, 29.07); tl.set("#fr-tailR", { opacity: 0 }, 29.07);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 29.07);
+    tl.set("#fr-tailJ", { opacity: 1 }, 33.85); tl.set("#fr-tailR", { opacity: 0 }, 33.85);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 33.85);
+    tl.set("#fr-tailJ", { opacity: 1 }, 40.11); tl.set("#fr-tailR", { opacity: 0 }, 40.11);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 40.11);
+    tl.set("#fr-tailJ", { opacity: 0 }, 45.94); tl.set("#fr-tailR", { opacity: 1 }, 45.94);
+    tl.to("#jr", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 45.94);
+    tl.to("#jr-m", { scaleY: 1, duration: 0.12, yoyo: true, repeat: 15, ease: "sine.inOut" }, 45.94);
+    tl.set("#fr-tailJ", { opacity: 1 }, 48.24); tl.set("#fr-tailR", { opacity: 0 }, 48.24);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 48.24);
+    tl.set("#fr-tailJ", { opacity: 1 }, 53.45); tl.set("#fr-tailR", { opacity: 0 }, 53.45);
+    tl.to("#fr-jjeri", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 53.45);
+    tl.set("#fr-tailJ", { opacity: 0 }, 59.52); tl.set("#fr-tailR", { opacity: 1 }, 59.52);
+    tl.to("#jr", { keyframes: [{ y: -22, duration: 0.14, ease: "power2.out" }, { y: 0, duration: 0.2, ease: "power2.in" }] }, 59.52);
+    tl.to("#jr-m", { scaleY: 1, duration: 0.12, yoyo: true, repeat: 23, ease: "sine.inOut" }, 59.52);
+    tl.to("#jr", { rotation: -10, duration: 0.2, yoyo: true, repeat: 1, transformOrigin: "50% 100%" }, 1.05);
+    tl.fromTo("#jr-crown", { opacity: 0, y: -60 }, { opacity: 1, y: 0, duration: 0.45, ease: "bounce.out" }, 10.50);
+    tl.to("#jr-crown", { opacity: 0, duration: 0.2 }, 16.75);
+        tl.fromTo("#fr-ch0", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.22, ease: "power4.out" }, 0.55);
+    tl.to("#fr-ch0", { opacity: 0, filter: "blur(6px)", duration: 0.14, ease: "power2.in" }, 3.06);
+    tl.fromTo("#fr-ch1", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.22, ease: "power4.out" }, 3.25);
+    tl.to("#fr-ch1", { opacity: 0, filter: "blur(6px)", duration: 0.14, ease: "power2.in" }, 16.61);
+    tl.fromTo("#fr-ch2", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.22, ease: "power4.out" }, 16.80);
+    tl.to("#fr-ch2", { opacity: 0, filter: "blur(6px)", duration: 0.14, ease: "power2.in" }, 26.79);
+    tl.fromTo("#fr-ch3", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.22, ease: "power4.out" }, 26.98);
+    tl.to("#fr-ch3", { opacity: 0, filter: "blur(6px)", duration: 0.14, ease: "power2.in" }, 33.56);
+    tl.fromTo("#fr-ch4", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.22, ease: "power4.out" }, 33.75);
+    tl.to("#fr-ch4", { opacity: 0, filter: "blur(6px)", duration: 0.14, ease: "power2.in" }, 45.65);
+    tl.fromTo("#fr-ch5", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.22, ease: "power4.out" }, 45.84);
+    tl.to("#fr-ch5", { opacity: 0, filter: "blur(6px)", duration: 0.14, ease: "power2.in" }, 53.16);
+    tl.fromTo("#fr-ch6", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.22, ease: "power4.out" }, 53.35);
+    tl.to("#fr-ch6", { opacity: 0, filter: "blur(6px)", duration: 0.14, ease: "power2.in" }, 59.38);
+    tl.fromTo("#fr-ch7", { opacity: 0, filter: "blur(8px)" }, { opacity: 1, filter: "blur(0px)", duration: 0.22, ease: "power4.out" }, 59.57);
+    tl.to(["#fr-badgebox", "#fr-top"], { opacity: 0, duration: 0.15 }, 53.30);
+    tl.to(["#fr-badgebox", "#fr-top"], { opacity: 1, duration: 0.2 }, 59.42);
+    tl.fromTo("#hook-cap0", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 0.75);
+    tl.to("#hook-cap0", { opacity: 0, duration: 0.06 }, 3.29);
+    tl.fromTo("#test-cap0", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 3.35);
+    tl.to("#test-cap0", { opacity: 0, duration: 0.06 }, 5.622);
+    tl.fromTo("#test-cap1", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 5.682);
+    tl.to("#test-cap1", { opacity: 0, duration: 0.06 }, 10.137);
+    tl.fromTo("#test-cap2", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 10.197);
+    tl.to("#test-cap2", { opacity: 0, duration: 0.06 }, 12.244);
+    tl.fromTo("#test-cap3", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 12.304);
+    tl.to("#test-cap3", { opacity: 0, duration: 0.06 }, 16.84);
+    tl.fromTo("#why-cap0", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 16.9);
+    tl.to("#why-cap0", { opacity: 0, duration: 0.06 }, 19.14);
+    tl.fromTo("#why-cap1", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 19.2);
+    tl.to("#why-cap1", { opacity: 0, duration: 0.06 }, 23.597);
+    tl.fromTo("#why-cap2", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 23.657);
+    tl.to("#why-cap2", { opacity: 0, duration: 0.06 }, 27.02);
+    tl.fromTo("#famous-cap0", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 27.08);
+    tl.to("#famous-cap0", { opacity: 0, duration: 0.06 }, 29.008);
+    tl.fromTo("#famous-cap1", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 29.068);
+    tl.to("#famous-cap1", { opacity: 0, duration: 0.06 }, 33.79);
+    tl.fromTo("#market-cap0", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 33.85);
+    tl.to("#market-cap0", { opacity: 0, duration: 0.06 }, 40.048);
+    tl.fromTo("#market-cap1", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 40.108);
+    tl.to("#market-cap1", { opacity: 0, duration: 0.06 }, 45.88);
+    tl.fromTo("#budget-cap0", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 45.94);
+    tl.to("#budget-cap0", { opacity: 0, duration: 0.06 }, 48.18);
+    tl.fromTo("#budget-cap1", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 48.24);
+    tl.to("#budget-cap1", { opacity: 0, duration: 0.06 }, 53.39);
+    tl.fromTo("#end-cap0", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 53.45);
+    tl.to("#end-cap0", { opacity: 0, duration: 0.06 }, 59.46);
+    tl.fromTo("#end-cap1", { opacity: 0, scale: 0.96, filter: "blur(8px)" }, { opacity: 1, scale: 1, filter: "blur(0px)", duration: 0.2, ease: "power4.out" }, 59.52);
+    tl.to("#end-cap1", { opacity: 0, duration: 0.06 }, 63.17);
+    tl.set({}, {}, 63.03);
+    window.__timelines["front"] = tl;
+  </script>
+</template>
