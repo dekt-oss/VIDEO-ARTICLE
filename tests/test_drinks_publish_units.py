@@ -53,6 +53,20 @@ def test_graph_error_branches_and_messages_carry_no_secret(monkeypatch):
     assert type(e2.value) is ig.PublishError and e2.value.code == "provider_rejected"
 
 
+def test_graph_carousel_video_item_fields(monkeypatch):
+    """움직이는 카드뉴스: 캐러셀 장이 영상이면 media_type=VIDEO + video_url + is_carousel_item 으로 만든다."""
+    seen = []
+
+    def handler(req):
+        seen.append(dict(httpx.QueryParams(req.content.decode())))
+        return httpx.Response(200, json={"id": "c9"})
+    g = graph(handler, monkeypatch)
+    assert g.create_container(ACC, kind="video", url="https://x.supabase.co/a.mp4") == "c9"
+    assert seen[0] == {"media_type": "VIDEO", "video_url": "https://x.supabase.co/a.mp4", "is_carousel_item": "true"}
+    with pytest.raises(ig.PublishError):
+        ig.FakeInstagram().create_container({"connection": "fake", "external_account_id": "fake_1"}, kind="video")
+
+
 def test_graph_refuses_non_https_file_and_missing_secret(monkeypatch):
     g = graph(lambda r: httpx.Response(200, json={}), monkeypatch)
     with pytest.raises(ig.PublishError) as e:
